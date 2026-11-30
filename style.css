@@ -28492,3 +28492,28 @@ html.sapi-amp-picker-open { overflow: hidden; }
 .lead-form__extras { flex-wrap: wrap; }
 .lead-form__extras .lead-form__ajout { flex: 1 1 130px; }
 .q-outils:not(:has(> :not([hidden]))) { display: none; }
+
+/* Taille / hauteur : boutons + slider dans un même cadre (maquette du 30/11,
+   sans valeurs sous le curseur à la demande de Robin). */
+.question-extras .q-slider { max-width: 520px; padding: 16px 16px 16px; }
+.q-seg { display: flex; gap: 10px; }
+.q-seg__btn {
+  flex: 1 1 0; min-width: 0; padding: 12px 6px; border-radius: 12px; cursor: pointer;
+  background: #fff; border: 2px solid transparent; box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+  font: inherit; text-transform: none; letter-spacing: 0;
+}
+.q-seg__btn.is-selected { background: var(--cons-texte); border-color: var(--color-orange); }
+.q-seg__label { display: block; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--color-wood-dark); }
+.q-seg__dim { display: block; margin-top: 2px; font-size: 11.5px; color: #6B5A4A; }
+.q-slider .q-slider__val { margin-top: 18px; font-size: 24px; }
+.q-slider__ou { font-size: 13px; font-weight: 500; color: var(--cons-texte-doux); }
+.q-slider .q-slider__range { margin-top: 8px; }
+.q-slider__valider:disabled { opacity: .45; cursor: default; }
+@media (max-width: 600px) {
+  .question-extras .q-slider { padding: 14px 12px; }
+  .q-seg { gap: 8px; }
+  .q-seg__btn { padding: 11px 3px; }
+  .q-seg__label { font-size: 11px; letter-spacing: .02em; }
+  .q-seg__dim { font-size: 10.5px; }
+}
+.question-extras .q-preciser--nsp::before { display: none; }

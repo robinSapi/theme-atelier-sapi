@@ -614,12 +614,14 @@
   var SLIDERS = {
     taille: {
       min: 5, max: 60, pas: 1, defaut: 15, unite: 'm²',
+      presets: { petite: 9, moyenne: 18, grande: 35 },
       aria: 'Surface de la pièce en mètres carrés',
       reperes: [5, 12, 25, 60],
       versSlug: function (v) { return v < 12 ? 'petite' : (v <= 25 ? 'moyenne' : 'grande'); }
     },
     hauteur: {
       min: 2.2, max: 5, pas: 0.05, defaut: 2.4, unite: 'm',
+      presets: { standard: 2.4, confortable: 2.7, haute: 3.5 },
       aria: 'Hauteur sous plafond en mètres',
       reperes: [2.2, 2.5, 3, 5],
       versSlug: function (v) { return v < 2.5 ? 'standard' : (v <= 3 ? 'confortable' : 'haute'); }
@@ -643,13 +645,19 @@
     var cfg = bloc && SLIDERS[bloc.getAttribute('data-slider')];
     if (!cfg) return;
     var v = lireSlider(range, cfg);
-    var slug = cfg.versSlug(v);
     var val = bloc.querySelector('[data-slider-val]');
-    var cat = bloc.querySelector('[data-slider-cat]');
-    if (val) val.textContent = texteMesure(cfg, v);
-    if (cat) cat.textContent = getChoiceLabel(bloc.getAttribute('data-slider'), slug) || '';
+    if (val) val.textContent = range.__touche ? texteMesure(cfg, v) : '…';
     range.style.setProperty('--pct', ((v - cfg.min) / (cfg.max - cfg.min) * 100) + '%');
     range.setAttribute('aria-valuetext', texteMesure(cfg, v));
+    // Le bouton allumé suit le curseur s'il a bougé, sinon le dernier bouton cliqué.
+    var actif = range.__touche ? cfg.versSlug(v) : (bloc.__seg || '');
+    bloc.querySelectorAll('.q-seg__btn').forEach(function (b) {
+      var on = b.getAttribute('data-seg') === actif;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var ok = bloc.querySelector('.q-slider__valider');
+    if (ok) ok.disabled = !actif;
   }
 
   function precisionCourte(texte) {
@@ -718,67 +726,74 @@
     box.innerHTML = '';
     var step = getStep(stepId);
     var cfg = SLIDERS[stepId];
-    /* Taille et hauteur (Robin, 30/11) : les cartes restent la réponse rapide ;
-       le slider, replié derrière « … exacte », sert à affiner. */
-    choicesEl.style.display = '';
+    /* Taille et hauteur (maquette validée le 30/11) : UN cadre qui mêle les
+       deux. Trois boutons en haut (Petit / Standard / Grand), le slider
+       dessous, liés : un bouton place le curseur sur une valeur typique, le
+       curseur allume le bouton correspondant. « Valider » passe à la suite.
+       Les cartes habituelles sont masquées sur ces deux questions. */
+    choicesEl.style.display = cfg ? 'none' : '';
     var outils = document.createElement('div');
     outils.className = 'q-outils';
 
     if (cfg) {
-      var depart = state.mesures[stepId];
-      if (typeof depart !== 'number') depart = cfg.defaut;
+      var mesure = state.mesures[stepId];
+      var aMesure = (typeof mesure === 'number' && cfg.versSlug(mesure) === state.answers[stepId]);
       var bloc = document.createElement('div');
       bloc.className = 'q-slider';
       bloc.setAttribute('data-slider', stepId);
-      bloc.hidden = (typeof state.mesures[stepId] !== 'number');
-      var affiner = document.createElement('button');
-      affiner.type = 'button';
-      affiner.className = 'q-preciser';
-      affiner.setAttribute('data-action', 'slider-ouvrir');
-      affiner.textContent = stepId === 'hauteur' ? 'Hauteur exacte' : 'Surface exacte';
-      affiner.hidden = !bloc.hidden;
-      outils.appendChild(affiner);
+      /* Catégorie choisie par bouton (sans mesure) : gardée pour Valider. */
+      var dejaSlug = state.answers[stepId];
+      var vraies = (step && step.choices || []).filter(function (c) { return c.slug !== 'ne-sais-pas'; });
+      bloc.__seg = (!aMesure && vraies.some(function (c) { return c.slug === dejaSlug; })) ? dejaSlug : '';
+
+      var seg = document.createElement('div');
+      seg.className = 'q-seg';
+      vraies.forEach(function (c) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'q-seg__btn';
+        b.setAttribute('data-action', 'seg-choisir');
+        b.setAttribute('data-seg', c.slug);
+        var l = document.createElement('span'); l.className = 'q-seg__label'; l.textContent = c.label; b.appendChild(l);
+        if (c.dim) { var d = document.createElement('span'); d.className = 'q-seg__dim'; d.textContent = c.dim; b.appendChild(d); }
+        seg.appendChild(b);
+      });
+
       var val = document.createElement('div');
       val.className = 'q-slider__val';
-      val.setAttribute('data-slider-val', '');
       val.setAttribute('aria-hidden', 'true');
-      var cat = document.createElement('div');
-      cat.className = 'q-slider__cat';
-      cat.setAttribute('data-slider-cat', '');
-      cat.setAttribute('aria-hidden', 'true');
+      val.innerHTML = '<span class="q-slider__ou">ou au plus juste :</span> <span data-slider-val></span>';
       var range = document.createElement('input');
       range.type = 'range';
       range.className = 'q-slider__range';
       range.min = String(cfg.min);
       range.max = String(cfg.max);
       range.step = String(cfg.pas);
-      range.value = String(depart);
+      range.value = String(aMesure ? mesure : (cfg.presets[bloc.__seg] || cfg.defaut));
       range.setAttribute('aria-label', cfg.aria);
-      /* Touché ou non : une précision écrite sur un slider jamais bougé ne
-         doit pas inventer une valeur que le visiteur n'a pas donnée. */
-      range.__touche = (typeof state.mesures[stepId] === 'number');
-      var rep = document.createElement('div');
-      rep.className = 'q-slider__reperes';
-      rep.setAttribute('aria-hidden', 'true');
-      cfg.reperes.forEach(function (r) {
-        var sp = document.createElement('span');
-        var f = (r - cfg.min) / (cfg.max - cfg.min);
-        sp.style.left = 'calc(14px + (100% - 28px) * ' + f + ')';
-        sp.textContent = (r === cfg.min || r === cfg.max) ? texteMesure(cfg, r) : nombreMesure(cfg, r);
-        rep.appendChild(sp);
-      });
+      /* Touché = une vraie mesure donnée par le visiteur. Un bouton seul
+         n'en est pas une : on n'inventera pas « 18 m² ». */
+      range.__touche = aMesure;
       var ok = document.createElement('button');
       ok.type = 'button';
       ok.className = 'q-slider__valider';
       ok.setAttribute('data-action', 'slider-valider');
       ok.textContent = 'Valider';
+      bloc.appendChild(seg);
       bloc.appendChild(val);
-      bloc.appendChild(cat);
       bloc.appendChild(range);
-      bloc.appendChild(rep);
       bloc.appendChild(ok);
       box.appendChild(bloc);
       majAffichageSlider(range);
+
+      if ((step && step.choices || []).some(function (c) { return c.slug === 'ne-sais-pas'; })) {
+        var nsp = document.createElement('button');
+        nsp.type = 'button';
+        nsp.className = 'q-preciser q-preciser--nsp';
+        nsp.setAttribute('data-action', 'slider-nsp');
+        nsp.textContent = getChoiceLabel(stepId, 'ne-sais-pas') || 'Je ne sais pas';
+        outils.appendChild(nsp);
+      }
     }
 
     if (avecPrecision && PRECISABLES.indexOf(stepId) !== -1) {
@@ -852,7 +867,11 @@
     var slug = '', label = '';
     if (source === 'nsp') {
       slug = 'ne-sais-pas';
-    } else if (cfg && range && (source === 'slider' || range.__touche)) {
+    } else if (cfg && range && !range.__touche && range.closest('[data-slider]').__seg) {
+      // Un bouton, pas de mesure : la catégorie seule.
+      slug = range.closest('[data-slider]').__seg;
+      delete state.mesures[stepId];
+    } else if (cfg && range && range.__touche) {
       var v = lireSlider(range, cfg);
       slug = cfg.versSlug(v);
       state.mesures[stepId] = v;
@@ -3379,6 +3398,20 @@
         case 'slider-valider':
           validerExtras('slider');
           break;
+        case 'slider-nsp':
+          validerExtras('nsp');
+          break;
+        case 'seg-choisir': {
+          var blocSeg = actionBtn.closest('[data-slider]');
+          var cfgSeg = blocSeg && SLIDERS[blocSeg.getAttribute('data-slider')];
+          var rSeg = blocSeg && blocSeg.querySelector('.q-slider__range');
+          if (!cfgSeg || !rSeg) break;
+          blocSeg.__seg = actionBtn.getAttribute('data-seg');
+          rSeg.__touche = false;
+          rSeg.value = String(cfgSeg.presets[blocSeg.__seg] || cfgSeg.defaut);
+          majAffichageSlider(rSeg);
+          break;
+        }
         case 'slider-ouvrir': {
           var boiteS = actionBtn.closest('[data-question-extras]');
           var blocS = boiteS && boiteS.querySelector('[data-slider]');
