@@ -598,6 +598,10 @@
      mémorisé dans le projet (voir persisterProjet) : les autres pages ne
      connaissent pas cette pièce.
      ═══════════════════════════════════════════════════════════════════ */
+  /* Espace insécable avant ? ! : ; — sinon un titre passe à la ligne pour
+     un « ? » tout seul (Robin, 30/11). */
+  function insecable(t) { return String(t || '').replace(/ ([?!:;])/g, '\u00A0$1'); }
+
   var PRECISABLES = ['piece', 'taille', 'taille_escalier', 'sortie', 'hauteur'];
   var PRECISION_MAX = 200;
   var PRECISION_EXEMPLES = {
@@ -714,9 +718,11 @@
     box.innerHTML = '';
     var step = getStep(stepId);
     var cfg = SLIDERS[stepId];
-    /* `style.display` et pas `hidden` : `.choices` a un display:grid qui
-       l'emporterait sur l'attribut. */
-    choicesEl.style.display = cfg ? 'none' : '';
+    /* Taille et hauteur (Robin, 30/11) : les cartes restent la réponse rapide ;
+       le slider, replié derrière « … exacte », sert à affiner. */
+    choicesEl.style.display = '';
+    var outils = document.createElement('div');
+    outils.className = 'q-outils';
 
     if (cfg) {
       var depart = state.mesures[stepId];
@@ -724,6 +730,14 @@
       var bloc = document.createElement('div');
       bloc.className = 'q-slider';
       bloc.setAttribute('data-slider', stepId);
+      bloc.hidden = (typeof state.mesures[stepId] !== 'number');
+      var affiner = document.createElement('button');
+      affiner.type = 'button';
+      affiner.className = 'q-preciser';
+      affiner.setAttribute('data-action', 'slider-ouvrir');
+      affiner.textContent = stepId === 'hauteur' ? 'Hauteur exacte' : 'Surface exacte';
+      affiner.hidden = !bloc.hidden;
+      outils.appendChild(affiner);
       var val = document.createElement('div');
       val.className = 'q-slider__val';
       val.setAttribute('data-slider-val', '');
@@ -765,17 +779,6 @@
       bloc.appendChild(ok);
       box.appendChild(bloc);
       majAffichageSlider(range);
-
-      var aNsp = (step && step.choices || []).some(function (c) { return c.slug === 'ne-sais-pas'; });
-      if (aNsp) {
-        var nsp = document.createElement('button');
-        nsp.type = 'button';
-        nsp.className = 'q-nsp';
-        nsp.setAttribute('data-action', 'slider-nsp');
-        nsp.textContent = getChoiceLabel(stepId, 'ne-sais-pas') || 'Je ne sais pas';
-        if (state.answers[stepId] === 'ne-sais-pas' && !state.precisions[stepId]) nsp.classList.add('is-selected');
-        box.appendChild(nsp);
-      }
     }
 
     if (avecPrecision && PRECISABLES.indexOf(stepId) !== -1) {
@@ -785,7 +788,7 @@
       ouvrir.type = 'button';
       ouvrir.className = 'q-preciser';
       ouvrir.setAttribute('data-action', 'preciser-ouvrir');
-      ouvrir.textContent = '+ Préciser ma réponse';
+      ouvrir.textContent = 'Préciser ma réponse';
       ouvrir.hidden = !!texteDeja;
       var champ = document.createElement('div');
       champ.className = 'q-precision';
@@ -810,9 +813,10 @@
       pied.appendChild(valider);
       champ.appendChild(ta);
       champ.appendChild(pied);
-      box.appendChild(ouvrir);
+      outils.appendChild(ouvrir);
       box.appendChild(champ);
     }
+    if (outils.firstChild) box.insertBefore(outils, box.firstChild);
     box.hidden = !box.firstChild;
   }
 
@@ -885,7 +889,7 @@
 
     // Title (dynamique pour 'table' selon pièce)
     if (els.questionTitle) {
-      els.questionTitle.textContent = getDynamicQuestion(step);
+      els.questionTitle.textContent = insecable(getDynamicQuestion(step));
     }
 
     // Choices
@@ -1887,7 +1891,7 @@
          correction, où « pour commencer » serait faux. */
       var titreS0 = getDynamicQuestion(step);
       if (mode !== 's0-partiel' && nextStepId === 'piece') titreS0 = 'Pour commencer, c’est pour quelle pièce ?';
-      if (els.s0Question) els.s0Question.textContent = titreS0;
+      if (els.s0Question) els.s0Question.textContent = insecable(titreS0);
       if (els.s0Choices) {
         els.s0Choices.innerHTML = '';
         var choices = step.choices || [];
@@ -3375,9 +3379,17 @@
         case 'slider-valider':
           validerExtras('slider');
           break;
-        case 'slider-nsp':
-          validerExtras('nsp');
+        case 'slider-ouvrir': {
+          var boiteS = actionBtn.closest('[data-question-extras]');
+          var blocS = boiteS && boiteS.querySelector('[data-slider]');
+          if (blocS) { blocS.hidden = false; actionBtn.hidden = true; var r = blocS.querySelector('input'); if (r) r.focus(); }
           break;
+        }
+        case 'lead-prenom-ouvrir': {
+          var champPrenom = els.modal.querySelector('[data-lead-prenom]');
+          if (champPrenom) { champPrenom.hidden = false; actionBtn.hidden = true; champPrenom.focus(); }
+          break;
+        }
         case 'preciser-valider':
           validerExtras('precision');
           break;
@@ -3496,6 +3508,10 @@
          complète la carte, il n'est pas perdu. Sans texte, la carte
          remplace une précision donnée plus tôt. */
       if (state.currentQuestion) {
+        /* Une carte remplace une surface ou une hauteur exacte donnée plus tôt :
+           sinon le slider rouvrirait sur l'ancienne valeur, et une précision
+           validée ensuite reprendrait sa catégorie à la place de la carte. */
+        if (SLIDERS[state.currentQuestion]) delete state.mesures[state.currentQuestion];
         var texte = lirePrecisionOuverte();
         if (texte) state.precisions[state.currentQuestion] = { texte: texte, slug: slug };
         else delete state.precisions[state.currentQuestion];
