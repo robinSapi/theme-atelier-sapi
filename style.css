@@ -20407,6 +20407,36 @@ body.woocommerce-cart div.woocommerce-wrapper {
   font-size: 1.5rem;
 }
 
+/* Sous-total des fiches accessoires sans options (inc/sapi-plain-total.php) :
+   même rendu que la ligne Product Add-Ons des luminaires ci-dessus */
+.sapi-plain-total {
+  width: 100%;
+  margin-bottom: 10px; /* même écart avec la quantité que sur un luminaire */
+}
+/* Produit variable : le conteneur a déjà son espacement (gap) */
+.woocommerce-variation-add-to-cart .sapi-plain-total {
+  margin-bottom: 0;
+}
+.sapi-plain-total[hidden] {
+  display: none;
+}
+.sapi-plain-total p.price {
+  color: #018501 !important;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 30px;
+  margin: 0;
+}
+.sapi-plain-total p.price .amount {
+  font-size: 1.5rem;
+}
+/* Le sous-total remplace le prix de variation de WooCommerce sur ces fiches seulement,
+   une fois le script en place (sinon le prix de variation reste visible) */
+.sapi-plain-total-page form.sapi-plain-total-ready .woocommerce-variation-price {
+  display: none !important;
+}
+
 /* Retire bordures du bloc totals — fiche produit uniquement */
 .single-product .product-addon-totals,
 .single-product .product-addon-totals ul,
@@ -28034,7 +28064,7 @@ body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
 /* Landing réseaux — écran d'accueil (24/11) : photo, salut, une phrase. */
 .landing-accueil { gap: 22px; text-align: center; padding: 10px 6px; }
 .landing-accueil__photo {
-  width: 120px; height: 120px; border-radius: 50%; overflow: hidden; flex: none;
+  width: 160px; height: 160px; border-radius: 50%; overflow: hidden; flex: none;
   border: 3px solid var(--cons-texte);
   box-shadow: 0 0 0 6px rgba(251, 227, 184, .12), 0 0 40px rgba(251, 215, 160, .35);
 }
@@ -28417,3 +28447,73 @@ html.sapi-amp-picker-open { overflow: hidden; }
 /* Panneau des ampoules : photo produit entière (packshot), sur fond blanc */
 .sapi-amp-card__photos { background: #fff; }
 .sapi-amp-card__photos img { object-fit: contain !important; padding: 10px; }
+.landing-accueil__duree { margin: -10px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--cons-texte-doux); }
+
+/* ─────────────────────────────────────────────────────────────
+   RETOURS DESKTOP DE ROBIN (30/11)
+   ───────────────────────────────────────────────────────────── */
+/* Titres : pas de « ? » seul sur sa ligne (l'espace insécable est posé en JS),
+   et des lignes équilibrées. */
+.conseiller-card--modal .h2 { text-wrap: balance; }
+
+/* Cartes centrées : une carte seule (Cage d'escalier) ou deux cartes (style)
+   ne collent plus à gauche d'une grille à 3 colonnes. L'option neutre
+   (« Je ne sais pas », « Pas de préférence ») garde sa ligne entière. */
+@media (min-width: 601px) {
+  .conseiller-card--modal .choices {
+    display: flex; flex-wrap: wrap; justify-content: center; margin-left: auto; margin-right: auto;
+  }
+  .conseiller-card--modal .choices .choice { flex: 0 0 calc((100% - 20px) / 3); box-sizing: border-box; }
+  .conseiller-card--modal .choices.choices--2col .choice { flex-basis: calc((100% - 10px) / 2); }
+  .conseiller-card--modal .choices .choice[data-choice="ne-sais-pas"],
+  .conseiller-card--modal .choices .choice[data-choice="neutre"] { flex-basis: 100%; }
+}
+
+/* Outils sous les cartes : petits boutons pointillés centrés, côte à côte
+   (« Surface exacte », « Préciser ma réponse »), au lieu d'un grand cadre. */
+.q-outils { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.question-extras .q-preciser {
+  width: auto; display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 16px; border-radius: 40px; font-size: 12.5px;
+}
+.question-extras .q-preciser::before {
+  content: ""; width: 14px; height: 14px; flex: none; background: currentColor; opacity: .85;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.question-extras .q-preciser[data-action="slider-ouvrir"]::before {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 12h18'/%3E%3Ccircle cx='9' cy='12' r='3'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 12h18'/%3E%3Ccircle cx='9' cy='12' r='3'/%3E%3C/svg%3E");
+}
+.question-extras .q-slider { max-width: 480px; margin: 0 auto; }
+.question-extras .q-precision { max-width: 480px; width: 100%; margin: 0 auto; }
+
+/* Écran email : trois boutons pointillés (prénom, mot, photo). */
+.lead-form__extras { flex-wrap: wrap; }
+.lead-form__extras .lead-form__ajout { flex: 1 1 130px; }
+.q-outils:not(:has(> :not([hidden]))) { display: none; }
+
+/* Taille / hauteur : boutons + slider dans un même cadre (maquette du 30/11,
+   sans valeurs sous le curseur à la demande de Robin). */
+.question-extras .q-slider { max-width: 520px; padding: 16px 16px 16px; }
+.q-seg { display: flex; gap: 10px; }
+.q-seg__btn {
+  flex: 1 1 0; min-width: 0; padding: 12px 6px; border-radius: 12px; cursor: pointer;
+  background: #fff; border: 2px solid transparent; box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+  font: inherit; text-transform: none; letter-spacing: 0;
+}
+.q-seg__btn.is-selected { background: var(--cons-texte); border-color: var(--color-orange); }
+.q-seg__label { display: block; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--color-wood-dark); }
+.q-seg__dim { display: block; margin-top: 2px; font-size: 11.5px; color: #6B5A4A; }
+.q-slider .q-slider__val { margin-top: 18px; font-size: 24px; }
+.q-slider__ou { font-size: 13px; font-weight: 500; color: var(--cons-texte-doux); }
+.q-slider .q-slider__range { margin-top: 8px; }
+.q-slider__valider:disabled { opacity: .45; cursor: default; }
+@media (max-width: 600px) {
+  .question-extras .q-slider { padding: 14px 12px; }
+  .q-seg { gap: 8px; }
+  .q-seg__btn { padding: 11px 3px; }
+  .q-seg__label { font-size: 11px; letter-spacing: .02em; }
+  .q-seg__dim { font-size: 10.5px; }
+}
+.question-extras .q-preciser--nsp::before { display: none; }

@@ -507,6 +507,8 @@ function sapi_render_conseil_lead_screens($pencil_svg) {
             <p class="landing-accueil__salut"><?php esc_html_e('Salut, moi c\'est Robin', 'theme-sapi-maison'); ?></p>
             <p class="landing-accueil__texte"><?php esc_html_e('Quelques questions sur ta pièce,', 'theme-sapi-maison'); ?><br><?php esc_html_e('et je t\'envoie mon conseil par mail.', 'theme-sapi-maison'); ?></p>
             <button type="button" class="lead-form__submit landing-accueil__go" data-action="accueil-go"><?php esc_html_e('C\'est parti', 'theme-sapi-maison'); ?></button>
+            <?php /* Dire tout de suite que c'est court (Robin, 30/11). 4 à 6 questions selon la pièce : on n'annonce pas un nombre qui serait faux une fois sur deux. */ ?>
+            <p class="landing-accueil__duree"><?php esc_html_e('Moins d\'une minute', 'theme-sapi-maison'); ?></p>
           </div>
         </div>
         <footer class="modal__foot">
@@ -535,7 +537,7 @@ function sapi_render_conseil_lead_screens($pencil_svg) {
                      en pointillés qui n'ouvrent leur champ qu'au clic : l'écran
                      a l'air court. Le -10 % n'est plus ici : il part dans
                      l'accusé de réception envoyé tout de suite. */ ?>
-            <h2 class="h2"><?php esc_html_e('Où je t\'envoie mon conseil ?', 'theme-sapi-maison'); ?></h2>
+            <h2 class="h2"><?php echo esc_html(str_replace(' ?', "\u{00A0}?", __('Où je t\'envoie mon conseil ?', 'theme-sapi-maison'))); ?></h2>
             <div class="lead-recap" data-lead-recap aria-label="<?php esc_attr_e('Tes réponses', 'theme-sapi-maison'); ?>"></div>
 
             <form class="lead-form" data-lead-form novalidate>
@@ -544,8 +546,9 @@ function sapi_render_conseil_lead_screens($pencil_svg) {
                 <input type="email" name="email" required autocomplete="email" inputmode="email"
                        placeholder="<?php esc_attr_e('prenom@exemple.fr', 'theme-sapi-maison'); ?>">
               </label>
-              <input type="text" name="prenom" maxlength="60" autocomplete="given-name" class="lead-form__prenom"
-                     placeholder="<?php esc_attr_e('Ton prénom (facultatif)', 'theme-sapi-maison'); ?>"
+              <?php /* Facultatif = même bouton pointillé que le mot et la photo (Robin, 30/11). */ ?>
+              <input type="text" name="prenom" maxlength="60" autocomplete="given-name" class="lead-form__prenom" data-lead-prenom hidden
+                     placeholder="<?php esc_attr_e('Ton prénom', 'theme-sapi-maison'); ?>"
                      aria-label="<?php esc_attr_e('Ton prénom, facultatif', 'theme-sapi-maison'); ?>">
 
               <div class="lead-form__mot" data-lead-mot hidden>
@@ -556,6 +559,10 @@ function sapi_render_conseil_lead_screens($pencil_svg) {
                 <textarea id="sapi-lead-mot" name="commentaire" rows="3" maxlength="1500"></textarea>
               </div>
               <div class="lead-form__extras">
+                <button type="button" class="lead-form__ajout" data-action="lead-prenom-ouvrir">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+                  <?php esc_html_e('Mon prénom', 'theme-sapi-maison'); ?>
+                </button>
                 <button type="button" class="lead-form__ajout" data-action="lead-mot-ouvrir">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
                   <?php esc_html_e('Ajouter un mot', 'theme-sapi-maison'); ?>

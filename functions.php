@@ -139,6 +139,10 @@ if (!function_exists('sapi_ampoule_for')) {
 // add-ons, ampoule). Doit suivre sapi-ampoule-optin.php.
 require_once get_template_directory() . '/inc/sapi-product-options.php';
 
+// Prix sur les fiches accessoires sans options (ampoules, pied, platine…) :
+// même ligne de sous-total que sur les luminaires.
+require_once get_template_directory() . '/inc/sapi-plain-total.php';
+
 // Vitrine « Ça irait bien avec… » à gauche du mini-panier (desktop).
 // Utilise les fonctions de sapi-ampoule-optin.php.
 require_once get_template_directory() . '/inc/sapi-cart-suggestions.php';
