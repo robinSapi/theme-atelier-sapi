@@ -521,6 +521,13 @@
     if (state.shortMode) {
       visible = visible.filter(function (id) { return SHORT_STEPS.indexOf(id) !== -1; });
     }
+    /* Landing réseaux : pas de question « éclairage principal » (Robin, 30/11),
+       une question de moins pour les grandes pièces. Sans réponse, le moteur
+       traite la pièce en éclairage principal, le choix de 2 visiteurs sur 3.
+       La question « installation » ne dépend pas d'elle (la pièce suffit). */
+    if (LANDING) {
+      visible = visible.filter(function (id) { return id !== 'eclairage'; });
+    }
     return visible;
   }
 
