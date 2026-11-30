@@ -1,0 +1,170 @@
+<?php
+/**
+ * « Comment avez-vous connu l'atelier ? » sur la page de confirmation
+ *
+ * Chantier « page de remerciement » (30/11/2026). Maquette validée par Robin :
+ * mockups/questionnaire-source-commande.html
+ *
+ * CE QUE FAIT CE FICHIER
+ * - sapi_source_commande_render($order) : la carte, appelée par
+ *   woocommerce/checkout/thankyou.php entre la réassurance et le détail.
+ *   Réponses dans un ordre mélangé à chaque affichage, « Autre » toujours en
+ *   dernier. Déjà répondu : la carte s'affiche directement en « Merci » avec
+ *   le lien « Modifier ».
+ * - Endpoint AJAX sapi_source_commande : enregistre la réponse dans la
+ *   commande (métas _sapi_source, _sapi_source_autre, _sapi_source_date).
+ *   Une modification remplace la réponse précédente.
+ * - Admin : « Connu via » dans le bloc Général de la commande.
+ *
+ * SÉCURITÉ
+ * Paiement en invité : pas de compte, pas de nonce fiable (page de
+ * confirmation sans session garantie). La preuve est la clé de commande
+ * (wc_order_…), la même que WooCommerce exige pour afficher cette page.
+ * Écriture refusée au-delà de 30 jours après la commande.
+ * Le slug envoyé est revérifié contre la liste ; le texte « Autre » est
+ * nettoyé et tronqué à 200 caractères.
+ *
+ * GA4
+ * Le JS pousse `sapi_connu_via` dans le dataLayer UNIQUEMENT à la première
+ * réponse (le serveur renvoie first=true). Une modification ne renvoie rien à
+ * GA4, pour ne pas compter deux fois le même client (choix de Robin, 30/11).
+ * Le texte libre « Autre » ne part jamais vers GA4 (données personnelles
+ * possibles) : seulement le slug « autre ».
+ *
+ * @package theme-sapi-maison
+ */
+
+if (!defined('ABSPATH')) exit;
+
+/** Réponses proposées (slug => libellé), hors « Autre » qui est ajouté en dernier. */
+function sapi_source_commande_options() {
+  return [
+    'instagram'        => 'Instagram',
+    'pinterest'        => 'Pinterest',
+    'google'           => 'Google',
+    'etsy'             => 'Etsy',
+    'bouche-a-oreille' => 'Bouche-à-oreille',
+    'marche-salon'     => 'Marché / salon',
+    'facebook'         => 'Facebook',
+    'presse-blog'      => 'Presse / blog',
+  ];
+}
+
+/** Libellé lisible d'un slug enregistré (admin). */
+function sapi_source_commande_label($slug) {
+  if ($slug === 'autre') return 'Autre';
+  $opts = sapi_source_commande_options();
+  return isset($opts[$slug]) ? $opts[$slug] : $slug;
+}
+
+/** La carte, sur la page de confirmation. */
+function sapi_source_commande_render($order) {
+  if (!$order instanceof WC_Order) return;
+
+  $choix = (string) $order->get_meta('_sapi_source');
+  $autre = (string) $order->get_meta('_sapi_source_autre');
+  $done  = $choix !== '';
+
+  $opts = sapi_source_commande_options();
+  $slugs = array_keys($opts);
+  shuffle($slugs);
+  $slugs[] = 'autre';
+  ?>
+  <section class="thankyou-source<?php echo $done ? ' done' : ''; ?>"
+           aria-labelledby="source-titre"
+           data-order-id="<?php echo esc_attr($order->get_id()); ?>"
+           data-order-key="<?php echo esc_attr($order->get_order_key()); ?>">
+    <h2 id="source-titre">Comment avez-vous connu l'atelier ?</h2>
+    <p class="source-sub">Un clic suffit, et ça aide beaucoup Robin.</p>
+    <div class="source-pills" role="group" aria-labelledby="source-titre">
+      <?php foreach ($slugs as $slug) : ?>
+        <button type="button"
+                class="source-pill<?php echo $slug === $choix ? ' is-active' : ''; ?>"
+                data-source="<?php echo esc_attr($slug); ?>"
+                aria-pressed="<?php echo $slug === $choix ? 'true' : 'false'; ?>">
+          <?php echo esc_html(sapi_source_commande_label($slug)); ?><span class="jauge" aria-hidden="true"></span>
+        </button>
+      <?php endforeach; ?>
+    </div>
+    <div class="source-autre<?php echo $choix === 'autre' ? ' open' : ''; ?>">
+      <input type="text" maxlength="200" placeholder="Dites-nous en deux mots…" aria-label="Précisez"
+             value="<?php echo esc_attr($autre); ?>">
+      <button type="button" class="source-autre-ok">Envoyer</button>
+    </div>
+    <p class="source-erreur" role="alert" hidden>Oups, la réponse n'est pas partie. Vous pouvez réessayer.</p>
+    <p class="source-merci" aria-live="polite">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>Merci, c'est noté !<button type="button" class="source-modifier">Modifier</button>
+    </p>
+  </section>
+  <?php
+}
+
+/** Endpoint AJAX (invités compris). */
+function sapi_ajax_source_commande() {
+  $order_id = isset($_POST['order_id']) ? absint($_POST['order_id']) : 0;
+  $key      = isset($_POST['order_key']) ? sanitize_text_field(wp_unslash($_POST['order_key'])) : '';
+  $slug     = isset($_POST['source']) ? sanitize_key(wp_unslash($_POST['source'])) : '';
+
+  $order = $order_id ? wc_get_order($order_id) : false;
+  if (!$order || $key === '' || !$order->key_is_valid($key)) {
+    wp_send_json_error(['reason' => 'order'], 403);
+  }
+  // Durcissement : plus de réponse au-delà de 30 jours après la commande
+  $created = $order->get_date_created();
+  if ($created && $created->getTimestamp() < time() - 30 * DAY_IN_SECONDS) {
+    wp_send_json_error(['reason' => 'age'], 403);
+  }
+  if ($order->has_status('failed')) {
+    wp_send_json_error(['reason' => 'status'], 400);
+  }
+  if ($slug !== 'autre' && !array_key_exists($slug, sapi_source_commande_options())) {
+    wp_send_json_error(['reason' => 'source'], 400);
+  }
+
+  $autre = '';
+  if ($slug === 'autre' && isset($_POST['autre'])) {
+    $autre = mb_substr(sanitize_text_field(wp_unslash($_POST['autre'])), 0, 200);
+  }
+
+  $first = (string) $order->get_meta('_sapi_source') === '';
+
+  $order->update_meta_data('_sapi_source', $slug);
+  if ($autre !== '') {
+    $order->update_meta_data('_sapi_source_autre', $autre);
+  } else {
+    $order->delete_meta_data('_sapi_source_autre');
+  }
+  $order->update_meta_data('_sapi_source_date', current_time('mysql'));
+  $order->save();
+
+  wp_send_json_success([
+    'first'          => $first,
+    'transaction_id' => (string) $order->get_order_number(),
+  ]);
+}
+add_action('wp_ajax_sapi_source_commande', 'sapi_ajax_source_commande');
+add_action('wp_ajax_nopriv_sapi_source_commande', 'sapi_ajax_source_commande');
+
+/** JS, sur la page de confirmation seulement. */
+function sapi_source_commande_enqueue() {
+  if (!function_exists('is_wc_endpoint_url') || !is_wc_endpoint_url('order-received')) return;
+  $path = get_template_directory() . '/assets/sapi-source-commande.js';
+  if (!file_exists($path)) return;
+  wp_enqueue_script('sapi-source-commande', get_template_directory_uri() . '/assets/sapi-source-commande.js', [], filemtime($path), true);
+  wp_localize_script('sapi-source-commande', 'sapiSourceCommande', [
+    'ajaxUrl' => admin_url('admin-ajax.php'),
+  ]);
+}
+add_action('wp_enqueue_scripts', 'sapi_source_commande_enqueue');
+
+/** Admin : « Connu via » dans le bloc Général de la commande (HPOS compatible). */
+function sapi_source_commande_admin($order) {
+  if (!$order instanceof WC_Order) return;
+  $slug = (string) $order->get_meta('_sapi_source');
+  if ($slug === '') return;
+  $txt = sapi_source_commande_label($slug);
+  $autre = (string) $order->get_meta('_sapi_source_autre');
+  if ($autre !== '') $txt .= ' : ' . $autre;
+  echo '<p class="form-field form-field-wide"><strong>Connu via :</strong> ' . esc_html($txt) . '</p>';
+}
+add_action('woocommerce_admin_order_data_after_order_details', 'sapi_source_commande_admin');

@@ -155,6 +155,9 @@ require_once get_template_directory() . '/inc/sapi-cart-page.php';
 require_once get_template_directory() . '/inc/sapi-conseil-reseaux.php';
 // Habillage HTML des notifications envoyées à Robin (24/11).
 require_once get_template_directory() . '/inc/sapi-mails-robin.php';
+// Page de confirmation : « Comment avez-vous connu l'atelier ? » (30/11/2026).
+// Carte appelée par woocommerce/checkout/thankyou.php, réponse stockée dans la commande.
+require_once get_template_directory() . '/inc/sapi-source-commande.php';
 
 // Catalogue B2B (prescripteurs) — Temps 1. Source de données + mapping specs +
 // champs ACF éditoriaux. Chargé front ET admin (ACF acf/init + rendu template).
