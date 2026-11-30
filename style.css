@@ -27093,6 +27093,53 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   .sapi-ampoule-addon .sapi-ampoule-addon__pill { font-size: 0.72rem !important; padding: 4px 9px !important; gap: 5px; }
 }
 
+/* Étiquettes longues (« Montant de la carte », « Type de lampe ») : sur plusieurs lignes au lieu
+   d'être coupées ; colonne un peu plus large en desktop (30/11/2026) */
+.sapi-opts-ready .sapi-opts table.variations th.label label,
+.sapi-opts-ready .sapi-opts .wc-pao-addon-name,
+.sapi-ampoule-addon__name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+@media (min-width: 481px) {
+  .sapi-opts-ready .sapi-opts { --opt-label: 112px; }
+}
+/* Add-on avec description (montant libre de la carte cadeau) : champ à droite de l'étiquette,
+   description en dessous, dans la même colonne */
+.sapi-opts-ready .sapi-opts .wc-pao-addon { row-gap: 4px !important; }
+/* Placement automatique : étiquette en colonne 1, les champs (un ou plusieurs, cases à cocher
+   comprises) les uns sous les autres en colonne 2, la description après eux (order) */
+.sapi-opts-ready .sapi-opts .wc-pao-addon > .wc-pao-addon-name { grid-column: 1; grid-row: 1; }
+.sapi-opts-ready .sapi-opts .wc-pao-addon > .wc-pao-addon-wrap { grid-column: 2; }
+.sapi-opts-ready .sapi-opts .wc-pao-addon > .wc-pao-addon-description {
+  grid-column: 2;
+  order: 1;
+  margin: 0 !important;
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-style: normal;
+  color: var(--color-gray-mid);
+}
+.sapi-opts-ready .sapi-opts .wc-pao-addon-description p { margin: 0 !important; }
+/* Champ texte d'un add-on (montant) : même pilule que les listes */
+.sapi-opts-ready .sapi-opts .wc-pao-addon-wrap input.input-text {
+  width: 8em !important;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 5px 11px !important;
+  border: 1.5px solid rgba(147, 125, 104, 0.3) !important;
+  border-radius: 999px !important;
+  background: var(--color-white) !important;
+  font-family: var(--font-body);
+  font-size: 0.78rem !important;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-dark);
+  box-shadow: none !important;
+}
+
 /* ========================================
    VITRINE À GAUCHE DU MINI-PANIER (inc/sapi-cart-suggestions.php, 15/10/2026)
    Desktop uniquement : en mobile le volet occupe presque tout l'écran.
