@@ -81,6 +81,9 @@ defined('ABSPATH') || exit;
     </div>
   </div>
 
+  <!-- « Comment avez-vous connu l'atelier ? » (inc/sapi-source-commande.php) -->
+  <?php if (function_exists('sapi_source_commande_render')) sapi_source_commande_render($order); ?>
+
   <!-- Layout 2 colonnes -->
   <div class="thankyou-layout">
 

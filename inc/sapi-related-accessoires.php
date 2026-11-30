@@ -176,6 +176,7 @@ function sapi_related_accessoires_vers_luminaires( $related, $product_id, $args 
 		'cable-et-douille-pour-lampe-de-chevet' => 'lampesaposer',
 		'pavillon-douille-et-cable'             => 'suspensions',
 		'pied-de-lampadaire'                    => 'lampadaires',
+		'platine-pour-applique-et-plafonniers'  => 'appliques',
 	);
 	$slug  = get_post_field( 'post_name', $product_id );
 	$cible = isset( $mapping[ $slug ] ) ? $mapping[ $slug ] : 'suspensions';

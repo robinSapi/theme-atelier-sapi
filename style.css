@@ -17907,6 +17907,7 @@ body.woocommerce-cart div.woocommerce-wrapper {
 /* Phase 3 : le reste de la page apparaît progressivement */
 .sapi-thankyou-outer .thankyou-hero,
 .sapi-thankyou-outer .thankyou-reassurance,
+.sapi-thankyou-outer .thankyou-source,
 .sapi-thankyou-outer .thankyou-layout,
 .sapi-thankyou-outer .thankyou-social,
 .sapi-thankyou-outer .thankyou-cta {
@@ -17917,6 +17918,7 @@ body.woocommerce-cart div.woocommerce-wrapper {
 
 .sapi-thankyou-outer .thankyou-hero { animation-delay: 7s; }
 .sapi-thankyou-outer .thankyou-reassurance { animation-delay: 7.3s; }
+.sapi-thankyou-outer .thankyou-source { animation-delay: 7.45s; }
 .sapi-thankyou-outer .thankyou-layout { animation-delay: 7.6s; }
 .sapi-thankyou-outer .thankyou-social { animation-delay: 7.9s; }
 .sapi-thankyou-outer .thankyou-cta { animation-delay: 8.2s; }
@@ -17933,6 +17935,7 @@ body.woocommerce-cart div.woocommerce-wrapper {
   .thankyou-merci-svg text,
   .sapi-thankyou-outer .thankyou-hero,
   .sapi-thankyou-outer .thankyou-reassurance,
+  .sapi-thankyou-outer .thankyou-source,
   .sapi-thankyou-outer .thankyou-layout,
   .sapi-thankyou-outer .thankyou-social,
   .sapi-thankyou-outer .thankyou-cta {
@@ -18272,6 +18275,131 @@ body.woocommerce-cart div.woocommerce-wrapper {
   font-size: 0.8rem;
   color: var(--color-gray);
   line-height: 1.5;
+}
+
+/* « Comment avez-vous connu l'atelier ? » (inc/sapi-source-commande.php) */
+.thankyou-source {
+  max-width: 760px;
+  margin: 0 auto 2.5rem;
+  text-align: center;
+  background: var(--color-warm);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg, 16px);
+  padding: 1.75rem 2rem;
+  box-sizing: border-box;
+}
+.thankyou-source h2 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-dark);
+}
+.thankyou-source .source-sub {
+  margin: 0 0 1.2rem;
+  font-size: 0.8rem;
+  color: var(--color-gray);
+}
+.source-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.source-pill {
+  position: relative;
+  overflow: hidden;
+  font: 500 0.85rem var(--font-body);
+  color: var(--color-wood-dark);
+  background: var(--color-white);
+  border: 1px solid rgba(var(--color-wood-rgb), 0.35);
+  border-radius: 999px;
+  padding: 0.55rem 1.05rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.source-pill:hover { border-color: var(--color-wood); }
+.source-pill.is-active {
+  background: var(--color-wood);
+  border-color: var(--color-wood);
+  color: var(--color-white);
+}
+.source-pill .jauge {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0;
+  background: rgba(255, 255, 255, 0.7);
+}
+.source-pill.is-pending .jauge { animation: sourceJauge 1.5s linear forwards; }
+@keyframes sourceJauge { to { width: 100%; } }
+.source-autre {
+  display: none;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+.source-autre.open { display: flex; }
+.source-autre input {
+  flex: 1;
+  max-width: 380px;
+  font: 0.85rem var(--font-body);
+  padding: 0.6rem 0.9rem;
+  border: 1px solid rgba(var(--color-wood-rgb), 0.35);
+  border-radius: 999px;
+  background: var(--color-white);
+}
+.source-autre input:focus { outline: 2px solid var(--color-wood); outline-offset: 1px; }
+.source-autre-ok {
+  font: 600 0.85rem var(--font-body);
+  color: var(--color-white);
+  background: var(--color-orange);
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6rem 1.2rem;
+  cursor: pointer;
+}
+.source-autre-ok:hover { background: var(--color-orange-hover); }
+.source-erreur {
+  margin: 0.9rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-error);
+}
+.source-merci {
+  display: none;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-wood-dark);
+}
+.source-merci svg { vertical-align: -3px; margin-right: 0.35rem; color: var(--color-green); }
+.source-modifier {
+  font: 500 0.8rem var(--font-body);
+  color: var(--color-gray);
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: 0.6rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.source-modifier:hover { color: var(--color-wood-dark); }
+.thankyou-source.done h2,
+.thankyou-source.done .source-sub,
+.thankyou-source.done .source-pills,
+.thankyou-source.done .source-autre,
+.thankyou-source.done .source-erreur { display: none; }
+.thankyou-source.done .source-merci { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .source-pill.is-pending .jauge { animation: none; width: 100%; }
+}
+@media (max-width: 768px) {
+  .thankyou-source { padding: 1.4rem 1rem; }
+  .source-pill { font-size: 0.8rem; padding: 0.5rem 0.85rem; }
+  .source-autre { flex-direction: column; align-items: stretch; }
+  .source-autre input { max-width: none; }
 }
 
 /* Réseaux sociaux */
@@ -27091,6 +27219,53 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   .sapi-opts-ready .sapi-opts li.image-variable-item { width: 24px !important; height: 24px !important; }
   .sapi-opts-ready .sapi-opts .wc-pao-addon-select { font-size: 0.72rem !important; padding: 4px 26px 4px 9px !important; }
   .sapi-ampoule-addon .sapi-ampoule-addon__pill { font-size: 0.72rem !important; padding: 4px 9px !important; gap: 5px; }
+}
+
+/* Étiquettes longues (« Montant de la carte », « Type de lampe ») : sur plusieurs lignes au lieu
+   d'être coupées ; colonne un peu plus large en desktop (30/11/2026) */
+.sapi-opts-ready .sapi-opts table.variations th.label label,
+.sapi-opts-ready .sapi-opts .wc-pao-addon-name,
+.sapi-ampoule-addon__name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+@media (min-width: 481px) {
+  .sapi-opts-ready .sapi-opts { --opt-label: 112px; }
+}
+/* Add-on avec description (montant libre de la carte cadeau) : champ à droite de l'étiquette,
+   description en dessous, dans la même colonne */
+.sapi-opts-ready .sapi-opts .wc-pao-addon { row-gap: 4px !important; }
+/* Placement automatique : étiquette en colonne 1, les champs (un ou plusieurs, cases à cocher
+   comprises) les uns sous les autres en colonne 2, la description après eux (order) */
+.sapi-opts-ready .sapi-opts .wc-pao-addon > .wc-pao-addon-name { grid-column: 1; grid-row: 1; }
+.sapi-opts-ready .sapi-opts .wc-pao-addon > .wc-pao-addon-wrap { grid-column: 2; }
+.sapi-opts-ready .sapi-opts .wc-pao-addon > .wc-pao-addon-description {
+  grid-column: 2;
+  order: 1;
+  margin: 0 !important;
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-style: normal;
+  color: var(--color-gray-mid);
+}
+.sapi-opts-ready .sapi-opts .wc-pao-addon-description p { margin: 0 !important; }
+/* Champ texte d'un add-on (montant) : même pilule que les listes */
+.sapi-opts-ready .sapi-opts .wc-pao-addon-wrap input.input-text {
+  width: 8em !important;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 5px 11px !important;
+  border: 1.5px solid rgba(147, 125, 104, 0.3) !important;
+  border-radius: 999px !important;
+  background: var(--color-white) !important;
+  font-family: var(--font-body);
+  font-size: 0.78rem !important;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-dark);
+  box-shadow: none !important;
 }
 
 /* ========================================
