@@ -506,8 +506,6 @@ function sapi_render_conseil_lead_screens($pencil_svg) {
             <p class="landing-accueil__salut"><?php esc_html_e('Salut, moi c\'est Robin', 'theme-sapi-maison'); ?></p>
             <p class="landing-accueil__texte"><?php esc_html_e('Quelques questions sur ta pièce,', 'theme-sapi-maison'); ?><br><?php esc_html_e('et je t\'envoie mon conseil par mail.', 'theme-sapi-maison'); ?></p>
             <button type="button" class="lead-form__submit landing-accueil__go" data-action="accueil-go"><?php esc_html_e('C\'est parti', 'theme-sapi-maison'); ?></button>
-            <?php /* Dire tout de suite que c'est court (Robin, 30/11). 4 à 6 questions selon la pièce : on n'annonce pas un nombre qui serait faux une fois sur deux. */ ?>
-            <p class="landing-accueil__duree"><?php esc_html_e('Moins d\'une minute', 'theme-sapi-maison'); ?></p>
           </div>
         </div>
         <footer class="modal__foot">

@@ -28417,4 +28417,3 @@ html.sapi-amp-picker-open { overflow: hidden; }
 /* Panneau des ampoules : photo produit entière (packshot), sur fond blanc */
 .sapi-amp-card__photos { background: #fff; }
 .sapi-amp-card__photos img { object-fit: contain !important; padding: 10px; }
-.landing-accueil__duree { margin: -10px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--cons-texte-doux); }
