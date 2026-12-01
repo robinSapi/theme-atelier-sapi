@@ -331,6 +331,10 @@ add_action('wp_head', function() {
   $uri = get_template_directory_uri();
   echo '<link rel="preload" href="' . esc_url($uri) . '/assets/fonts/SquarePeg-Regular.woff2" as="font" type="font/woff2" crossorigin>' . "\n";
   echo '<link rel="preload" href="' . esc_url($uri) . '/assets/fonts/SquarePeg-Regular-latin-ext.woff2" as="font" type="font/woff2" crossorigin>' . "\n";
+  // Montserrat (police du texte, auto-hébergée depuis le 01/12/2026) : seul le
+  // jeu « latin » est préchargé, il couvre tout le français. Le latin-ext ne se
+  // charge que si une page contient un caractère hors de ce jeu.
+  echo '<link rel="preload" href="' . esc_url($uri) . '/assets/fonts/Montserrat-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>' . "\n";
 
   // Preload LCP : première image du carousel avec srcset (accueil uniquement)
   if (is_front_page()) {
@@ -377,15 +381,12 @@ function sapi_dequeue_unnecessary_assets() {
 add_action('wp_enqueue_scripts', 'sapi_dequeue_unnecessary_assets', 100);
 
 function sapi_maison_enqueue_assets() {
-  // Montserrat only from Google Fonts — Square Peg is self-hosted (Safari fix)
-  $fonts = [
-    'family' => 'Montserrat:wght@300;400;500;600;700;900',
-    'display' => 'swap',
-  ];
-  wp_enqueue_style('sapi-maison-fonts', add_query_arg($fonts, 'https://fonts.googleapis.com/css2'));
+  // Polices : Montserrat et Square Peg sont auto-hébergées, déclarées en
+  // @font-face en tête de style.css (assets/fonts/). Plus de Google Fonts
+  // depuis le 01/12/2026 (RGPD : l'IP du visiteur partait chez Google).
 
   // CRITICAL: Use filemtime for automatic cache busting
-  wp_enqueue_style('sapi-maison-style', get_stylesheet_uri(), ['sapi-maison-fonts'], filemtime(get_stylesheet_directory() . '/style.css'));
+  wp_enqueue_style('sapi-maison-style', get_stylesheet_uri(), [], filemtime(get_stylesheet_directory() . '/style.css'));
 
   // Menu burger JavaScript - chargé sur toutes les pages
   $menu_js_path = get_template_directory() . '/assets/menu.js';

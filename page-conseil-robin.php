@@ -23,8 +23,6 @@ nocache_headers();
 <head>
   <meta charset="<?php bloginfo('charset'); ?>">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <?php wp_head(); ?>
   <?php /* ⚠️ LE POPUP « -10 % » NE DOIT PAS SE SUPERPOSER AU CONSEILLER.
            Le snippet cookies (Code Snippets) enchaîne consentement puis écran
