@@ -143,6 +143,10 @@ require_once get_template_directory() . '/inc/sapi-product-options.php';
 // même ligne de sous-total que sur les luminaires.
 require_once get_template_directory() . '/inc/sapi-plain-total.php';
 
+// Carte cadeau physique : 5 € de fabrication en frais taxable (TVA 20 %),
+// la valeur du bon reste hors TVA.
+require_once get_template_directory() . '/inc/sapi-carte-cadeau-frais.php';
+
 // Vitrine « Ça irait bien avec… » à gauche du mini-panier (desktop).
 // Utilise les fonctions de sapi-ampoule-optin.php.
 require_once get_template_directory() . '/inc/sapi-cart-suggestions.php';
