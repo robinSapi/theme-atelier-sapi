@@ -412,7 +412,7 @@ get_header();
         <div class="product-form-v2">
           <!-- Introduction aux variations -->
           <?php if ($product->is_type('variable')) : ?>
-          <p class="variations-intro">Composez votre luminaire :</p>
+          <p class="variations-intro"><?php echo $is_carte_cadeau ? 'Composez votre carte cadeau :' : ($is_accessoire ? 'Choisissez votre accessoire :' : 'Composez votre luminaire :'); ?></p>
           <?php endif; ?>
 
           <?php
