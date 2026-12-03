@@ -107,7 +107,9 @@
 
   // 1. Placement
   var paoContainer = form.querySelector('.wc-pao-addons-container');
-  if (paoContainer) {
+  if (block.closest('.sapi-opts')) {
+    // Déjà rangée dans la carte des options (sapi-product-options-layout.js).
+  } else if (paoContainer) {
     // Juste après le dernier add-on. On ne se cale pas sur le bloc du sous-total :
     // Product Add-Ons le remplit après le chargement, il est souvent vide quand
     // ce script tourne, et la case finissait alors sous le prix.

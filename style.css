@@ -26906,6 +26906,14 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
    Les !important battent les règles « product-form-v2 .variations » plus haut
    (grille 2 colonnes, cartes par ligne) et le CSS de Variation Swatches.
    ======================================== */
+/* Formulaire masqué le temps que le navigateur le lise : la carte est construite
+   par un script placé juste après </form>, qui pose ensuite sapi-opts-ready
+   (carte) ou sapi-opts-none (rien à ranger). sapi-js vient du <head> ; sans
+   JavaScript, rien n'est masqué. */
+.sapi-js .product-form-v2 form.cart:not(.sapi-opts-ready):not(.sapi-opts-none) {
+  visibility: hidden;
+}
+
 .sapi-opts-ready .sapi-opts {
   --opt-label: 96px;
   background: var(--color-cream);
