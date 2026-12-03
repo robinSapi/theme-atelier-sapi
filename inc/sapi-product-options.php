@@ -5,8 +5,8 @@
  * navigateur, voir assets/sapi-product-options.js et le bloc « OPTIONS FICHE
  * PRODUIT » de style.css. Maquette validée par Robin le 15/10/2026.
  *
- * Chargé après sapi-ampoule-optin.js : la ligne ampoule doit déjà être en place
- * quand la carte se construit.
+ * La carte est construite en ligne juste après le formulaire (voir plus bas) ;
+ * le script de pied de page n'en gère que le comportement.
  *
  * @package theme-sapi-maison
  */
@@ -23,13 +23,27 @@ add_action('wp_enqueue_scripts', function () {
 }, 20);
 
 /**
- * Anti-flash : le script de la carte tourne en pied de page, donc après le
- * premier affichage. Sans ce garde, l'ancienne présentation des options
- * apparaît un instant puis saute vers la carte. On masque le formulaire tant
- * que la carte n'est pas prête (CSS « sapi-opts-pending » dans style.css).
- * Filet : la classe tombe d'elle-même après 3 s si le script ne tourne pas.
+ * Construction de la carte : imprimée en ligne juste après </form>, pas en
+ * <script src>. Elle s'exécute dès que le formulaire est lu, avant le premier
+ * affichage de la zone, donc sans passage par l'ancienne présentation, quelle
+ * que soit la durée de chargement du reste de la page.
+ */
+add_action('woocommerce_after_add_to_cart_form', function () {
+  if (!function_exists('is_product') || !is_product()) return;
+  $path = get_template_directory() . '/assets/sapi-product-options-layout.js';
+  if (!file_exists($path)) return;
+  // noptimize : Autoptimize ne doit ni déplacer ni différer ce script, sinon
+  // il tournerait après l'affichage et le flash reviendrait.
+  echo "<!--noptimize--><script id=\"sapi-product-options-layout\">\n" . file_get_contents($path) . "</script><!--/noptimize-->\n";
+});
+
+/**
+ * Classe sapi-js sur <html>, posée avant tout affichage : elle dit à style.css
+ * que la carte va être construite, donc qu'il peut masquer le formulaire pendant
+ * sa lecture. Sans JavaScript, pas de classe, la fiche reste lisible telle quelle.
  */
 add_action('wp_head', function () {
   if (!function_exists('is_product') || !is_product()) return;
-  echo "<script>(function(d){d.classList.add('sapi-opts-pending');setTimeout(function(){d.classList.remove('sapi-opts-pending');},3000);})(document.documentElement);</script>\n";
+  if (!file_exists(get_template_directory() . '/assets/sapi-product-options-layout.js')) return;
+  echo "<!--noptimize--><script>document.documentElement.classList.add('sapi-js');</script><!--/noptimize-->\n";
 }, 1);

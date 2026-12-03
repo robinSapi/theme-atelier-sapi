@@ -26906,10 +26906,11 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
    Les !important battent les règles « product-form-v2 .variations » plus haut
    (grille 2 colonnes, cartes par ligne) et le CSS de Variation Swatches.
    ======================================== */
-/* Anti-flash : formulaire masqué tant que la carte n'est pas construite.
-   La classe sapi-opts-pending est posée dans le <head> et retirée par le JS
-   (ou au bout de 3 s si le JS ne tourne pas). visibility garde la place. */
-.sapi-opts-pending .product-form-v2 form.cart:not(.sapi-opts-ready) {
+/* Formulaire masqué le temps que le navigateur le lise : la carte est construite
+   par un script placé juste après </form>, qui pose ensuite sapi-opts-ready
+   (carte) ou sapi-opts-none (rien à ranger). sapi-js vient du <head> ; sans
+   JavaScript, rien n'est masqué. */
+.sapi-js .product-form-v2 form.cart:not(.sapi-opts-ready):not(.sapi-opts-none) {
   visibility: hidden;
 }
 
