@@ -793,36 +793,16 @@ get_header();
       // IMPORTANT : ne pas nommer cette variable $acf — c'est le nom du singleton global ACF !
       $has_acf = function_exists('get_field');
 
-      // ── Dimensions (champs ACF + WooCommerce en fallback) ──
+      // ── Dimensions et poids : WooCommerce seul ──
+      // Les anciennes métas ACF dimensions, poids, hauteur, largeur, profondeur
+      // ne sont plus des champs ACF (orphelines) : on ne les lit plus, sinon
+      // elles masquaient les valeurs WooCommerce, seules éditables (hub).
       $dimensions_str = '';
-      $poids = '';
-      if ($has_acf) {
-        $dimensions = get_field('dimensions');
-        $hauteur    = get_field('hauteur');
-        $largeur    = get_field('largeur');
-        $profondeur = get_field('profondeur');
-        $poids      = (string) get_field('poids');
-
-        if ($dimensions) {
-          $dimensions_str = (string) $dimensions;
-        } elseif ($hauteur || $largeur || $profondeur) {
-          $dim_parts = [];
-          if ($largeur)    $dim_parts[] = 'L ' . $largeur;
-          if ($profondeur) $dim_parts[] = 'P ' . $profondeur;
-          if ($hauteur)    $dim_parts[] = 'H ' . $hauteur;
-          $dimensions_str = implode(' × ', $dim_parts);
-        }
+      if ($product && $product->has_dimensions() && function_exists('wc_format_dimensions')) {
+        $dimensions_str = wc_format_dimensions($product->get_dimensions(false));
       }
-      if (!$dimensions_str && $product && function_exists('wc_format_dimensions')) {
-        $wc_dims = wc_format_dimensions($product->get_dimensions(false));
-        if ($wc_dims && $wc_dims !== 'N/A') {
-          $dimensions_str = $wc_dims;
-        }
-      }
-      if (!$poids) {
-        $weight = $product ? $product->get_weight() : '';
-        $poids  = $weight ? $weight . ' kg' : '';
-      }
+      $weight = $product ? $product->get_weight() : '';
+      $poids  = $weight ? $weight . ' kg' : '';
 
       // ── Champs ACF communs (avec fallbacks) ──
       $culot              = ($has_acf ? (string) get_field('culot') : '')                    ?: 'E27';
@@ -853,7 +833,16 @@ get_header();
       // Section 1 : Dimensions & Produit
       $specs_dimensions   = [];
       $specs_dimensions[] = ['label' => 'Dimensions', 'value' => $dimensions_str ?: 'Voir variations'];
-      if ($poids)                             $specs_dimensions[] = ['label' => 'Poids',              'value' => $poids];
+      // Produit variable : ligne Poids si au moins une variation a un poids,
+      // le JS la remplit au choix de la variation (carte cadeau : pas de ligne).
+      $var_has_weight = false;
+      if ($product && $product->is_type('variable')) {
+        foreach ($product->get_children() as $child_id) {
+          $child = wc_get_product($child_id);
+          if ($child && $child->get_weight() !== '') { $var_has_weight = true; break; }
+        }
+      }
+      if ($poids || $var_has_weight)          $specs_dimensions[] = ['label' => 'Poids',              'value' => $poids ?: 'Voir variations'];
       if ($is_lampadaire && $hauteur_totale)  $specs_dimensions[] = ['label' => 'Hauteur totale',     'value' => $hauteur_totale];
       if ($is_lampadaire && $hauteur_ampoule_ft) $specs_dimensions[] = ['label' => 'Hauteur ampoule', 'value' => $hauteur_ampoule_ft];
       if ($longueur_cable)                    $specs_dimensions[] = ['label' => 'Longueur câble',     'value' => $longueur_cable];
@@ -1591,16 +1580,19 @@ get_header();
       if (materiauLabel) updateSpecLabel('Bois', materiauLabel);
 
       // Mettre à jour "Dimensions" — priorité aux données WooCommerce, sinon label attribut
-      if (variation.dimensions_html && variation.dimensions_html.trim()) {
-        updateSpecLabel('Dimensions', variation.dimensions_html.replace(/<[^>]*>/g, '').trim());
+      // wc_format_dimensions / wc_format_weight renvoient « N/A » quand c'est vide : on l'écarte.
+      var varDims = (variation.dimensions_html || '').replace(/<[^>]*>/g, '').trim();
+      if (varDims && varDims !== 'N/A') {
+        updateSpecLabel('Dimensions', varDims);
       } else {
         var tailleLabel = getVariationAttributeLabel(variation, 'taille');
         if (tailleLabel) updateSpecLabel('Dimensions', tailleLabel);
       }
 
       // Mettre à jour "Poids" — priorité aux données WooCommerce formatées
-      if (variation.weight_html && variation.weight_html.trim()) {
-        updateSpecLabel('Poids', variation.weight_html.replace(/<[^>]*>/g, '').trim());
+      var varPoids = (variation.weight_html || '').replace(/<[^>]*>/g, '').trim();
+      if (varPoids && varPoids !== 'N/A') {
+        updateSpecLabel('Poids', varPoids);
       } else if (variation.weight) {
         updateSpecLabel('Poids', variation.weight + ' kg');
       }
