@@ -157,9 +157,9 @@ function sapi_catalogue_get_product_specs($product) {
       $value  = '';
 
       if ($source === 'dimensions') {
-        // Priorité aux tailles réelles des variations ; repli sur ACF/WooCommerce.
+        // Priorité aux tailles réelles des variations ; repli sur WooCommerce.
         $sizes = sapi_catalogue_product_sizes($product);
-        $value = $sizes ? implode(' · ', $sizes) : sapi_catalogue_product_dimensions($product, $has_acf);
+        $value = $sizes ? implode(' · ', $sizes) : sapi_catalogue_product_dimensions($product);
       } else {
         $value = $has_acf ? (string) get_field($row['key'], $product_id) : '';
       }
@@ -185,34 +185,15 @@ function sapi_catalogue_get_product_specs($product) {
 }
 
 /**
- * Chaîne dimensions : champ ACF `dimensions`, sinon composition H/L/P,
- * sinon dimensions WooCommerce natives.
+ * Chaîne dimensions : dimensions WooCommerce natives du produit.
  */
-function sapi_catalogue_product_dimensions($product, $has_acf) {
-  $product_id = $product->get_id();
+function sapi_catalogue_product_dimensions($product) {
+  // WooCommerce seul : les anciennes métas ACF (dimensions, hauteur, largeur,
+  // profondeur) sont orphelines et ne doivent plus masquer WooCommerce.
   $dimensions_str = '';
 
-  if ($has_acf) {
-    $dimensions = (string) get_field('dimensions', $product_id);
-    if ($dimensions !== '') {
-      $dimensions_str = $dimensions;
-    } else {
-      $hauteur    = (string) get_field('hauteur', $product_id);
-      $largeur    = (string) get_field('largeur', $product_id);
-      $profondeur = (string) get_field('profondeur', $product_id);
-      if ($hauteur || $largeur || $profondeur) {
-        $dim_parts = [];
-        if ($largeur)    $dim_parts[] = 'L ' . $largeur;
-        if ($profondeur) $dim_parts[] = 'P ' . $profondeur;
-        if ($hauteur)    $dim_parts[] = 'H ' . $hauteur;
-        $dimensions_str = implode(' × ', $dim_parts);
-      }
-    }
-  }
-
-  if (!$dimensions_str && function_exists('wc_format_dimensions')) {
-    $wc_dims = wc_format_dimensions($product->get_dimensions(false));
-    if ($wc_dims && $wc_dims !== 'N/A') $dimensions_str = $wc_dims;
+  if ($product->has_dimensions() && function_exists('wc_format_dimensions')) {
+    $dimensions_str = wc_format_dimensions($product->get_dimensions(false));
   }
 
   return $dimensions_str;
