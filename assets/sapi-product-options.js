@@ -23,12 +23,15 @@
 (function ($) {
   'use strict';
 
+  // Lève le masque anti-flash posé dans le <head> (inc/sapi-product-options.php).
+  function unmask() { document.documentElement.classList.remove('sapi-opts-pending'); }
+
   var form = document.querySelector('.product-form-v2 form.cart');
-  if (!form) return;
+  if (!form) return unmask();
   var table = form.querySelector('table.variations');
   var addons = form.querySelectorAll('.wc-pao-addon');
   var ampoule = form.querySelector('.sapi-ampoule-addon');
-  if (!table && !addons.length && !ampoule) return;
+  if (!table && !addons.length && !ampoule) return unmask();
 
   // Libellés trop longs pour la colonne de gauche (le nom complet reste en title).
   var SHORT_LABELS = {
@@ -116,5 +119,6 @@
   if ($) $(form).on('woocommerce_variation_has_changed reset_data show_variation hide_variation updated_addons', schedule);
 
   form.classList.add('sapi-opts-ready');
+  unmask();
   refresh();
 })(window.jQuery);
