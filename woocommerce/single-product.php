@@ -1580,9 +1580,12 @@ get_header();
       if (materiauLabel) updateSpecLabel('Bois', materiauLabel);
 
       // Mettre à jour "Dimensions" — priorité aux données WooCommerce, sinon label attribut
-      // wc_format_dimensions / wc_format_weight renvoient « N/A » quand c'est vide : on l'écarte.
+      // dimensions_html / weight_html valent « ND » (N/A traduit) quand c'est vide :
+      // on se fie aux valeurs brutes de la variation, pas au texte formaté.
+      var rawDims = variation.dimensions || {};
+      var hasDims = !!(rawDims.length || rawDims.width || rawDims.height);
       var varDims = (variation.dimensions_html || '').replace(/<[^>]*>/g, '').trim();
-      if (varDims && varDims !== 'N/A') {
+      if (hasDims && varDims) {
         updateSpecLabel('Dimensions', varDims);
       } else {
         var tailleLabel = getVariationAttributeLabel(variation, 'taille');
@@ -1591,7 +1594,7 @@ get_header();
 
       // Mettre à jour "Poids" — priorité aux données WooCommerce formatées
       var varPoids = (variation.weight_html || '').replace(/<[^>]*>/g, '').trim();
-      if (varPoids && varPoids !== 'N/A') {
+      if (variation.weight && varPoids) {
         updateSpecLabel('Poids', varPoids);
       } else if (variation.weight) {
         updateSpecLabel('Poids', variation.weight + ' kg');
