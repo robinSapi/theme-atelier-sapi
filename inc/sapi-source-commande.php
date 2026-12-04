@@ -14,7 +14,8 @@
  * - Endpoint AJAX sapi_source_commande : enregistre la réponse dans la
  *   commande (métas _sapi_source, _sapi_source_autre, _sapi_source_date).
  *   Une modification remplace la réponse précédente.
- * - Admin : « Connu via » dans le bloc Général de la commande.
+ * - Admin : « Connu via » dans le bloc Général de la commande (« Pas de réponse »
+ *   si le client n'a pas répondu).
  *
  * SÉCURITÉ
  * Paiement en invité : pas de compte, pas de nonce fiable (page de
@@ -161,7 +162,16 @@ add_action('wp_enqueue_scripts', 'sapi_source_commande_enqueue');
 function sapi_source_commande_admin($order) {
   if (!$order instanceof WC_Order) return;
   $slug = (string) $order->get_meta('_sapi_source');
-  if ($slug === '') return;
+  if ($slug === '') {
+    // Seulement pour les commandes passées sur le site depuis la mise en ligne
+    // du questionnaire (30/11/2026) : les autres n'ont jamais pu répondre.
+    $created = $order->get_date_created();
+    $via = $order->get_created_via();
+    if (!$created || $created->getTimestamp() < (new DateTime('2026-11-30 00:00:00', wp_timezone()))->getTimestamp()) return;
+    if (!in_array($via, ['checkout', 'store-api'], true)) return;
+    echo '<p class="form-field form-field-wide"><strong>Connu via :</strong> <em>Pas de réponse</em></p>';
+    return;
+  }
   $txt = sapi_source_commande_label($slug);
   $autre = (string) $order->get_meta('_sapi_source_autre');
   if ($autre !== '') $txt .= ' : ' . $autre;
