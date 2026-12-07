@@ -50,6 +50,13 @@ defined('ABSPATH') || exit;
     </p>
   </div>
 
+  <?php
+  // Retrait à l'atelier : 3e bloc de réassurance et texte du suivi adaptés.
+  $sapi_retrait = function_exists('sapi_suivi_is_pickup') && sapi_suivi_is_pickup($order);
+  // Lien direct vers le suivi de CETTE commande ('' si la page de suivi n'existe pas).
+  $sapi_suivi = function_exists('sapi_suivi_order_url') ? sapi_suivi_order_url($order) : '';
+  ?>
+
   <!-- Réassurance post-achat -->
   <div class="thankyou-reassurance">
     <div class="thankyou-reassurance-item">
@@ -57,8 +64,8 @@ defined('ABSPATH') || exit;
         <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
       </svg>
       <div>
-        <strong>On fabrique dès que possible</strong>
-        <span>Votre pièce sera préparée avec soin dans l'atelier lyonnais de Robin</span>
+        <strong>Fabriqué à la main</strong>
+        <span>Découpé au laser puis poncé à la main dans l'atelier lyonnais de Robin</span>
       </div>
     </div>
     <div class="thankyou-reassurance-item">
@@ -66,8 +73,8 @@ defined('ABSPATH') || exit;
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
       </svg>
       <div>
-        <strong>Contactez Robin si besoin</strong>
-        <span>Robin est disponible pour toute question sur votre commande</span>
+        <strong>Une question ?</strong>
+        <span>Robin répond à toute question sur votre commande</span>
       </div>
     </div>
     <div class="thankyou-reassurance-item">
@@ -78,14 +85,31 @@ defined('ABSPATH') || exit;
         <circle cx="18.5" cy="18.5" r="2.5"></circle>
       </svg>
       <div>
-        <strong>Suivi de livraison par email</strong>
-        <span>Vous recevrez un email avec le suivi dès l'expédition</span>
+        <?php if ($sapi_retrait) : ?>
+        <strong>Retrait à l'atelier</strong>
+        <span>Robin vous contacte dès que votre luminaire est prêt</span>
+        <?php else : ?>
+        <strong>Colis suivi jusqu'à chez vous</strong>
+        <span>Le numéro de suivi s'ajoute à votre page de suivi dès l'expédition</span>
+        <?php endif; ?>
       </div>
     </div>
   </div>
 
   <!-- « Comment avez-vous connu l'atelier ? » (inc/sapi-source-commande.php) -->
   <?php if (function_exists('sapi_source_commande_render')) sapi_source_commande_render($order); ?>
+
+  <?php if ($sapi_suivi) : ?>
+  <!-- Suivi en ligne (inc/sapi-suivi-commande.php) -->
+  <section class="thankyou-suivi">
+    <h2>Suivez la fabrication de votre luminaire</h2>
+    <p><?php echo $sapi_retrait ? 'Découpe, ponçage, emballage, retrait' : 'Découpe, ponçage, emballage, expédition'; ?> : chaque étape s'affiche en ligne au fil de l'atelier.</p>
+    <a class="thankyou-suivi-btn" href="<?php echo esc_url($sapi_suivi); ?>" rel="nofollow noreferrer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+      Suivre ma commande
+    </a>
+  </section>
+  <?php endif; ?>
 
   <!-- Layout 2 colonnes -->
   <div class="thankyou-layout">

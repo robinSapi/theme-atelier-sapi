@@ -18344,6 +18344,8 @@ body.woocommerce-cart div.woocommerce-wrapper {
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
+.source-pill { display: inline-flex; align-items: center; gap: 0.45rem; }
+.source-pill svg { flex-shrink: 0; }
 .source-pill:hover { border-color: var(--color-wood); }
 .source-pill.is-active {
   background: var(--color-wood);
@@ -18421,12 +18423,61 @@ body.woocommerce-cart div.woocommerce-wrapper {
 @media (prefers-reduced-motion: reduce) {
   .source-pill.is-pending .jauge { animation: none; width: 100%; }
 }
+/* Bloc « Suivez la fabrication » : lien vers le suivi en ligne (07/12/2026) */
+.sapi-thankyou-outer .thankyou-suivi {
+  max-width: 760px;
+  margin: 0 auto 2.5rem;
+  text-align: center;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg, 16px);
+  padding: 1.75rem 2rem;
+  box-sizing: border-box;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: thankyouFadeUp 0.6s ease forwards;
+  animation-delay: 7.5s;
+}
+.thankyou-suivi h2 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-dark);
+}
+.thankyou-suivi p {
+  margin: 0 0 1.2rem;
+  font-size: 0.8rem;
+  color: var(--color-gray);
+}
+.thankyou-suivi-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font: 600 0.9rem var(--font-body);
+  color: var(--color-white);
+  background: var(--color-wood);
+  border-radius: 999px;
+  padding: 0.8rem 1.5rem;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.thankyou-suivi-btn:hover,
+.thankyou-suivi-btn:focus-visible { background: var(--color-wood-dark); color: var(--color-white); }
+@media (prefers-reduced-motion: reduce) {
+  .sapi-thankyou-outer .thankyou-suivi { opacity: 1; transform: none; animation: none; }
+}
+@media (max-width: 768px) {
+  .sapi-thankyou-outer .thankyou-suivi { padding: 1.4rem 1rem; }
+}
+
 /* Écran d'attente : la question avant le « Merci » (07/12/2026).
    Affiché seulement quand le script en ligne a posé .sapi-attente. Pendant
    l'attente, les animations de la page sont en pause (délais compris) : elles
    démarrent du début quand l'écran se retire. */
 .sapi-attente-ecran { display: none; }
-.sapi-attente .sapi-attente-ecran {
+.sapi-attente .sapi-attente-ecran,
+.sapi-attente-sortie .sapi-attente-ecran {
   display: flex;
   position: fixed;
   top: 0;
@@ -18440,6 +18491,17 @@ body.woocommerce-cart div.woocommerce-wrapper {
   background: var(--color-cream);
   overflow-y: auto;
   box-sizing: border-box;
+  transition: opacity 0.5s ease;
+}
+/* Sortie : l'écran s'efface pendant que la page apparaît */
+.sapi-attente-sortie .sapi-attente-ecran { opacity: 0; pointer-events: none; }
+/* La question qui glisse de l'écran vers la page : visible tout de suite.
+   Le glissement, et le passage au-dessus de l'écran qui s'efface le temps du
+   glissement, sont posés par le script de sapi_source_commande_attente(). */
+.sapi-thankyou-outer .thankyou-source.depuis-attente {
+  opacity: 1 !important;
+  animation: none !important;
+  transform: none;
 }
 .attente-inner { width: min(760px, 100%); text-align: center; }
 .attente-statut {
