@@ -28726,3 +28726,64 @@ html.sapi-amp-picker-open { overflow: hidden; }
   .q-seg__dim { font-size: 10.5px; }
 }
 .question-extras .q-preciser--nsp::before { display: none; }
+
+
+/* ========================================
+   Suivre ma commande : icône de l'en-tête (ordinateur) et ligne du menu mobile
+   (inc/sapi-suivi-commande.php, 07/12/2026)
+   ======================================== */
+.order-track-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  color: var(--color-gray);
+  transition: color 0.3s ease;
+}
+.order-track-link::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-white);
+  background: var(--color-dark);
+  border-radius: var(--radius);
+  padding: 5px 9px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+@media (hover: hover) {
+  .order-track-link:hover { color: var(--color-orange); }
+  .order-track-link:hover::after { opacity: 1; }
+}
+.order-track-link:focus-visible::after { opacity: 1; }
+
+.mobile-menu-track {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+  padding: 16px 20px 0;
+  margin-top: 8px;
+  border-top: 1px solid rgba(147, 125, 104, 0.2);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-gray);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .mobile-menu-track:hover { color: var(--color-orange); }
+}
+
+@media (max-width: 768px) {
+  .order-track-link { display: none; }
+  .mobile-menu-track { display: flex; }
+}
