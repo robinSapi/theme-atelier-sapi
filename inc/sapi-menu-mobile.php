@@ -154,12 +154,11 @@ function sapi_menu_mobile_render($logo_url, $logo_alt, $suivi_url) {
           <a class="mm-tile" href="<?php echo esc_url($t['url']); ?>">
             <?php
             if ($t['image_id']) {
-              $src = wp_get_attachment_image_url($t['image_id'], 'medium_large');
-              $srcset = wp_get_attachment_image_srcset($t['image_id'], 'medium_large');
-              if ($src) {
-                // Chargée à la 1re ouverture du menu (assets/menu.js copie data-src → src)
-                echo '<img class="mm-tile-img" alt="" data-src="' . esc_url($src) . '"' . ($srcset ? ' data-srcset="' . esc_attr($srcset) . '" sizes="50vw"' : '') . '>';
-              }
+              // wp_get_attachment_image() : Media Focus Point y ajoute le point focal
+              // (style object-position). src/srcset passent ensuite en data-* :
+              // l'image n'est chargée qu'à la 1re ouverture du menu (assets/menu.js).
+              $img = wp_get_attachment_image($t['image_id'], 'medium_large', false, ['class' => 'mm-tile-img', 'alt' => '', 'loading' => false, 'sizes' => '50vw']);
+              echo preg_replace('/\s(src|srcset)="/', ' data-$1="', $img);
             }
             ?>
             <span><?php echo esc_html($t['name']); ?></span>
