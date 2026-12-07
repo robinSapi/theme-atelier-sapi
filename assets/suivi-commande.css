@@ -22,12 +22,12 @@
 .sapi-suivi__head span { font-size: .84rem; color: var(--color-gray-mid, #717171); }
 
 /* Étapes : en ligne sur ordinateur */
-.sapi-suivi__steps { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); position: relative; }
+.sapi-suivi__steps { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); position: relative; }
 .sapi-suivi__steps::before,
-.sapi-suivi__steps::after { content: ''; position: absolute; top: 15px; left: 10%; height: 3px; }
-.sapi-suivi__steps::before { right: 10%; background: var(--color-gray-light, #F1F1F1); }
-.sapi-suivi__steps::after { width: calc(80% * var(--sapi-suivi-step, 0) / 4); background: var(--color-orange, #E35B24); }
-.sapi-suivi__steps li { position: relative; z-index: 1; text-align: center; font-size: .8rem; font-weight: 600; color: var(--color-gray-mid, #717171); }
+.sapi-suivi__steps::after { content: ''; position: absolute; top: 15px; left: 8.333%; height: 3px; }
+.sapi-suivi__steps::before { right: 8.333%; background: var(--color-gray-light, #F1F1F1); }
+.sapi-suivi__steps::after { width: calc(83.333% * var(--sapi-suivi-step, 0) / 5); background: var(--color-orange, #E35B24); }
+.sapi-suivi__steps li { position: relative; z-index: 1; text-align: center; font-size: .78rem; padding: 0 2px; font-weight: 600; color: var(--color-gray-mid, #717171); }
 .sapi-suivi__dot { width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; margin: 0 auto 8px; background: var(--color-white, #fff); border: 3px solid var(--color-gray-light, #F1F1F1); display: flex; align-items: center; justify-content: center; font-size: .85rem; color: #fff; }
 .sapi-suivi__steps .is-done { color: var(--color-dark, #323232); }
 .sapi-suivi__steps .is-done .sapi-suivi__dot { background: var(--color-orange, #E35B24); border-color: var(--color-orange, #E35B24); }

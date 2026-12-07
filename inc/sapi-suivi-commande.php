@@ -229,6 +229,7 @@ function sapi_suivi_state($order) {
   if ($hub && empty($hub['cancelled']) && isset($hub['step'])) {
     return array_merge($base, [
       'step' => max(0, min(4, (int) $hub['step'])),
+      'stage' => (string) ($hub['stage'] ?? ''),
       'mode' => $hub['mode'] === 'main' ? 'main' : 'envoi',
       'dates' => array_merge(array_filter((array) ($hub['dates'] ?? [])), array_filter($base['dates'])),
       'carrier' => (string) ($hub['carrier'] ?? ''),
@@ -247,22 +248,40 @@ function sapi_suivi_state($order) {
   return $base;
 }
 
-/** Libellés des étapes vus par le client. */
+/** Libellés des étapes vus par le client : le détail de l'atelier (colonnes du kanban du hub). */
 function sapi_suivi_labels($mode) {
   return $mode === 'main'
-    ? ['Commande reçue', 'En fabrication', 'Prête', 'Prête à retirer', 'Remise']
-    : ['Commande reçue', 'En fabrication', 'Prête', 'Expédiée', 'Livrée'];
+    ? ['Commande reçue', 'Découpe du bois', 'Ponçage et finition', 'Emballage', 'Prête à retirer', 'Remise']
+    : ['Commande reçue', 'Découpe du bois', 'Ponçage et finition', 'Emballage', 'Expédiée', 'Livrée'];
+}
+
+/**
+ * Place dans les 6 étapes : 0 reçue, 1 découpe, 2 ponçage, 3 emballage (et prête à partir),
+ * 4 expédiée ou prête à retirer, 5 livrée ou remise. Étape du hub 0..4 + sous-colonne.
+ */
+function sapi_suivi_pos($s) {
+  switch ((int) $s['step']) {
+    case 1: return ($s['stage'] ?? '') === 'finition' ? 2 : 1;
+    case 2: return 3;
+    case 3: return 4;
+    case 4: return 5;
+  }
+  return 0;
 }
 
 /** Message sous les étapes : [titre, texte]. */
 function sapi_suivi_message($s) {
   if ($s['unpaid'] && $s['step'] === 0) return ['Votre commande est enregistrée.', 'Sa fabrication commencera dès la réception de votre paiement.'];
   $main = $s['mode'] === 'main';
-  switch ($s['step']) {
-    case 1: return ['Votre luminaire est en cours de fabrication à l\'atelier.', 'Découpe, ponçage et assemblage à la main. ' . ($main ? 'Je vous préviens dès qu\'il est prêt.' : 'Vous recevrez un e-mail avec le numéro de suivi dès son départ.')];
-    case 2: return $main ? ['Votre commande est prête.', 'Je vous contacte pour convenir de la remise.'] : ['Votre commande est prête.', 'Elle part très prochainement.'];
-    case 3: return $main ? ['Votre commande vous attend.', 'Elle est prête à être retirée.'] : ['Votre colis est en route.', ''];
-    case 4: return $main ? ['Votre commande vous a été remise.', 'Merci et belle lumière !'] : ['Votre colis a été livré.', 'Merci et belle lumière !'];
+  $ready = ($s['stage'] ?? '') === 'pret';
+  switch (sapi_suivi_pos($s)) {
+    case 1: return ['Le bois de votre luminaire est en cours de découpe.', 'Chaque pièce est découpée à l\'atelier.'];
+    case 2: return ['Votre luminaire est en ponçage et finition.', 'Chaque pièce est poncée et assemblée à la main.'];
+    case 3:
+      if ($main) return $ready ? ['Votre commande est prête.', 'Je vous contacte pour convenir de la remise.'] : ['Votre commande est en cours d\'emballage.', 'Je vous contacte dès qu\'elle est prête.'];
+      return $ready ? ['Votre colis est prêt.', 'Il part très prochainement. Vous recevrez un e-mail avec le numéro de suivi.'] : ['Votre commande est en cours d\'emballage.', 'Elle part très prochainement.'];
+    case 4: return $main ? ['Votre commande vous attend.', 'Elle est prête à être retirée.'] : ['Votre colis est en route.', ''];
+    case 5: return $main ? ['Votre commande vous a été remise.', 'Merci et belle lumière !'] : ['Votre colis a été livré.', 'Merci et belle lumière !'];
   }
   return ['Votre commande est bien reçue.', 'Elle sera fabriquée à la main à l\'atelier.'];
 }
@@ -326,16 +345,17 @@ function sapi_suivi_render_order($order) {
       <div class="sapi-suivi__msg"><?php if (!empty($s['failed'])) : ?><strong>Le paiement de cette commande n'a pas abouti.</strong><br>Elle n'a pas été validée. Une question ? Écrivez-moi depuis la page Contact.<?php else : ?><strong>Cette commande a été annulée.</strong><br>Une question ? Écrivez-moi depuis la page Contact.<?php endif; ?></div>
     <?php else :
       $labels = sapi_suivi_labels($s['mode']);
-      $keys = ['recue', '', 'prete', $s['mode'] === 'main' ? 'prevenu' : 'partie', 'livree'];
+      $keys = ['recue', '', '', 'prete', $s['mode'] === 'main' ? 'prevenu' : 'partie', 'livree'];
+      $pos = sapi_suivi_pos($s);
       [$title, $text] = sapi_suivi_message($s);
       ?>
-      <ol class="sapi-suivi__steps" style="--sapi-suivi-step: <?php echo (int) $s['step']; ?>">
+      <ol class="sapi-suivi__steps" style="--sapi-suivi-step: <?php echo (int) $pos; ?>">
         <?php foreach ($labels as $i => $label) :
-          $cls = $i < $s['step'] ? 'is-done' : ($i === $s['step'] ? 'is-current' : '');
-          $d = $keys[$i] !== '' && $i <= $s['step'] ? sapi_suivi_day($s['dates'][$keys[$i]] ?? null) : '';
+          $cls = $i < $pos ? 'is-done' : ($i === $pos ? 'is-current' : '');
+          $d = $keys[$i] !== '' && $i <= $pos ? sapi_suivi_day($s['dates'][$keys[$i]] ?? null) : '';
           ?>
-          <li class="<?php echo esc_attr($cls); ?>"<?php echo $i === $s['step'] ? ' aria-current="step"' : ''; ?>>
-            <span class="sapi-suivi__dot" aria-hidden="true"><?php echo $i < $s['step'] ? '✓' : ''; ?></span>
+          <li class="<?php echo esc_attr($cls); ?>"<?php echo $i === $pos ? ' aria-current="step"' : ''; ?>>
+            <span class="sapi-suivi__dot" aria-hidden="true"><?php echo $i < $pos ? '✓' : ''; ?></span>
             <span class="sapi-suivi__label"><?php echo esc_html($label); ?></span>
             <?php if ($d !== '') : ?><small><?php echo esc_html($d); ?></small><?php endif; ?>
           </li>
