@@ -28973,6 +28973,8 @@ html.sapi-amp-picker-open { overflow: hidden; }
 .mobile-menu-overlay.mm .mobile-menu-close svg { width: 18px; height: 18px; }
 .mm-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 16px 16px 24px; }
 .mm-search {
+  text-transform: none;
+  letter-spacing: normal;
   width: 100%;
   display: flex;
   align-items: center;
@@ -28996,26 +28998,30 @@ html.sapi-amp-picker-open { overflow: hidden; }
   color: var(--color-wood);
 }
 .mm-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Tuile : photo produit sur fond blanc en haut, nom en dessous (07/12/2026) */
 .mm-tile {
-  position: relative;
-  height: 96px;
-  border-radius: 14px;
-  overflow: hidden;
   display: flex;
-  align-items: flex-end;
-  padding: 10px 12px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
   text-decoration: none;
-  color: var(--color-white);
-  background: linear-gradient(135deg, #c9b394, var(--color-wood));
+  color: var(--color-dark);
+  text-align: center;
 }
-.mm-tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.mm-tile::after {
+.mm-tile-img { display: block; width: 100%; height: 78px; object-fit: contain; }
+.mm-tile:not(:has(.mm-tile-img))::before {
   content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(40, 30, 20, 0.6), rgba(40, 30, 20, 0) 65%);
+  display: block;
+  width: 100%;
+  height: 78px;
+  border-radius: 10px;
+  background: var(--color-warm);
 }
-.mm-tile span { position: relative; z-index: 1; font-family: var(--font-body); font-weight: 700; font-size: 0.9rem; line-height: 1.2; }
+.mm-tile span { font-family: var(--font-body); font-weight: 600; font-size: 0.84rem; line-height: 1.25; }
 .mm-all {
   display: flex;
   justify-content: space-between;
@@ -29085,6 +29091,8 @@ html.sapi-amp-picker-open { overflow: hidden; }
 }
 .mm-foot--seul { grid-template-columns: 1fr; }
 .mm-btn {
+  text-transform: none;
+  letter-spacing: normal;
   display: flex;
   align-items: center;
   justify-content: center;

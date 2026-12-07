@@ -17,8 +17,9 @@
  *
  * PHOTOS DES TUILES
  * 1. l'image de la catégorie si Robin en a mis une (Produits > Catégories) ;
- * 2. sinon la première photo d'ambiance PAYSAGE d'un produit de la catégorie,
- *    comme le carrousel de l'accueil ;
+ * 2. sinon la première photo « packshot » (produit sur fond blanc) d'un produit
+ *    de la catégorie (choix de Robin, 07/12/2026 : les photos d'ambiance
+ *    rendaient les tuiles peu lisibles) ;
  * 3. sinon l'image principale d'un produit ;
  * 4. sinon un fond bois uni.
  * Le choix est gardé 12 h (transient) : le menu est sur toutes les pages. Il est
@@ -38,7 +39,7 @@ function sapi_menu_mobile_cats() {
 
 /** Tuiles : [ ['name', 'url', 'image_id'], ... ], gardées 12 h. */
 function sapi_menu_mobile_tiles() {
-  $cached = get_transient('sapi_menu_mobile_tiles');
+  $cached = get_transient('sapi_menu_mobile_tiles_v2');
   if (is_array($cached)) return $cached;
 
   $tiles = [];
@@ -63,13 +64,8 @@ function sapi_menu_mobile_tiles() {
       $fallback = 0;
       foreach ($ids as $pid) {
         if (function_exists('sapi_get_product_photo_ids')) {
-          foreach ((array) sapi_get_product_photo_ids($pid, 'ambiance', 0) as $aid) {
-            $meta = wp_get_attachment_metadata($aid);
-            if (!empty($meta['width']) && !empty($meta['height']) && $meta['width'] >= $meta['height']) {
-              $image_id = (int) $aid;
-              break 2;
-            }
-          }
+          $pack = (array) sapi_get_product_photo_ids($pid, 'packshot', 1);
+          if (!empty($pack[0])) { $image_id = (int) $pack[0]; break; }
         }
         if (!$fallback) $fallback = (int) get_post_thumbnail_id($pid);
       }
@@ -79,12 +75,12 @@ function sapi_menu_mobile_tiles() {
     $tiles[] = ['name' => $term->name, 'url' => $url, 'image_id' => $image_id];
   }
 
-  if ($tiles) set_transient('sapi_menu_mobile_tiles', $tiles, 12 * HOUR_IN_SECONDS);
+  if ($tiles) set_transient('sapi_menu_mobile_tiles_v2', $tiles, 12 * HOUR_IN_SECONDS);
   return $tiles;
 }
 
 /** Une catégorie ou un produit modifié : on recalcule les tuiles au prochain affichage. */
-function sapi_menu_mobile_flush() { delete_transient('sapi_menu_mobile_tiles'); }
+function sapi_menu_mobile_flush() { delete_transient('sapi_menu_mobile_tiles_v2'); }
 add_action('edited_product_cat', 'sapi_menu_mobile_flush');
 add_action('created_product_cat', 'sapi_menu_mobile_flush');
 add_action('delete_product_cat', 'sapi_menu_mobile_flush');
