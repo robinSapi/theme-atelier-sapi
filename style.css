@@ -18421,6 +18421,77 @@ body.woocommerce-cart div.woocommerce-wrapper {
 @media (prefers-reduced-motion: reduce) {
   .source-pill.is-pending .jauge { animation: none; width: 100%; }
 }
+/* Écran d'attente : la question avant le « Merci » (07/12/2026).
+   Affiché seulement quand le script en ligne a posé .sapi-attente. Pendant
+   l'attente, les animations de la page sont en pause (délais compris) : elles
+   démarrent du début quand l'écran se retire. */
+.sapi-attente-ecran { display: none; }
+.sapi-attente .sapi-attente-ecran {
+  display: flex;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100000; /* au-dessus du popup cookies (99999), qui apparaît au dévoilement */
+  align-items: flex-start;
+  justify-content: center;
+  padding: 22vh 1rem 2rem;
+  background: var(--color-cream);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.attente-inner { width: min(760px, 100%); text-align: center; }
+.attente-statut {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 0 1.5rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--color-gray);
+}
+.attente-points span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: var(--color-wood);
+  animation: attentePoint 1.2s infinite ease-in-out;
+}
+.attente-points span:nth-child(2) { animation-delay: 0.2s; }
+.attente-points span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes attentePoint {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+.attente-passer {
+  margin-top: 1.1rem;
+  font: 500 0.8rem var(--font-body);
+  color: var(--color-gray);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.attente-passer:hover { color: var(--color-wood-dark); }
+.sapi-attente-ecran .thankyou-source {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  margin-bottom: 0;
+}
+.sapi-attente > :not(.sapi-attente-ecran),
+.sapi-attente > :not(.sapi-attente-ecran) * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .attente-points span { animation: none; opacity: 0.6; }
+}
 @media (max-width: 768px) {
   .thankyou-source { padding: 1.4rem 1rem; }
   .source-pill { font-size: 0.8rem; padding: 0.5rem 0.85rem; }

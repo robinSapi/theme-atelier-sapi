@@ -10,6 +10,9 @@ defined('ABSPATH') || exit;
 
 <?php if ($order && !$order->has_status('failed')) : ?>
 
+  <!-- Écran d'attente : la question avant le « Merci » (inc/sapi-source-commande.php) -->
+  <?php if (function_exists('sapi_source_commande_attente')) sapi_source_commande_attente($order); ?>
+
   <!-- Barre de progression — étapes 1 & 2 complétées, 3 active -->
   <div class="checkout-progress">
     <div class="progress-step completed">

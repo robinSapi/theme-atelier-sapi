@@ -58,8 +58,90 @@ function sapi_source_commande_label($slug) {
   return isset($opts[$slug]) ? $opts[$slug] : $slug;
 }
 
-/** La carte, sur la page de confirmation. */
+/** Vrai si le client a déjà répondu. */
+function sapi_source_commande_repondu($order) {
+  return $order instanceof WC_Order && (string) $order->get_meta('_sapi_source') !== '';
+}
+
+/**
+ * Écran d'attente avant le « Merci » (07/12/2026, maquette v2 validée par Robin).
+ * Appelé tout en haut de la page de confirmation, seulement si le client n'a
+ * pas encore répondu. La question s'affiche seule ; le « Merci » et la page
+ * arrivent après une réponse, sur « Passer », ou seuls au bout de 7 s si le
+ * client ne touche à rien. Dès qu'il commence à répondre, le minuteur s'arrête.
+ *
+ * Le script en ligne gère l'affichage ET le délai de 7 s, indépendamment de
+ * assets/sapi-source-commande.js : si ce fichier ne charge pas, la page se
+ * dévoile quand même. <!--noptimize--> empêche Autoptimize de le déplacer en
+ * pied de page (sinon la page clignoterait avant l'écran).
+ */
+function sapi_source_commande_attente($order) {
+  if (!$order instanceof WC_Order || sapi_source_commande_repondu($order)) return;
+  ?>
+  <div class="sapi-attente-ecran" role="dialog" aria-modal="true" aria-labelledby="source-titre">
+    <div class="attente-inner">
+      <p class="attente-statut"><span class="attente-points" aria-hidden="true"><span></span><span></span><span></span></span>Votre commande file vers l'atelier…</p>
+      <?php sapi_source_commande_carte($order); ?>
+      <button type="button" class="attente-passer">Passer</button>
+    </div>
+    <!--noptimize--><script>
+    (function () {
+      var s = document.currentScript, o = s && s.closest('.sapi-thankyou-outer');
+      if (!o) return;
+      var e = s.parentNode;
+      o.classList.add('sapi-attente');
+      var t = setTimeout(fin, 7000);
+      // « Passer » et l'arrêt du minuteur marchent même si le JS du thème
+      // n'est pas encore chargé (ou ne charge pas).
+      e.addEventListener('click', function (ev) {
+        if (ev.target.closest('.attente-passer')) fin();
+        else if (ev.target.closest('.source-pill')) clearTimeout(t);
+      });
+      e.addEventListener('focusin', function (ev) {
+        if (ev.target.matches('.source-autre input')) clearTimeout(t);
+      });
+      // Page du dessous inerte pendant l'attente (clavier, lecteurs d'écran).
+      function inerte(on) {
+        Array.prototype.forEach.call(o.children, function (c) { if (c !== e) c.inert = on; });
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        if (o.classList.contains('sapi-attente')) inerte(true);
+      });
+      function fin() {
+        clearTimeout(t);
+        if (!o.classList.contains('sapi-attente')) return;
+        var c = o.querySelector('.sapi-attente-ecran .thankyou-source');
+        var slot = o.querySelector('.thankyou-source-slot');
+        if (c && slot) slot.appendChild(c);
+        inerte(false);
+        o.classList.remove('sapi-attente');
+        window.scrollTo(0, 0);
+        var h = o.querySelector('.thankyou-hero h1');
+        if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+      }
+      window.sapiAttente = { fin: fin, stop: function () { clearTimeout(t); } };
+    })();
+    </script><!--/noptimize-->
+  </div>
+  <?php
+}
+
+/**
+ * Emplacement habituel, sous la réassurance. Déjà répondu : la carte
+ * (« Merci, c'est noté » + Modifier). Sinon : un emplacement vide où l'écran
+ * d'attente dépose la carte quand la page se dévoile.
+ */
 function sapi_source_commande_render($order) {
+  if (!$order instanceof WC_Order) return;
+  if (sapi_source_commande_repondu($order)) {
+    sapi_source_commande_carte($order);
+  } else {
+    echo '<div class="thankyou-source-slot"></div>';
+  }
+}
+
+/** La carte elle-même. */
+function sapi_source_commande_carte($order) {
   if (!$order instanceof WC_Order) return;
 
   $choix = (string) $order->get_meta('_sapi_source');
