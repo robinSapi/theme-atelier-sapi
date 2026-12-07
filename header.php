@@ -59,19 +59,6 @@ $logo_alt = get_bloginfo('name');
         </svg>
       </button>
 
-      <?php $sapi_suivi_url = function_exists('sapi_suivi_page_url') ? sapi_suivi_page_url() : ''; ?>
-      <?php if ($sapi_suivi_url) : ?>
-      <!-- Suivre ma commande (ordinateur ; au téléphone, dans le menu) -->
-      <a class="order-track-link" href="<?php echo esc_url($sapi_suivi_url); ?>" aria-label="<?php esc_attr_e('Suivre ma commande', 'theme-sapi-maison'); ?>" data-tip="<?php esc_attr_e('Suivre ma commande', 'theme-sapi-maison'); ?>">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/>
-          <path d="m3 8 9 5 9-5"/>
-          <path d="M12 13v8"/>
-          <path d="m7.5 5.5 9 5"/>
-        </svg>
-      </a>
-      <?php endif; ?>
-
       <button class="cart-link mini-cart-toggle" aria-label="<?php esc_attr_e('Ouvrir le panier', 'theme-sapi-maison'); ?>" aria-expanded="false" aria-controls="mini-cart">
         <span class="cart-icon">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -83,6 +70,20 @@ $logo_alt = get_bloginfo('name');
         <?php $cart_count = sapi_maison_cart_count(); ?>
         <span class="cart-count<?php echo $cart_count === 0 ? ' cart-count--empty' : ''; ?>" aria-live="polite" aria-atomic="true"><?php echo $cart_count > 0 ? esc_html($cart_count) : ''; ?></span>
       </button>
+
+      <?php $sapi_suivi_url = function_exists('sapi_suivi_page_url') ? sapi_suivi_page_url() : ''; ?>
+      <?php if ($sapi_suivi_url) : ?>
+      <!-- Suivre ma commande, après le panier (ordinateur ; au téléphone, dans le menu) -->
+      <a class="order-track-link" href="<?php echo esc_url($sapi_suivi_url); ?>" aria-label="<?php esc_attr_e('Suivre ma commande', 'theme-sapi-maison'); ?>" data-tip="<?php esc_attr_e('Suivre ma commande', 'theme-sapi-maison'); ?>">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+          <path d="M15 18H9"/>
+          <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+          <circle cx="17" cy="18" r="2"/>
+          <circle cx="7" cy="18" r="2"/>
+        </svg>
+      </a>
+      <?php endif; ?>
 
       <!-- Menu Burger Toggle -->
       <button class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu">
@@ -117,7 +118,7 @@ $logo_alt = get_bloginfo('name');
     ?>
     <?php if ($sapi_suivi_url) : ?>
     <a class="mobile-menu-track" href="<?php echo esc_url($sapi_suivi_url); ?>">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
       <?php esc_html_e('Suivre ma commande', 'theme-sapi-maison'); ?>
     </a>
     <?php endif; ?>

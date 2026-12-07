@@ -20,7 +20,7 @@
  * - Bouton « Suivre ma commande » dans les e-mails client (en attente, en cours,
  *   terminée), avant le détail de la commande.
  * - sapi_suivi_page_url() : adresse de la page, utilisée par l'en-tête
- *   (icône desktop, ligne du menu mobile, header.php).
+ *   (icône camion à droite du panier sur ordinateur, ligne du menu mobile, header.php).
  *
  * D'OÙ VIENNENT LES ÉTAPES
  * Du kanban du hub (taches.atelier-sapi.fr/api/suivi.php), lu de serveur à
