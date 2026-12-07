@@ -398,10 +398,10 @@ function sapi_suivi_render_order($order) {
         <div class="sapi-suivi__ship">
           <?php
           $method = $order->get_shipping_method();
-          if ($method) echo esc_html($method) . '<br>';
+          if ($method) echo '<p class="sapi-suivi__method">' . esc_html($method) . '</p>';
           if ($s['mode'] !== 'main') {
             $addr = $order->get_formatted_shipping_address();
-            if ($addr) echo wp_kses($addr, ['br' => []]);
+            if ($addr) echo '<address class="sapi-suivi__addr">' . wp_kses($addr, ['br' => []]) . '</address>';
           }
           ?>
           <?php if (!$s['cancelled'] && $s['mode'] !== 'main' && $s['tracking'] === '' && $s['step'] < 3) : ?>

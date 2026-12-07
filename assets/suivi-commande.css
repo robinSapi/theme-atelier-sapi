@@ -47,6 +47,10 @@
 .sapi-suivi__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sapi-suivi__iname small { display: block; color: var(--color-gray-mid, #717171); font-size: .78rem; }
 .sapi-suivi__ship { font-size: .88rem; line-height: 1.6; }
+/* Livraison : mode en gras, adresse en bloc discret, aide bien séparée (07/12/2026) */
+.sapi-suivi__method { margin: 0 0 8px; font-weight: 600; color: var(--color-dark, #323232); }
+.sapi-suivi__addr { font-style: normal; font-size: .82rem; line-height: 1.55; color: var(--color-gray, #585858); padding: 10px 12px; background: var(--color-warm, #FBF6EA); border-radius: 8px; overflow-wrap: anywhere; }
+.sapi-suivi__ship .sapi-suivi__help { margin: 12px 0 0; line-height: 1.5; }
 
 /* Téléphone : étapes à la verticale */
 @media (max-width: 640px) {

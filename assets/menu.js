@@ -9,7 +9,7 @@
   // Elements
   const menuToggle = document.querySelector('.menu-toggle');
   const mobileMenuOverlay = document.querySelector('.mobile-menu-overlay');
-  const mobileMenuLinks = document.querySelectorAll('.mobile-nav-menu a');
+  const mobileMenuLinks = document.querySelectorAll('.mobile-menu-overlay a');
   const body = document.body;
 
   if (!menuToggle || !mobileMenuOverlay) {
@@ -32,19 +32,52 @@
   /**
    * Open mobile menu
    */
+  var mmPanel = mobileMenuOverlay.querySelector('.mm-panel');
+
+  // Menu mobile (07/12/2026) : photos des tuiles chargées à la 1re ouverture
+  function loadTiles() {
+    mobileMenuOverlay.querySelectorAll('img[data-src]').forEach(function(img) {
+      if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+      img.src = img.dataset.src;
+      img.removeAttribute('data-src');
+      img.removeAttribute('data-srcset');
+    });
+  }
+
+  // Focus gardé dans le panneau tant qu'il est ouvert
+  function trapFocus(e) {
+    if (e.key !== 'Tab' || !mmPanel) return;
+    var f = mmPanel.querySelectorAll('a[href], button:not([disabled])');
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
   function openMenu() {
     menuToggle.setAttribute('aria-expanded', 'true');
     mobileMenuOverlay.classList.add('active');
     body.style.overflow = 'hidden';
+    loadTiles();
+    if (mmPanel) {
+      document.addEventListener('keydown', trapFocus);
+      setTimeout(function() {
+        var c = mmPanel.querySelector('.mobile-menu-close');
+        if (c) c.focus();
+      }, 50);
+    }
   }
 
   /**
    * Close mobile menu
    */
-  function closeMenu() {
+  function closeMenu(noRestore) {
+    var wasOpen = mobileMenuOverlay.classList.contains('active');
     menuToggle.setAttribute('aria-expanded', 'false');
     mobileMenuOverlay.classList.remove('active');
     body.style.overflow = '';
+    document.removeEventListener('keydown', trapFocus);
+    if (wasOpen && noRestore !== true && mmPanel) menuToggle.focus();
   }
 
   /**
@@ -68,9 +101,29 @@
   // Close menu when clicking on a menu link
   mobileMenuLinks.forEach(function(link) {
     link.addEventListener('click', function() {
-      closeMenu();
+      closeMenu(true);
     });
   });
+
+  // Menu mobile (07/12/2026) : « Rechercher » et « Panier » ouvrent les panneaux existants
+  var mmSearch = mobileMenuOverlay.querySelector('.mm-search');
+  if (mmSearch) {
+    mmSearch.addEventListener('click', function() {
+      closeMenu(true);
+      menuToggle.focus(); // la recherche rendra le focus ici en se fermant
+      var t = document.querySelector('.search-toggle');
+      if (t) t.click();
+    });
+  }
+  var mmCart = mobileMenuOverlay.querySelector('.mm-btn--panier');
+  if (mmCart) {
+    mmCart.addEventListener('click', function() {
+      closeMenu(true);
+      menuToggle.focus();
+      var t = document.querySelector('.mini-cart-toggle');
+      if (t) t.click();
+    });
+  }
 
   // Close menu with Escape key
   document.addEventListener('keydown', function(e) {
