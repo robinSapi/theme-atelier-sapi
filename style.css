@@ -28998,30 +28998,40 @@ html.sapi-amp-picker-open { overflow: hidden; }
   color: var(--color-wood);
 }
 .mm-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-/* Tuile : photo produit sur fond blanc en haut, nom en dessous (07/12/2026) */
+/* Tuile : photo produit en pleine tuile, nom en bas sur un dégradé (07/12/2026) */
 .mm-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 8px 12px;
+  position: relative;
+  height: 118px;
   border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 12px 9px;
   border: 1px solid var(--color-line);
   background: var(--color-white);
   text-decoration: none;
-  color: var(--color-dark);
-  text-align: center;
+  color: var(--color-white);
 }
-.mm-tile-img { display: block; width: 100%; height: 78px; object-fit: contain; }
-.mm-tile:not(:has(.mm-tile-img))::before {
+.mm-tile:not(:has(.mm-tile-img)) { background: linear-gradient(135deg, #c9b394, var(--color-wood)); }
+.mm-tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mm-tile::after {
   content: '';
-  display: block;
-  width: 100%;
-  height: 78px;
-  border-radius: 10px;
-  background: var(--color-warm);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 55%;
+  background: linear-gradient(to top, rgba(40, 30, 20, 0.72), rgba(40, 30, 20, 0));
 }
-.mm-tile span { font-family: var(--font-body); font-weight: 600; font-size: 0.84rem; line-height: 1.25; }
+.mm-tile span {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.15;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
 .mm-all {
   display: flex;
   justify-content: space-between;
