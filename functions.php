@@ -158,6 +158,8 @@ require_once get_template_directory() . '/inc/sapi-mails-robin.php';
 // Page de confirmation : « Comment avez-vous connu l'atelier ? » (30/11/2026).
 // Carte appelée par woocommerce/checkout/thankyou.php, réponse stockée dans la commande.
 require_once get_template_directory() . '/inc/sapi-source-commande.php';
+// Menu mobile : tuiles photo des catégories, liens de l'atelier, Ma commande / Panier (07/12/2026).
+require_once get_template_directory() . '/inc/sapi-menu-mobile.php';
 // « Suivre ma commande » sans compte (07/12/2026) : page [sapi_suivi_commande], étapes lues
 // dans le hub, bouton dans les e-mails client, lien de l'en-tête.
 require_once get_template_directory() . '/inc/sapi-suivi-commande.php';
