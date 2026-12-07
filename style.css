@@ -28998,25 +28998,49 @@ html.sapi-amp-picker-open { overflow: hidden; }
   color: var(--color-wood);
 }
 .mm-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-/* Tuile : picto au trait couleur bois, nom en dessous (07/12/2026) */
+/* Tuile : photo de la catégorie en fond sous un voile sombre, nom en gros au centre
+   (version A de mockups/menu-mobile-v2.html, 07/12/2026) */
 .mm-tile {
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 96px;
-  padding: 14px 8px;
+  height: 110px;
+  padding: 10px;
   border-radius: 14px;
-  border: 1px solid var(--color-line);
-  background: var(--color-white);
+  overflow: hidden;
+  background: var(--color-wood-dark, #4A3F35);
   text-decoration: none;
-  color: var(--color-dark);
+  color: #fff;
   text-align: center;
 }
-.mm-tile-ico { color: var(--color-wood); flex: none; }
-.mm-tile span { font-family: var(--font-body); font-weight: 600; font-size: 0.88rem; line-height: 1.2; }
-.mm-tile:active { background: var(--color-warm); }
+.mm-tile-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mm-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(35, 28, 22, 0.58);
+  transition: background 0.2s ease;
+}
+.mm-tile--sans-photo::before { background: none; }
+.mm-tile span {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.1;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+}
+.mm-tile:active::before { background: rgba(35, 28, 22, 0.68); }
+.mm-tile:focus-visible { outline: 2px solid var(--color-orange, #E35B24); outline-offset: 2px; }
 .mm-all {
   display: flex;
   justify-content: space-between;
