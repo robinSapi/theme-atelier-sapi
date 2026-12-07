@@ -18344,6 +18344,8 @@ body.woocommerce-cart div.woocommerce-wrapper {
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
+.source-pill { display: inline-flex; align-items: center; gap: 0.45rem; }
+.source-pill svg { flex-shrink: 0; }
 .source-pill:hover { border-color: var(--color-wood); }
 .source-pill.is-active {
   background: var(--color-wood);
@@ -18420,6 +18422,137 @@ body.woocommerce-cart div.woocommerce-wrapper {
 .thankyou-source.done .source-merci { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .source-pill.is-pending .jauge { animation: none; width: 100%; }
+}
+/* Bloc « Suivez la fabrication » : lien vers le suivi en ligne (07/12/2026) */
+.sapi-thankyou-outer .thankyou-suivi {
+  max-width: 760px;
+  margin: 0 auto 2.5rem;
+  text-align: center;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg, 16px);
+  padding: 1.75rem 2rem;
+  box-sizing: border-box;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: thankyouFadeUp 0.6s ease forwards;
+  animation-delay: 7.5s;
+}
+.thankyou-suivi h2 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-dark);
+}
+.thankyou-suivi p {
+  margin: 0 0 1.2rem;
+  font-size: 0.8rem;
+  color: var(--color-gray);
+}
+.thankyou-suivi-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font: 600 0.9rem var(--font-body);
+  color: var(--color-white);
+  background: var(--color-wood);
+  border-radius: 999px;
+  padding: 0.8rem 1.5rem;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.thankyou-suivi-btn:hover,
+.thankyou-suivi-btn:focus-visible { background: var(--color-wood-dark); color: var(--color-white); }
+@media (prefers-reduced-motion: reduce) {
+  .sapi-thankyou-outer .thankyou-suivi { opacity: 1; transform: none; animation: none; }
+}
+@media (max-width: 768px) {
+  .sapi-thankyou-outer .thankyou-suivi { padding: 1.4rem 1rem; }
+}
+
+/* Écran d'attente : la question avant le « Merci » (07/12/2026).
+   Affiché seulement quand le script en ligne a posé .sapi-attente. Pendant
+   l'attente, les animations de la page sont en pause (délais compris) : elles
+   démarrent du début quand l'écran se retire. */
+.sapi-attente-ecran { display: none; }
+.sapi-attente .sapi-attente-ecran,
+.sapi-attente-sortie .sapi-attente-ecran {
+  display: flex;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100000; /* au-dessus du popup cookies (99999), qui apparaît au dévoilement */
+  align-items: flex-start;
+  justify-content: center;
+  padding: 22vh 1rem 2rem;
+  background: var(--color-cream);
+  overflow-y: auto;
+  box-sizing: border-box;
+  transition: opacity 0.5s ease;
+}
+/* Sortie : l'écran s'efface pendant que la page apparaît */
+.sapi-attente-sortie .sapi-attente-ecran { opacity: 0; pointer-events: none; }
+/* La question qui glisse de l'écran vers la page : visible tout de suite.
+   Le glissement, et le passage au-dessus de l'écran qui s'efface le temps du
+   glissement, sont posés par le script de sapi_source_commande_attente(). */
+.sapi-thankyou-outer .thankyou-source.depuis-attente {
+  opacity: 1 !important;
+  animation: none !important;
+  transform: none;
+}
+.attente-inner { width: min(760px, 100%); text-align: center; }
+.attente-statut {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 0 1.5rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--color-gray);
+}
+.attente-points span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: var(--color-wood);
+  animation: attentePoint 1.2s infinite ease-in-out;
+}
+.attente-points span:nth-child(2) { animation-delay: 0.2s; }
+.attente-points span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes attentePoint {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+.attente-passer {
+  margin-top: 1.1rem;
+  font: 500 0.8rem var(--font-body);
+  color: var(--color-gray);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.attente-passer:hover { color: var(--color-wood-dark); }
+.sapi-attente-ecran .thankyou-source {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  margin-bottom: 0;
+}
+.sapi-attente > :not(.sapi-attente-ecran),
+.sapi-attente > :not(.sapi-attente-ecran) * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .attente-points span { animation: none; opacity: 0.6; }
 }
 @media (max-width: 768px) {
   .thankyou-source { padding: 1.4rem 1rem; }
@@ -28726,3 +28859,63 @@ html.sapi-amp-picker-open { overflow: hidden; }
   .q-seg__dim { font-size: 10.5px; }
 }
 .question-extras .q-preciser--nsp::before { display: none; }
+
+
+/* ========================================
+   Suivre ma commande : icône de l'en-tête (ordinateur) et ligne du menu mobile
+   (inc/sapi-suivi-commande.php, 07/12/2026)
+   ======================================== */
+.order-track-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  color: var(--color-gray);
+  transition: color 0.3s ease;
+}
+.order-track-link::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0; /* dernière icône de l'en-tête : la bulle s'aligne à droite pour ne pas sortir de l'écran */
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-white);
+  background: var(--color-dark);
+  border-radius: var(--radius);
+  padding: 5px 9px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+@media (hover: hover) {
+  .order-track-link:hover { color: var(--color-orange); }
+  .order-track-link:hover::after { opacity: 1; }
+}
+.order-track-link:focus-visible::after { opacity: 1; }
+
+.mobile-menu-track {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+  padding: 16px 20px 0;
+  margin-top: 8px;
+  border-top: 1px solid rgba(147, 125, 104, 0.2);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-gray);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .mobile-menu-track:hover { color: var(--color-orange); }
+}
+
+@media (max-width: 768px) {
+  .order-track-link { display: none; }
+  .mobile-menu-track { display: flex; }
+}

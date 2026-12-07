@@ -1,0 +1,64 @@
+/* ========================================
+   Page « Suivre ma commande » (inc/sapi-suivi-commande.php, 07/12/2026)
+   Chargé seulement sur cette page.
+   ======================================== */
+
+.sapi-suivi { max-width: 780px; margin: 0 auto 56px; font-family: var(--font-body, 'Montserrat', sans-serif); color: var(--color-dark, #323232); }
+.sapi-suivi__intro { text-align: center; color: var(--color-gray, #585858); font-size: .95rem; margin: 0 0 28px; }
+.sapi-suivi__help { font-size: .78rem; color: var(--color-gray-mid, #717171); margin: -8px 0 16px; }
+
+/* Formulaire */
+.sapi-suivi__form { max-width: 460px; margin: 0 auto; background: var(--color-white, #fff); border-radius: var(--radius-lg, 16px); padding: 26px 28px; box-shadow: var(--shadow-card); }
+.sapi-suivi__form label { display: block; font-size: .82rem; font-weight: 700; margin: 0 0 6px; }
+.sapi-suivi__form input { width: 100%; box-sizing: border-box; padding: 11px 13px; border: 1px solid rgba(147, 125, 104, .3); border-radius: var(--radius, 5px); font: inherit; font-size: 1rem; margin-bottom: 16px; background: var(--color-cream, #FEFDFB); }
+.sapi-suivi__form input:focus { outline: none; border-color: var(--color-wood, #937D68); }
+.sapi-suivi__btn { width: 100%; }
+.sapi-suivi__err { margin: 14px 0 0; font-size: .84rem; color: var(--color-error, #C50000); text-align: center; }
+
+/* Commande */
+.sapi-suivi__card { background: var(--color-white, #fff); border-radius: var(--radius-lg, 16px); padding: 28px 32px; box-shadow: var(--shadow-card); }
+.sapi-suivi__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+.sapi-suivi__head h2 { margin: 0; font-family: inherit; font-size: 1.2rem; font-weight: 700; }
+.sapi-suivi__head span { font-size: .84rem; color: var(--color-gray-mid, #717171); }
+
+/* Étapes : en ligne sur ordinateur */
+.sapi-suivi__steps { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); position: relative; }
+.sapi-suivi__steps::before,
+.sapi-suivi__steps::after { content: ''; position: absolute; top: 15px; left: 8.333%; height: 3px; }
+.sapi-suivi__steps::before { right: 8.333%; background: var(--color-gray-light, #F1F1F1); }
+.sapi-suivi__steps::after { width: calc(83.333% * var(--sapi-suivi-step, 0) / 5); background: var(--color-orange, #E35B24); }
+.sapi-suivi__steps li { position: relative; z-index: 1; text-align: center; font-size: .78rem; padding: 0 2px; font-weight: 600; color: var(--color-gray-mid, #717171); }
+.sapi-suivi__dot { width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; margin: 0 auto 8px; background: var(--color-white, #fff); border: 3px solid var(--color-gray-light, #F1F1F1); display: flex; align-items: center; justify-content: center; font-size: .85rem; color: #fff; }
+.sapi-suivi__steps .is-done { color: var(--color-dark, #323232); }
+.sapi-suivi__steps .is-done .sapi-suivi__dot { background: var(--color-orange, #E35B24); border-color: var(--color-orange, #E35B24); }
+.sapi-suivi__steps .is-current { color: var(--color-orange, #E35B24); }
+.sapi-suivi__steps .is-current .sapi-suivi__dot { border-color: var(--color-orange, #E35B24); box-shadow: 0 0 0 5px rgba(227, 91, 36, .15); }
+.sapi-suivi__steps .is-current .sapi-suivi__dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--color-orange, #E35B24); }
+.sapi-suivi__steps small { display: block; font-weight: 500; color: var(--color-gray-mid, #717171); margin-top: 2px; }
+
+.sapi-suivi__msg { background: var(--color-warm, #FBF6EA); border-radius: 10px; padding: 14px 18px; font-size: .9rem; line-height: 1.55; margin: 20px 0 24px; }
+.sapi-suivi__msg strong { color: var(--color-wood-dark, #4A3F35); }
+.sapi-suivi__track { display: inline-block; margin-top: 6px; color: var(--color-link, #00589A); font-weight: 600; text-decoration: underline; }
+
+.sapi-suivi__grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 26px; }
+.sapi-suivi__grid h3 { font-family: inherit; font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--color-wood, #937D68); margin: 0 0 10px; }
+.sapi-suivi__item { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--color-gray-light, #F1F1F1); font-size: .88rem; }
+.sapi-suivi__thumb { width: 52px; height: 52px; flex: none; border-radius: 8px; overflow: hidden; background: var(--color-warm, #FBF6EA); }
+.sapi-suivi__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sapi-suivi__iname small { display: block; color: var(--color-gray-mid, #717171); font-size: .78rem; }
+.sapi-suivi__ship { font-size: .88rem; line-height: 1.6; }
+
+/* Téléphone : étapes à la verticale */
+@media (max-width: 640px) {
+  .sapi-suivi__card { padding: 20px 18px; }
+  .sapi-suivi__form { padding: 22px 18px; }
+  .sapi-suivi__steps { display: block; margin-bottom: 4px; }
+  .sapi-suivi__steps::before, .sapi-suivi__steps::after { display: none; }
+  .sapi-suivi__steps li { display: grid; grid-template-columns: 26px 1fr; column-gap: 12px; text-align: left; padding-bottom: 16px; font-size: .86rem; }
+  .sapi-suivi__steps li::before { content: ''; position: absolute; left: 11.5px; top: 26px; bottom: 0; width: 3px; background: var(--color-gray-light, #F1F1F1); }
+  .sapi-suivi__steps li.is-done::before { background: var(--color-orange, #E35B24); }
+  .sapi-suivi__steps li:last-child::before { display: none; }
+  .sapi-suivi__dot { width: 26px; height: 26px; margin: 0; grid-row: span 2; font-size: .72rem; }
+  .sapi-suivi__steps small { margin-top: 0; }
+  .sapi-suivi__grid { grid-template-columns: 1fr; gap: 18px; }
+}

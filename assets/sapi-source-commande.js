@@ -7,6 +7,11 @@
  * Après enregistrement : « Merci, c'est noté ! » + « Modifier ».
  * GA4 : event `sapi_connu_via` poussé une seule fois, à la première réponse
  * (le serveur renvoie first=true), jamais à une modification.
+ *
+ * Écran d'attente (07/12/2026) : géré par le script en ligne de
+ * sapi_source_commande_attente() via window.sapiAttente. Ici on arrête son
+ * minuteur dès que le client commence à répondre, on dévoile la page 0,9 s
+ * après une réponse enregistrée, et tout de suite sur « Passer ».
  */
 (function () {
   'use strict';
@@ -25,6 +30,11 @@
   var enAttente = null; // choix fait pendant un envoi : renvoyé juste après
   var actifInitial = card.querySelector('.source-pill.is-active');
   var enregistre = actifInitial ? actifInitial.dataset.source : null; // dernier choix confirmé par le serveur
+
+  function enAttenteEcran() {
+    return !!(window.sapiAttente && card.closest('.sapi-attente-ecran') && card.closest('.sapi-attente'));
+  }
+  function stopMinuteur() { if (window.sapiAttente) window.sapiAttente.stop(); }
 
   function activer(pill) {
     pills.forEach(function (p) {
@@ -55,7 +65,11 @@
         enregistre = slug;
         if (enAttente !== null) return; // un autre choix suit : on attend sa réponse
         card.classList.add('done');
-        card.querySelector('.source-modifier').focus();
+        if (enAttenteEcran()) {
+          setTimeout(function () { window.sapiAttente.fin(); }, 900);
+        } else {
+          card.querySelector('.source-modifier').focus({ preventScroll: true });
+        }
         if (res.data && res.data.first) {
           window.dataLayer = window.dataLayer || [];
           window.dataLayer.push({
@@ -81,6 +95,7 @@
 
   pills.forEach(function (pill) {
     pill.addEventListener('click', function () {
+      stopMinuteur();
       clearTimeout(timer);
       erreur.hidden = true;
       activer(pill);
@@ -98,6 +113,7 @@
     });
   });
 
+  autreInput.addEventListener('focus', stopMinuteur);
   autreOk.addEventListener('click', function () { clearTimeout(timer); envoyer('autre'); });
   autreInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); envoyer('autre'); }
