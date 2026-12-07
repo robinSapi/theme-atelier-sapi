@@ -15,17 +15,8 @@
  * - en bas, toujours visibles : « Ma commande » (si la page de suivi existe) et
  *   « Panier » (menu.js ouvre le mini-panier).
  *
- * PHOTOS DES TUILES
- * 1. l'image de la catégorie si Robin en a mis une (Produits > Catégories) ;
- * 2. sinon la première photo « packshot » (produit sur fond blanc) d'un produit
- *    de la catégorie (choix de Robin, 07/12/2026 : les photos d'ambiance
- *    rendaient les tuiles peu lisibles) ;
- * 3. sinon l'image principale d'un produit ;
- * 4. sinon un fond bois uni.
- * Le choix est gardé 12 h (transient) : le menu est sur toutes les pages. Il est
- * recalculé dès qu'une catégorie, un produit ou une image change.
- * Les images ne se chargent qu'à la première ouverture du menu (data-src,
- * copiées par assets/menu.js) : rien à télécharger pour qui ne l'ouvre pas.
+ * TUILES
+ * Un picto au trait par catégorie (sapi_menu_mobile_cat_icon), nom en dessous.
  *
  * @package theme-sapi-maison
  */
@@ -37,55 +28,35 @@ function sapi_menu_mobile_cats() {
   return ['suspensions', 'lampadaires', 'appliques', 'lampesaposer', 'accessoires', 'carte-cadeau'];
 }
 
-/** Tuiles : [ ['name', 'url', 'image_id'], ... ], gardées 12 h. */
+/** Tuiles : [ ['slug', 'name', 'url'], ... ] des catégories qui existent. */
 function sapi_menu_mobile_tiles() {
-  $cached = get_transient('sapi_menu_mobile_tiles_v2');
-  if (is_array($cached)) return $cached;
-
   $tiles = [];
   foreach (sapi_menu_mobile_cats() as $slug) {
     $term = get_term_by('slug', $slug, 'product_cat');
     if (!$term || is_wp_error($term)) continue;
     $url = get_term_link($term);
     if (is_wp_error($url)) continue;
-
-    $image_id = (int) get_term_meta($term->term_id, 'thumbnail_id', true);
-
-    if (!$image_id) {
-      $ids = get_posts([
-        'post_type'      => 'product',
-        'post_status'    => 'publish',
-        'posts_per_page' => 12,
-        'fields'         => 'ids',
-        'orderby'        => 'menu_order',
-        'order'          => 'ASC',
-        'tax_query'      => [['taxonomy' => 'product_cat', 'field' => 'term_id', 'terms' => $term->term_id]],
-      ]);
-      $fallback = 0;
-      foreach ($ids as $pid) {
-        if (function_exists('sapi_get_product_photo_ids')) {
-          $pack = (array) sapi_get_product_photo_ids($pid, 'packshot', 1);
-          if (!empty($pack[0])) { $image_id = (int) $pack[0]; break; }
-        }
-        if (!$fallback) $fallback = (int) get_post_thumbnail_id($pid);
-      }
-      if (!$image_id) $image_id = $fallback;
-    }
-
-    $tiles[] = ['name' => $term->name, 'url' => $url, 'image_id' => $image_id];
+    $tiles[] = ['slug' => $slug, 'name' => $term->name, 'url' => $url];
   }
-
-  if ($tiles) set_transient('sapi_menu_mobile_tiles_v2', $tiles, 12 * HOUR_IN_SECONDS);
   return $tiles;
 }
 
-/** Une catégorie ou un produit modifié : on recalcule les tuiles au prochain affichage. */
-function sapi_menu_mobile_flush() { delete_transient('sapi_menu_mobile_tiles_v2'); }
-add_action('edited_product_cat', 'sapi_menu_mobile_flush');
-add_action('created_product_cat', 'sapi_menu_mobile_flush');
-add_action('delete_product_cat', 'sapi_menu_mobile_flush');
-add_action('save_post_product', 'sapi_menu_mobile_flush');
-add_action('delete_attachment', 'sapi_menu_mobile_flush');
+/**
+ * Picto au trait de chaque catégorie (couleur bois). Choix de Robin, 07/12/2026 :
+ * les photos (ambiance puis packshot) rendaient les tuiles peu lisibles.
+ */
+function sapi_menu_mobile_cat_icon($slug) {
+  $p = [
+    'suspensions'  => '<line x1="12" y1="2" x2="12" y2="8"/><path d="M4 16a8 8 0 0 1 16 0z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+    'lampadaires'  => '<path d="M9 2h6l2 6H7z"/><line x1="12" y1="8" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/>',
+    'appliques'    => '<rect x="3" y="6" width="2.5" height="10" rx="1"/><path d="M5.5 11h4"/><path d="M10 6h8l3 8H7z"/>',
+    'lampesaposer' => '<path d="M6 3h12l3 9H3z"/><line x1="12" y1="12" x2="12" y2="18"/><path d="M7 21h10l-1-3H8z"/>',
+    'accessoires'  => '<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z"/>',
+    'carte-cadeau' => '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M12 8C10 4 6 4 6 6.5S12 8 12 8z"/><path d="M12 8c2-4 6-4 6-1.5S12 8 12 8z"/>',
+  ];
+  if (!isset($p[$slug])) return '';
+  return '<svg class="mm-tile-ico" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p[$slug] . '</svg>';
+}
 
 /** Liens « L'atelier » : menu WordPress « primary » sans ce qui est déjà plus haut. */
 function sapi_menu_mobile_links() {
@@ -152,15 +123,7 @@ function sapi_menu_mobile_render($logo_url, $logo_alt, $suivi_url) {
       <div class="mm-tiles">
         <?php foreach ($tiles as $t) : ?>
           <a class="mm-tile" href="<?php echo esc_url($t['url']); ?>">
-            <?php
-            if ($t['image_id']) {
-              // wp_get_attachment_image() : Media Focus Point y ajoute le point focal
-              // (style object-position). src/srcset passent ensuite en data-* :
-              // l'image n'est chargée qu'à la 1re ouverture du menu (assets/menu.js).
-              $img = wp_get_attachment_image($t['image_id'], 'medium_large', false, ['class' => 'mm-tile-img', 'alt' => '', 'loading' => false, 'sizes' => '50vw']);
-              echo preg_replace('/\s(src|srcset)="/', ' data-$1="', $img);
-            }
-            ?>
+            <?php echo sapi_menu_mobile_cat_icon($t['slug']); // SVG fixe ?>
             <span><?php echo esc_html($t['name']); ?></span>
           </a>
         <?php endforeach; ?>
