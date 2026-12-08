@@ -5,13 +5,13 @@
  * Surcharge de woocommerce/templates/emails/email-styles.php (base v9.7.0).
  * WooCommerce capture la sortie de ce fichier comme feuille de style, puis
  * l'applique en inline (inliner CSS) sur le corps genere par WooCommerce
- * (texte, titres, liens, tableau des téléchargements, contenu additionnel).
+ * (texte, titres, liens, contenu additionnel).
  *
  * Couleurs charte ecrites en dur (rendu previsible, independant des reglages
  * WooCommerce > E-mails).
- * Depuis le 08/12/2026, le détail de commande (articles, totaux, note, adresses)
- * a ses propres styles dans email-order-details.php, email-order-items.php et
- * email-addresses.php : ce fichier ne les définit plus.
+ * Depuis le 08/12/2026, le détail de commande (articles, totaux, note, adresses,
+ * téléchargements) a ses propres styles dans les fichiers email-*.php du même
+ * dossier : ce fichier ne les définit plus.
  *
  * @package theme-sapi-maison
  */
@@ -101,36 +101,9 @@ h2.email-order-detail-heading span {
 	display: block;
 }
 
-/* ===== Tableaux restants (téléchargements) ===== */
-.td {
-	color: #323232;
-	border: 0;
-	vertical-align: middle;
-	font-family: 'Montserrat', Arial, Helvetica, sans-serif;
-}
-
-#body_content table.td {
-	border: 0;
-	border-collapse: collapse;
-}
-
-/* En-tete du tableau : fond bois, texte creme */
-#body_content thead th,
-#body_content thead th.td {
-	background-color: #937D68;
-	color: #FEFDFB;
-	font-family: 'Montserrat', Arial, Helvetica, sans-serif;
-	font-size: 12px;
-	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: 1px;
-	padding: 10px 8px;
-	border: 0;
-}
-
-/* Les articles, les totaux, la note et les adresses ont leurs styles écrits
-   directement dans email-order-details.php, email-order-items.php et
-   email-addresses.php (même dossier). Ne pas les redéfinir ici : ces règles
+/* Les articles, les totaux, la note, les adresses et les téléchargements ont
+   leurs styles écrits directement dans email-order-details.php,
+   email-order-items.php, email-addresses.php et email-downloads.php (même dossier). Ne pas les redéfinir ici : ces règles
    s'appliqueraient aussi aux tableaux imbriqués de ces fichiers. */
 
 /* ===== Contenu additionnel (ex. encart mode vacances) ===== */
@@ -160,9 +133,6 @@ h2.email-order-detail-heading span {
 @media screen and (max-width: 600px) {
 	#body_content_inner {
 		font-size: 14px !important;
-	}
-	#body_content thead th {
-		padding: 8px 6px !important;
 	}
 }
 <?php
