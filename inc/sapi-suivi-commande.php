@@ -415,6 +415,7 @@ function sapi_suivi_render_order($order) {
 }
 
 // ── Bouton dans les e-mails client ─────────────────────────────────────────
+// Bouton arrondi, sans majuscules, comme ceux du site (maquette e-mails du 08/12/2026).
 add_action('woocommerce_email_before_order_table', function ($order, $sent_to_admin, $plain_text, $email) {
   if ($sent_to_admin || !$order || !is_a($order, 'WC_Order')) return;
   $ids = ['customer_on_hold_order', 'customer_processing_order', 'customer_completed_order'];
@@ -428,7 +429,7 @@ add_action('woocommerce_email_before_order_table', function ($order, $sent_to_ad
   ?>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 26px;">
     <tr><td align="center">
-      <a href="<?php echo esc_url($url); ?>" style="display:inline-block;background-color:#E35B24;color:#FFFFFF;font-family:'Montserrat',Arial,Helvetica,sans-serif;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;text-decoration:none;padding:13px 28px;border-radius:5px;">Suivre ma commande</a>
+      <a href="<?php echo esc_url($url); ?>" style="display:inline-block;background-color:#E35B24;color:#FFFFFF;font-family:'Montserrat',Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:14px 30px;border-radius:999px;">Suivre ma commande</a>
       <p style="margin:10px 0 0;font-family:'Montserrat',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#717171;">Vous verrez chaque étape, de la fabrication à la livraison.</p>
     </td></tr>
   </table>
