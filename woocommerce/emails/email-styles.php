@@ -5,12 +5,13 @@
  * Surcharge de woocommerce/templates/emails/email-styles.php (base v9.7.0).
  * WooCommerce capture la sortie de ce fichier comme feuille de style, puis
  * l'applique en inline (inliner CSS) sur le corps genere par WooCommerce
- * (tableau de commande, adresses, contenu additionnel).
+ * (texte, titres, liens, tableau des téléchargements, contenu additionnel).
  *
  * Couleurs charte ecrites en dur (rendu previsible, independant des reglages
- * WooCommerce > E-mails). Selecteurs volontairement mode-agnostiques : ils
- * marchent que le flag "email_improvements" soit actif ou non (on cible
- * thead th / tr.order_item / tr.order-totals-total / .address, toujours poses).
+ * WooCommerce > E-mails).
+ * Depuis le 08/12/2026, le détail de commande (articles, totaux, note, adresses)
+ * a ses propres styles dans email-order-details.php, email-order-items.php et
+ * email-addresses.php : ce fichier ne les définit plus.
  *
  * @package theme-sapi-maison
  */
@@ -100,7 +101,7 @@ h2.email-order-detail-heading span {
 	display: block;
 }
 
-/* ===== Tableau de commande ===== */
+/* ===== Tableaux restants (téléchargements) ===== */
 .td {
 	color: #323232;
 	border: 0;
@@ -127,71 +128,10 @@ h2.email-order-detail-heading span {
 	border: 0;
 }
 
-/* Lignes produits : texte fonce, filet bas discret */
-#body_content tr.order_item td,
-#body_content tr.order_item td.td {
-	color: #323232;
-	font-size: 14px;
-	padding: 14px 8px;
-	border: 0;
-	border-bottom: 1px solid #E8DCC4;
-}
-
-/* Meta produit (variations) : gris secondaire, sans bordure */
-#body_content .order-item-data td {
-	border: 0 !important;
-	padding: 0 !important;
-	color: #585858;
-}
-
-#body_content ul.wc-item-meta,
-#body_content ul.wc-item-meta li {
-	color: #585858;
-	font-size: 13px;
-	margin: 4px 0 0;
-	padding: 0;
-	list-style: none;
-}
-
-/* Totaux (sous-total, livraison, TVA...) : gris secondaire */
-#body_content tr.order-totals td,
-#body_content tr.order-totals th {
-	color: #585858;
-	font-size: 13px;
-	font-weight: normal;
-	padding: 6px 8px;
-	border: 0;
-}
-
-/* Ligne Total : orange, gras, filet bois au-dessus */
-#body_content tr.order-totals-total th {
-	color: #323232;
-	font-size: 15px;
-	font-weight: 700;
-	border: 0;
-	border-top: 2px solid #937D68;
-	padding: 8px;
-}
-
-#body_content tr.order-totals-total td {
-	color: #E35B24;
-	font-size: 16px;
-	font-weight: 800;
-	border: 0;
-	border-top: 2px solid #937D68;
-	padding: 8px;
-}
-
-/* ===== Adresses ===== */
-#body_content .address,
-.address {
-	color: #585858;
-	font-size: 13px;
-	line-height: 20px;
-	font-style: normal;
-	border: 0;
-	padding: 8px 0;
-}
+/* Les articles, les totaux, la note et les adresses ont leurs styles écrits
+   directement dans email-order-details.php, email-order-items.php et
+   email-addresses.php (même dossier). Ne pas les redéfinir ici : ces règles
+   s'appliqueraient aussi aux tableaux imbriqués de ces fichiers. */
 
 /* ===== Contenu additionnel (ex. encart mode vacances) ===== */
 #body_content .email-additional-content {
@@ -223,9 +163,6 @@ h2.email-order-detail-heading span {
 	}
 	#body_content thead th {
 		padding: 8px 6px !important;
-	}
-	#body_content tr.order_item td {
-		padding: 12px 6px !important;
 	}
 }
 <?php
