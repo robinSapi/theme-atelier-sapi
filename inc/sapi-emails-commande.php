@@ -25,9 +25,11 @@
  * Ces textes sont affichés par les modèles woocommerce/emails/customer-*-order.php du thème.
  *
  * L'ADRESSE DU POINT DE RETRAIT
- * Celle que WooCommerce enregistre sur la commande (Retrait, paiement en blocs), sinon
- * celle du premier point de retrait actif (WooCommerce > Réglages > Expédition > Retrait
- * local). Aucune adresse trouvée : le bloc « Adresse de l'atelier » n'apparaît pas.
+ * Celle que WooCommerce enregistre sur la commande (« Point de vente », paiement en blocs),
+ * sinon celle du premier point de vente actif, sinon l'adresse de la boutique
+ * (WooCommerce > Réglages > Général), celle utilisée au 11/12/2026 : le retrait passe
+ * par l'ancienne option « Retrait local » des zones, qui n'a pas d'adresse.
+ * Aucune adresse trouvée : le bloc « Adresse de l'atelier » n'apparaît pas.
  *
  * @package theme-sapi-maison
  */
@@ -137,7 +139,8 @@ add_filter('woocommerce_email_heading_customer_completed_order', function ($head
 /**
  * Adresse du point de retrait, en lignes (tableau), ou [] si introuvable.
  * 1. celle notée sur la commande par le « Retrait » de WooCommerce (paiement en blocs) ;
- * 2. sinon celle du premier point de retrait actif dans les réglages.
+ * 2. sinon celle du premier point de retrait actif dans les réglages ;
+ * 3. sinon l'adresse de la boutique (Réglages > Général).
  */
 function sapi_emails_pickup_address($order) {
   foreach ($order->get_shipping_methods() as $m) {
@@ -153,7 +156,16 @@ function sapi_emails_pickup_address($order) {
       if ($lines) return $lines;
     }
   }
-  return [];
+  $store = [
+    'address_1' => get_option('woocommerce_store_address', ''),
+    'address_2' => get_option('woocommerce_store_address_2', ''),
+    'city'      => get_option('woocommerce_store_city', ''),
+    'postcode'  => get_option('woocommerce_store_postcode', ''),
+  ];
+  if (trim($store['address_1']) === '' || trim($store['city']) === '') return [];
+  return array_values(array_filter(array_map('trim', [
+    $store['address_1'], $store['address_2'], trim($store['postcode'] . ' ' . $store['city']),
+  ])));
 }
 
 /** Bloc « Adresse de l'atelier » (HTML d'e-mail), vide sans adresse. */
