@@ -163,6 +163,9 @@ require_once get_template_directory() . '/inc/sapi-menu-mobile.php';
 // « Suivre ma commande » sans compte (07/12/2026) : page [sapi_suivi_commande], étapes lues
 // dans le hub, bouton dans les e-mails client, lien de l'en-tête.
 require_once get_template_directory() . '/inc/sapi-suivi-commande.php';
+// E-mails de commande au client (11/12/2026) : textes envoi / retrait réglables dans
+// WooCommerce > E-mails, objet et titre du retrait, adresse du point de retrait.
+require_once get_template_directory() . '/inc/sapi-emails-commande.php';
 
 // Catalogue B2B (prescripteurs) — Temps 1. Source de données + mapping specs +
 // champs ACF éditoriaux. Chargé front ET admin (ACF acf/init + rendu template).

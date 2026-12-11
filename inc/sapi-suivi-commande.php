@@ -17,8 +17,9 @@
  *   puis même cookie et même redirection. Essais ratés limités : 10 par adresse IP
  *   (IPv6 regroupée par /64) par quart d'heure, 5 par e-mail par heure, 100 en
  *   tout par heure.
- * - Bouton « Suivre ma commande » dans les e-mails client (en attente, en cours,
- *   terminée), avant le détail de la commande.
+ * - Cadre « étapes + bouton Suivre ma commande » des e-mails client (en attente, en
+ *   cours, terminée) : sapi_suivi_email_card(), appelé par les modèles
+ *   woocommerce/emails/customer-*-order.php (11/12/2026). En texte brut, un simple lien.
  * - sapi_suivi_page_url() : adresse de la page, utilisée par l'en-tête
  *   (icône camion à droite du panier sur ordinateur, ligne du menu mobile, header.php).
  *
@@ -27,7 +28,8 @@
  * serveur avec la clé de la commande, gardé 5 minutes. Le hub ne renvoie que
  * l'étape, ses dates et le suivi du colis (jamais « En attente » ni une note).
  * Hub injoignable ou commande inconnue du hub : étape déduite du statut
- * WooCommerce (en cours → reçue, terminée → partie ou remise). Une commande
+ * WooCommerce (en cours → reçue, terminée → partie, ou prête à retirer pour un
+ * retrait à l'atelier : « Terminée » y veut dire « prête », cf. sapi-emails-commande.php). Une commande
  * annulée, remboursée ou échouée sur le site l'emporte toujours.
  *
  * SÉCURITÉ
@@ -208,7 +210,9 @@ function sapi_suivi_hub_data($order) {
 /** Retrait ou remise en main (sans colis) d'après le mode de livraison du site. */
 function sapi_suivi_is_pickup($order) {
   foreach ($order->get_shipping_methods() as $m) {
+    // Même règle que le hub (hub_map_wc_delivery) : identifiant, ou libellé « Retrait… »
     if (in_array($m->get_method_id(), ['local_pickup', 'pickup_location'], true)) return true;
+    if (preg_match('/retrait|click.?(and|&|et).?collect|à l.atelier/iu', (string) $m->get_method_title())) return true;
   }
   return false;
 }
@@ -241,8 +245,9 @@ function sapi_suivi_state($order) {
   // Sans le hub : ce que dit WooCommerce
   if ($wc === 'completed') {
     $done = $order->get_date_completed() ? $order->get_date_completed()->date('Y-m-d') : null;
+    // Retrait : « Terminée » = prête, le client est invité à prendre rendez-vous (11/12/2026)
     return $base['mode'] === 'main'
-      ? array_merge($base, ['step' => 4, 'dates' => $base['dates'] + ['livree' => $done]])
+      ? array_merge($base, ['step' => 3, 'dates' => $base['dates'] + ['prevenu' => $done]])
       : array_merge($base, ['step' => 3, 'dates' => $base['dates'] + ['partie' => $done]]);
   }
   return $base;
@@ -414,24 +419,68 @@ function sapi_suivi_render_order($order) {
   <?php
 }
 
-// ── Bouton dans les e-mails client ─────────────────────────────────────────
-// Bouton arrondi, sans majuscules, comme ceux du site (maquette e-mails du 08/12/2026).
-add_action('woocommerce_email_before_order_table', function ($order, $sent_to_admin, $plain_text, $email) {
-  if ($sent_to_admin || !$order || !is_a($order, 'WC_Order')) return;
-  $ids = ['customer_on_hold_order', 'customer_processing_order', 'customer_completed_order'];
-  if (!$email || !in_array($email->id, $ids, true)) return;
+// ── Étapes et bouton dans les e-mails client ───────────────────────────────
+// Maquette du 11/12/2026 (business/docs/emails/emails-commande-avant-apres.html) :
+// le texte de Robin, puis ce cadre, puis le détail de la commande. Même dessin que la
+// page de suivi : étapes passées cochées, étape en cours entourée, la suite en gris.
+// Tableaux et styles en ligne : les messageries ignorent le CSS et les positions.
+
+/**
+ * Cadre « étapes + Suivre ma commande » d'un e-mail client ('' sans page de suivi).
+ * $pos : place dans les 6 étapes (0 reçue … 4 expédiée ou prête à retirer).
+ */
+function sapi_suivi_email_card($order, $pos) {
   $url = sapi_suivi_order_url($order);
-  if ($url === '') return;
-  if ($plain_text) {
-    echo "Suivre ma commande : " . esc_url_raw($url) . "\n\n";
-    return;
+  if ($url === '') return '';
+  $labels = sapi_suivi_labels(sapi_suivi_is_pickup($order) ? 'main' : 'envoi');
+  $n = count($labels);
+  $pos = max(0, min($n - 1, (int) $pos));
+  $t = "font-family:'Montserrat',Arial,Helvetica,sans-serif;";
+  $orange = '#E35B24';
+  $gris = '#E6E1DA';
+  $line = function ($on, $show) use ($orange, $gris) {
+    $bg = !$show ? 'transparent' : ($on ? $orange : $gris);
+    return '<div style="height:3px;line-height:3px;font-size:0;background-color:' . $bg . ';">&nbsp;</div>';
+  };
+  $cells = '';
+  foreach ($labels as $i => $label) {
+    if ($i < $pos) {
+      $dot = '<div style="width:24px;height:24px;border-radius:12px;background-color:' . $orange . ';color:#FFFFFF;' . $t . 'font-size:12px;font-weight:700;line-height:24px;text-align:center;">&#10003;</div>';
+      $col = '#323232';
+    } elseif ($i === $pos) {
+      $dot = '<div style="width:20px;height:20px;border:2px solid ' . $orange . ';border-radius:12px;background-color:#FFFFFF;box-shadow:0 0 0 4px rgba(227,91,36,.15);"><div style="width:8px;height:8px;border-radius:4px;background-color:' . $orange . ';margin:6px auto 0;font-size:0;line-height:0;">&nbsp;</div></div>';
+      $col = $orange;
+    } else {
+      $dot = '<div style="width:20px;height:20px;border:2px solid ' . $gris . ';border-radius:12px;background-color:#FFFFFF;font-size:0;line-height:0;">&nbsp;</div>';
+      $col = '#9A9A9A';
+    }
+    $cells .= '<td valign="top" align="center" width="' . floor(100 / $n) . '%" style="padding:0;">'
+      . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+      . '<td valign="middle" style="padding:0;">' . $line($i <= $pos, $i > 0) . '</td>'
+      . '<td valign="middle" width="24" style="padding:0;width:24px;">' . $dot . '</td>'
+      . '<td valign="middle" style="padding:0;">' . $line($i < $pos, $i < $n - 1) . '</td>'
+      . '</tr></table>'
+      . '<div style="' . $t . 'font-size:10.5px;line-height:13px;font-weight:600;color:' . $col . ';padding:7px 2px 0;">' . esc_html($label) . '</div>'
+      . '</td>';
   }
-  ?>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 26px;">
-    <tr><td align="center">
-      <a href="<?php echo esc_url($url); ?>" style="display:inline-block;background-color:#E35B24;color:#FFFFFF;font-family:'Montserrat',Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:14px 30px;border-radius:999px;">Suivre ma commande</a>
-      <p style="margin:10px 0 0;font-family:'Montserrat',Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#717171;">Vous verrez chaque étape, de la fabrication à la livraison.</p>
+  ob_start(); ?>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 28px;border:1px solid #EFE6D8;border-radius:12px;">
+    <tr><td style="padding:20px 10px 18px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><?php echo $cells; // construit ci-dessus, libellés échappés ?></tr></table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:18px;"><tr><td align="center">
+        <a href="<?php echo esc_url($url); ?>" style="display:inline-block;background-color:<?php echo $orange; ?>;color:#FFFFFF;<?php echo $t; ?>font-size:15px;font-weight:700;text-decoration:none;padding:14px 30px;border-radius:999px;">Suivre ma commande</a>
+      </td></tr></table>
     </td></tr>
   </table>
   <?php
+  return ob_get_clean();
+}
+
+// En texte brut, le cadre devient un simple lien, avant le détail de la commande.
+add_action('woocommerce_email_before_order_table', function ($order, $sent_to_admin, $plain_text, $email) {
+  if (!$plain_text || $sent_to_admin || !$order || !is_a($order, 'WC_Order')) return;
+  $ids = ['customer_on_hold_order', 'customer_processing_order', 'customer_completed_order'];
+  if (!$email || !in_array($email->id, $ids, true)) return;
+  $url = sapi_suivi_order_url($order);
+  if ($url !== '') echo "Suivre ma commande : " . esc_url_raw($url) . "\n\n";
 }, 5, 4);
