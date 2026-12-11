@@ -143,11 +143,14 @@ add_filter('woocommerce_email_heading_customer_completed_order', function ($head
  * 3. sinon l'adresse de la boutique (Réglages > Général).
  */
 function sapi_emails_pickup_address($order) {
+  $blocs = false;   // « Point de vente » (paiement en blocs) : seul cas où ses points s'appliquent
   foreach ($order->get_shipping_methods() as $m) {
+    if ($m->get_method_id() === 'pickup_location') $blocs = true;
     $a = trim(wp_strip_all_tags((string) $m->get_meta('pickup_address')));
     if ($a !== '') return array_values(array_filter(array_map('trim', preg_split('/\s*[\r\n]+\s*/', $a))));
   }
-  $locs = get_option('pickup_location_pickup_locations', []);
+  // Un ancien point resté actif ne doit pas remplacer l'adresse d'un « Retrait local »
+  $locs = $blocs ? get_option('pickup_location_pickup_locations', []) : [];
   if (is_array($locs)) {
     foreach ($locs as $l) {
       if (empty($l['enabled']) || empty($l['address']) || !is_array($l['address'])) continue;
