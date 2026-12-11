@@ -27138,6 +27138,9 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   background: var(--color-green, #018501) !important;
 }
 .sapi-opts-ready .sapi-opts .wc-pao-addon-name .required { display: none; }
+/* Champ texte payant (longueur de câble sur mesure, 11/12/2026) : le module accole « (+20,00 €) »
+   à l'étiquette, trop étroite pour lui ; le prix est dit dans le texte d'aide du champ */
+.sapi-opts-ready .sapi-opts .wc-pao-addon:has(.wc-pao-addon-custom-text) .wc-pao-addon-name .wc-pao-addon-price { display: none; }
 
 /* Valeur : pastilles et pilules sur une ligne */
 .sapi-opts-ready .sapi-opts td.value {
