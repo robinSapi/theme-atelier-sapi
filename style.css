@@ -2925,7 +2925,7 @@ ul.products.products-carousel-track > li.products-carousel-slide {
 
 .product-why-grid {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: 3fr 2fr; /* texte plus large, carte « Contenu du coffret » plus étroite (17/12/2026) */
   gap: 4rem;
   align-items: start;
 }
@@ -2962,6 +2962,8 @@ ul.products.products-carousel-track > li.products-carousel-slide {
   border-radius: 12px;
   padding: 1.75rem;
   border: 1px solid rgba(147, 125, 104, 0.15);
+  position: sticky; /* la carte suit la lecture de la description, sous l'en-tête collant */
+  top: 110px;
 }
 
 .product-why-right-label {
@@ -3057,6 +3059,7 @@ ul.products.products-carousel-track > li.products-carousel-slide {
 
   .product-why-right {
     padding: 2rem 1.5rem;
+    position: static;
   }
 }
 
