@@ -7,7 +7,9 @@
 ## [LIVRÉ — 2026-12-17] Conseiller : univers « Enfant » pour la chambre d'enfant
 **Par :** Cowork · non commité (Robin commit et pousse sur test).
 - `functions.php` : règle `univers_by_piece` (chambre-enfant → `enfant`), filtre sur l'attribut global `pa_univers` dans `sapi_guide_query_products()`, repli sur la sélection habituelle si aucun modèle étiqueté ne passe les règles. Univers transmis à l'IA (catalogue, email `inc/sapi-conseil-reseaux-envoi.php`).
-- Attribut `pa_univers` / terme `enfant` créés sur **test** (étiquettes provisoires : Odette, Suze, Charlie applique + lampadaire, Bertrand). **Pas encore créés en prod** : attend la liste de Robin.
+- Liste de Robin (17/12) : Simone, Gédéon (suspension + lampe), Odette, Mireille, Estelle → étiquetés en **prod** (attribut créé, sans effet tant que le code n'y est pas).
+- 2e lot, à pousser : l'étiquette passe avant le filtre ampoule (Mireille, Estelle) et, en grande pièce, avant la règle « 2 tailles ou moins » si elle écarte tout.
+- Sur **test**, étiquettes de recette : Odette + Dalida suspension (ampoule dégagée, doublure de Mireille, absente du test).
 
 ---
 

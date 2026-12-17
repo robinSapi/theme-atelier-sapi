@@ -558,7 +558,11 @@ get_header();
       $descriptif_right = function_exists('get_field') ? get_field('Descriptif') : '';
       if ($descriptif_right) : ?>
       <div class="product-why-right">
+        <?php if ($is_accessoire || $is_carte_cadeau) : ?>
         <span class="product-why-right-label">Caractéristiques</span>
+        <?php else : // luminaire : le champ Descriptif décrit le contenu du coffret (17/12/2026) ?>
+        <h3 class="product-why-right-title">Contenu du coffret</h3>
+        <?php endif; ?>
         <div class="product-why-specs">
           <?php echo wp_kses_post($descriptif_right); ?>
         </div>

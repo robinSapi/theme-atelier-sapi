@@ -160,7 +160,7 @@ if ($accroche || $texte_principal || $descriptif) :
   <?php if ($descriptif) : ?>
   <div class="star-interlude">
     <div class="star-interlude__inner">
-      <h2 class="star-interlude__title">En détail</h2>
+      <h2 class="star-interlude__title">Contenu du coffret</h2>
       <div class="star-descriptif__card"><?php echo wp_kses_post($descriptif); ?></div>
     </div>
   </div>

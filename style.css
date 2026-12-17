@@ -2968,6 +2968,22 @@ ul.products.products-carousel-track > li.products-carousel-slide {
   display: none;
 }
 
+/* Titre de la carte pour un luminaire : « Contenu du coffret » (champ ACF Descriptif) */
+.product-why-right-title {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-wood-dark);
+}
+
+/* « L'ampoule n'est pas incluse » : paragraphe en italique sous la liste */
+.product-why-specs ul + p,
+.star-descriptif__card ul + p {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--color-gray-mid);
+}
+
 .product-why-specs {
   color: var(--color-gray);
   font-size: 0.92rem;

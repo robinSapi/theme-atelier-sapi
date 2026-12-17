@@ -4948,23 +4948,36 @@ function sapi_guide_query_products(array $answers, array $categories) {
   $fallback_notes = [];
 
   /* Univers (attribut `pa_univers`) : en chambre d'enfant, on ne garde que les
-     modèles étiquetés « Enfant » par Robin, EN PLUS des règles habituelles.
-     Si aucun modèle étiqueté ne passe ces règles, on lâche l'étiquette et non
-     le filtre ampoule (éblouissement depuis le lit) : sélection habituelle. */
+     modèles étiquetés « Enfant » par Robin. Les règles de catégorie, de format
+     et de taille s'appliquent ; PAS le filtre ampoule : l'étiquette est un choix
+     explicite de Robin (Mireille et Estelle, ampoule dégagée, en font partie).
+     Le classement met quand même les ampoules entourées devant.
+     Si aucun modèle étiqueté ne convient : sélection habituelle, filtre ampoule compris. */
   $univers = isset($rules['univers_by_piece'][$piece]) ? $rules['univers_by_piece'][$piece] : '';
   $univers_term = ($univers && taxonomy_exists('pa_univers')) ? get_term_by('slug', $univers, 'pa_univers') : false;
   if ($univers_term && $univers_term->count > 0) {
     $args_univers = $args;
+    if ($has_ampoule_filter) array_pop($args_univers['tax_query']); // l'ampoule est la dernière clause ajoutée
     $args_univers['tax_query'][] = [
       'taxonomy' => 'pa_univers',
       'field'    => 'slug',
       'terms'    => [$univers],
       'operator' => 'IN',
     ];
-    $univers_results = sapi_guide_collect_results(new WP_Query($args_univers), $answers);
+    $univers_query = new WP_Query($args_univers);
+    $univers_notes = [];
+    $univers_results = sapi_guide_collect_results($univers_query, $answers);
+    /* Grande pièce : la règle « 2 tailles ou moins » peut écarter TOUS les
+       modèles enfant (Gédéon, Odette, Mireille). On la lève alors, comme le fait
+       la sélection habituelle plus bas, en gardant la plus grande taille conseillée. */
+    if (empty($univers_results) && $taille === 'grande' && $univers_query->have_posts()) {
+      $univers_query->rewind_posts();
+      $univers_results = sapi_guide_collect_results($univers_query, $answers, true);
+      $univers_notes[] = "ATTENTION : ces modèles existent en une ou deux tailles seulement. La taille conseillée peut ne pas convenir parfaitement à une grande pièce : dis-le simplement.";
+    }
     wp_reset_postdata();
     if (!empty($univers_results)) {
-      return ['products' => $univers_results, 'fallback_notes' => []];
+      return ['products' => $univers_results, 'fallback_notes' => $univers_notes];
     }
     $fallback_notes[] = "ATTENTION : aucun modèle pensé pour l'univers « {$univers_term->name} » ne correspond à ces réponses. Les produits ci-dessous conviennent à la pièce, mais ne les présente pas comme des modèles pour enfant.";
   }
