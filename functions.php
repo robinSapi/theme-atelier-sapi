@@ -907,23 +907,30 @@ add_action('wp_footer', function () {
     }
   }
 
-  // 2. Fallback : 3 produits les plus vendus
+  // 2. Fallback : 3 produits qui font le plus de ventes par mois
   if (count($products_data) < 3) {
     // Récupérer les IDs déjà présents pour ne pas les dupliquer
     $existing_urls = array_column($products_data, 'url');
-    $popular_query = new WP_Query([
+    $popular_ids = get_posts([
       'post_type'      => 'product',
-      'posts_per_page' => 3 - count($products_data),
+      'posts_per_page' => -1,
       'post_status'    => 'publish',
-      'meta_key'       => 'total_sales',
-      'orderby'        => 'meta_value_num',
-      'order'          => 'DESC',
+      'fields'         => 'ids',
       'tax_query'      => [[
         'taxonomy' => 'product_visibility',
         'field'    => 'name',
         'terms'    => 'exclude-from-catalog',
         'operator' => 'NOT IN',
       ]],
+    ]);
+    // 3 suffisent, même si les déjà vus en font partie. [0] : liste vide = aucun
+    // résultat (un post__in vide ramènerait tout le catalogue).
+    $popular_query = new WP_Query([
+      'post_type'      => 'product',
+      'posts_per_page' => 3,
+      'post_status'    => 'publish',
+      'post__in'       => array_slice(sapi_ordre_ventes_par_mois($popular_ids), 0, 3) ?: [0],
+      'orderby'        => 'post__in',
     ]);
     if ($popular_query->have_posts()) {
       while ($popular_query->have_posts()) {
@@ -1303,36 +1310,49 @@ function sapi_get_product_photo_ids_with_fallback($post_id, $type = '', $limit =
 }
 
 /**
- * Ordre du catalogue : 1er plus vendu, 1er plus récent, 2e plus vendu, 2e plus
- * récent… Chaque fiche n'apparaît qu'une fois. Un modèle ancien et peu vendu
- * finit naturellement en bas. Source unique des pages de catégorie et de
- * « Toutes mes créations ».
+ * Ventes par mois depuis la publication : LA mesure de classement du site
+ * (Conseiller, « Toutes mes créations », catégories, panier, accessoires).
+ * Aucun seuil : un modèle récent qui se vend monte, un ancien qui se vend peu
+ * descend tout seul.
+ * « + 1 » : une nouveauté sans vente part avec une vente d'avance, sinon elle
+ * vaudrait zéro, comme un vieux modèle jamais vendu. Cette avance fond avec le
+ * temps. L'âge compte au moins un mois, pour ne pas diviser par quelques jours.
  *
- * @param int[] $by_date IDs du plus récent au plus ancien
+ * @param int $ventes  Total des ventes
+ * @param int $date_ts Date de publication (timestamp) ; 0 = inconnue → classé dernier
+ */
+function sapi_ventes_par_mois($ventes, $date_ts) {
+  if (!$date_ts) return 0.0;
+  return ((int) $ventes + 1) / max(1, (time() - (int) $date_ts) / MONTH_IN_SECONDS);
+}
+
+/** Même mesure, à partir d'un ID de produit. */
+function sapi_produit_ventes_par_mois($product_id) {
+  return sapi_ventes_par_mois(
+    get_post_meta($product_id, 'total_sales', true),
+    (int) get_post_timestamp($product_id)
+  );
+}
+
+/**
+ * Classe des produits par ventes par mois ; à égalité, le plus récent d'abord.
+ * Personne n'est exclu. Source unique des listes de produits hors Conseiller.
+ *
+ * @param int[] $ids
  * @return int[]
  */
-function sapi_ordre_alterne_ventes_dates(array $by_date) {
-  $by_date = array_values(array_unique($by_date)); // un doublon ferait boucler sans fin
-  $rank = [];
-  foreach ($by_date as $pos => $id) {
-    $rank[] = ['id' => $id, 'sales' => (int) get_post_meta($id, 'total_sales', true), 'pos' => $pos];
+function sapi_ordre_ventes_par_mois(array $ids) {
+  $ids = array_values(array_unique(array_map('intval', $ids)));
+  if (!$ids) return [];
+  // Les requêtes en 'fields' => 'ids' n'amorcent aucun cache : sans ça, deux
+  // requêtes par produit.
+  _prime_post_caches($ids, false, true);
+  $rang = [];
+  foreach ($ids as $id) {
+    $rang[] = [sapi_produit_ventes_par_mois($id), (int) get_post_timestamp($id), $id];
   }
-  usort($rank, function ($a, $b) {
-    if ($a['sales'] !== $b['sales']) return $b['sales'] - $a['sales']; // ventes DESC
-    return $a['pos'] - $b['pos'];                                       // ex aequo : date DESC
-  });
-  $files = [array_column($rank, 'id'), $by_date];
-
-  $ordre = [];
-  $vus = [];
-  for ($tour = 0; count($ordre) < count($by_date); $tour = 1 - $tour) {
-    while ($files[$tour] && isset($vus[$files[$tour][0]])) array_shift($files[$tour]);
-    if (!$files[$tour]) continue;
-    $id = array_shift($files[$tour]);
-    $ordre[] = $id;
-    $vus[$id] = true;
-  }
-  return $ordre;
+  rsort($rang);
+  return array_column($rang, 2);
 }
 
 /**
@@ -4339,7 +4359,7 @@ function sapi_render_conseiller_modal() {
         </div>
       </section>
 
-      <?php if ($is_landing) sapi_render_conseil_lead_screens($pencil_svg); ?>
+      <?php if ($is_landing) sapi_render_conseil_lead_screens(); ?>
 
     </div><!-- /.conseiller-card--modal -->
   </div>
@@ -5551,18 +5571,9 @@ function sapi_conseiller_rank_products(array $products, array $answers, $rules =
   return sapi_conseiller_diversifier(array_map(function ($x) { return $x['p']; }, $tmp), $sortie);
 }
 
-/**
- * Ventes par mois depuis la publication de la fiche. Aucun seuil : un modèle
- * récent qui se vend monte, un ancien qui se vend peu descend tout seul.
- * « + 1 » : une nouveauté sans vente part avec une vente d'avance, sinon elle
- * vaudrait zéro, comme un vieux modèle jamais vendu. Cette avance fond avec le
- * temps. L'âge compte au moins un mois, pour ne pas diviser par quelques jours.
- */
+/** Ventes par mois d'un produit du Conseiller (même mesure que le reste du site). */
 function sapi_conseiller_rythme_ventes(array $p) {
-  $ventes = (int) ($p['total_sales'] ?? 0);
-  if (empty($p['date_ts'])) return 0.0;
-  $mois = max(1, (time() - (int) $p['date_ts']) / MONTH_IN_SECONDS);
-  return ($ventes + 1) / $mois;
+  return sapi_ventes_par_mois($p['total_sales'] ?? 0, $p['date_ts'] ?? 0);
 }
 
 /**
@@ -6044,7 +6055,7 @@ function sapi_guide_build_refine_prompt(array $all_products, array $answers, $fi
       . ' | Catégorie : ' . implode(', ', $p['categories'])
       . ' | Format : ' . $p['format']
       . ' | Ampoule : ' . $p['type_ampoule']
-      . ' | Ventes : ' . $p['total_sales']
+      . ' | Ventes par mois : ' . round(sapi_conseiller_rythme_ventes($p), 1)
       . $is_current . "\n";
 
     // List all variations

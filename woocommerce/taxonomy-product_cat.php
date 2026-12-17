@@ -45,8 +45,7 @@ if (function_exists('sapi_maison_breadcrumbs')) {
 <!-- Full product grid (all products) -->
 <section class="category-products-grid">
   <?php
-  // Tous les produits de la catégorie, du plus récent au plus ancien (= liste
-  // "nouveautés"). On garde les WP_Post complets (caches post + meta amorcés en
+  // Tous les produits de la catégorie. On garde les WP_Post complets (caches post + meta amorcés en
   // une requête). Pas de meta_key total_sales ici : un produit sans cette meta
   // serait exclu d'un tri meta_value_num — on ne veut exclure aucun produit.
   $grid_query = new WP_Query([
@@ -64,11 +63,11 @@ if (function_exists('sapi_maison_breadcrumbs')) {
   ]);
   $by_date = wp_list_pluck($grid_query->posts, 'ID'); // récent → ancien
 
-  // 1re plus vendue, 1re plus récente, 2e plus vendue, 2e plus récente…
+  // Classement par ventes par mois depuis la publication.
   // Pièce choisie par le visiteur : sapi-photo-swap.js fait passer devant les
   // modèles qui ont une photo dans cette pièce (la pièce est dans la mémoire du
   // navigateur, le serveur ne la connaît pas ici, et la page est en cache).
-  $ordered_ids = sapi_ordre_alterne_ventes_dates($by_date);
+  $ordered_ids = sapi_ordre_ventes_par_mois($by_date);
 
   if (!empty($ordered_ids)) :
     global $post;

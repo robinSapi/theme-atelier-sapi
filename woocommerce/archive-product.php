@@ -526,8 +526,8 @@ $picker_icons = sapi_guide_get_icons();
     }
     $sapi_product_counter = 0;
 
-    /* Ordre de la grille (17/12) : alternance plus vendus / plus récents, comme
-       les pages de catégorie ; accessoires à la fin ; carte cadeau au hasard parmi
+    /* Ordre de la grille (17/12) : ventes par mois, comme les pages de
+       catégorie ; accessoires à la fin ; carte cadeau au hasard parmi
        les luminaires, comme les cartes de réassurance. Pièce choisie : les modèles
        qui ont une photo dans cette pièce passent devant.
        `data-ordre` garde le rang SANS la pièce : si le visiteur change de pièce sans
@@ -541,8 +541,8 @@ $picker_icons = sapi_guide_get_icons();
       elseif (has_term('accessoires', 'product_cat', $grille_id)) $grille_accessoires[] = $grille_id;
       else $grille_luminaires[] = $grille_id;
     }
-    $grille_luminaires  = sapi_ordre_alterne_ventes_dates($grille_luminaires);
-    $grille_accessoires = sapi_ordre_alterne_ventes_dates($grille_accessoires);
+    $grille_luminaires  = sapi_ordre_ventes_par_mois($grille_luminaires);
+    $grille_accessoires = sapi_ordre_ventes_par_mois($grille_accessoires);
     $grille_rang = array_flip(array_merge($grille_luminaires, $grille_accessoires));
 
     $grille_piece = function_exists('sapi_mescreations_immersion_piece') ? sapi_mescreations_immersion_piece() : '';
