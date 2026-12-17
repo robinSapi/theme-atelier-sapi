@@ -234,6 +234,8 @@
 .sapi-conseiller-admin .section-tete h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .sapi-conseiller-admin .section-tete h2 .count { font-size: 14px; font-weight: 400; color: var(--wp-text-soft); }
 .sapi-conseiller-admin .section-tete__outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* WordPress donne un `display` à .button, qui annule l'attribut hidden. */
+.sapi-conseiller-admin .section-tete__outils [hidden] { display: none; }
 .sapi-conseiller-admin .filter-search {
   width: 240px;
   font-family: inherit;
@@ -344,7 +346,9 @@
 }
 
 /* ── Pills ──────────────────────────────────────────────── */
-.sapi-conseiller-admin .pill {
+/* `.drill` aussi : la modale de détail est hors de .sapi-conseiller-admin. */
+.sapi-conseiller-admin .pill,
+.drill .pill {
   display: inline-block;
   padding: 2px 10px;
   border-radius: 10px;
@@ -353,20 +357,25 @@
   color: #fff;
   white-space: nowrap;
 }
-.sapi-conseiller-admin .pill--small {
+.sapi-conseiller-admin .pill--small,
+.drill .pill--small {
   padding: 1px 7px;
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
-.sapi-conseiller-admin .pill--pro { background: var(--sapi-purple); }
-.sapi-conseiller-admin .pill--sur-mesure { background: var(--sapi-orange); }
-.sapi-conseiller-admin .pill--simple { background: var(--sapi-blue); }
-.sapi-conseiller-admin .pill--outline {
+.sapi-conseiller-admin .pill--pro,
+.drill .pill--pro { background: #7B1FA2; }
+.sapi-conseiller-admin .pill--sur-mesure,
+.drill .pill--sur-mesure { background: #E35B24; }
+.sapi-conseiller-admin .pill--simple,
+.drill .pill--simple { background: #1565C0; }
+.sapi-conseiller-admin .pill--outline,
+.drill .pill--outline {
   background: transparent;
-  color: var(--wp-text-soft);
-  border: 1px solid var(--wp-border);
+  color: #50575e;
+  border: 1px solid #c3c4c7;
 }
 
 .sapi-conseiller-admin .check { color: var(--sapi-green); font-weight: 700; font-size: 15px; }
