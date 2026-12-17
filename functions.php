@@ -153,6 +153,8 @@ require_once get_template_directory() . '/inc/sapi-cart-page.php';
 // Page cachée « Conseil de Robin » pour les réseaux sociaux (nov. 2026) :
 // landing, table des demandes, endpoint sapi_conseil_lead, écrans de la modale.
 require_once get_template_directory() . '/inc/sapi-conseil-reseaux.php';
+// Robin Conseiller : décrochages par parcours et filtres du tableau (18/12/2026).
+require_once get_template_directory() . '/inc/sapi-conseiller-parcours.php';
 // Habillage HTML des notifications envoyées à Robin (24/11).
 require_once get_template_directory() . '/inc/sapi-mails-robin.php';
 // Page de confirmation : « Comment avez-vous connu l'atelier ? » (30/11/2026).
@@ -6754,6 +6756,8 @@ function sapi_megafilter_create_sessions_table() {
        catalogue (salle de bain, garage…). Jamais pour une pièce simplement
        rapprochée d'une autre : « couloir » devient « entrée », ce n'est pas
        hors périmètre.
+     - `parcours`, `questions_vues`, `derniere_question`, `parcours_fin`,
+       `precisions` : voir inc/sapi-conseiller-parcours.php.
      - `table_reponse`, `ai_freetext_used`, `matching_product_ids`,
        `ip_address`, `contact_email` : conservées, plus alimentées (voir les
        notes aux endroits où l'écriture a été retirée). */
@@ -6776,6 +6780,12 @@ function sapi_megafilter_create_sessions_table() {
     table_reponse VARCHAR(50) DEFAULT '',
     style VARCHAR(50) DEFAULT '',
     answers_completed TINYINT(1) DEFAULT 0,
+
+    parcours VARCHAR(12) DEFAULT '',
+    questions_vues VARCHAR(120) DEFAULT '',
+    derniere_question VARCHAR(20) DEFAULT '',
+    parcours_fin VARCHAR(10) DEFAULT '',
+    precisions TEXT DEFAULT NULL,
 
     ai_freetext_used TINYINT(1) DEFAULT 0,
     ai_freetext_input TEXT DEFAULT NULL,
@@ -6820,8 +6830,9 @@ function sapi_megafilter_maybe_create_table() {
 }
 
 /* Version du schéma. À INCRÉMENTER à chaque colonne ajoutée au CREATE TABLE.
-   1 → ajout de `piece_hors_perimetre` (28/08). */
-if (!defined('SAPI_SESSIONS_DB_VERSION')) define('SAPI_SESSIONS_DB_VERSION', '1');
+   1 → ajout de `piece_hors_perimetre` (28/08).
+   2 → ajout du parcours et des réponses écrites (18/12). */
+if (!defined('SAPI_SESSIONS_DB_VERSION')) define('SAPI_SESSIONS_DB_VERSION', '2');
 
 /**
  * Applique au schéma existant les colonnes ajoutées depuis.
@@ -6853,15 +6864,15 @@ function sapi_megafilter_maybe_upgrade_table() {
      jamais retentée, et l'INSERT qui mentionne la colonne échouerait à chaque
      session, en silence. C'est précisément ce que cette fonction existe pour
      empêcher : elle ne doit pas rater de la même façon. */
-  $colonne = $wpdb->get_var($wpdb->prepare(
-    "SHOW COLUMNS FROM $table LIKE %s", 'piece_hors_perimetre'
-  ));
-  if ($colonne) {
+  $attendues  = array_merge(['piece_hors_perimetre'], sapi_conseiller_parcours_colonnes());
+  $manquantes = array_diff($attendues, (array) $wpdb->get_col("SHOW COLUMNS FROM $table"));
+  if (!$manquantes) {
+    // Date affichée sur la page admin : avant elle, aucune question vue en base.
+    add_option('sapi_conseiller_parcours_depuis', current_time('mysql'), '', false);
     update_option('sapi_megafilter_db_version', SAPI_SESSIONS_DB_VERSION, true);
   } else {
-    error_log('Sapi : la colonne piece_hors_perimetre n\'a pas pu être ajoutée. '
-      . 'Les sessions ne seront pas enregistrées tant que ce n\'est pas réglé. '
-      . 'Nouvel essai à la prochaine requête.');
+    error_log('Sapi : colonnes non ajoutées à la table des sessions : '
+      . implode(', ', $manquantes) . '. Nouvel essai à la prochaine requête.');
   }
 }
 add_action('init', 'sapi_megafilter_maybe_upgrade_table');
@@ -7209,7 +7220,7 @@ function sapi_megafilter_log_session() {
   }
 
   // answers (JSON object) → éclate sur les colonnes piece/taille/…
-  if (!empty($data['answers'])) {
+  if (isset($data['answers'])) { // vide compris : le projet a été vidé
     $raw_answers = is_string($data['answers']) ? json_decode($data['answers'], true) : $data['answers'];
     if (is_array($raw_answers)) {
       $answer_map = [
@@ -7241,16 +7252,22 @@ function sapi_megafilter_log_session() {
         ? sapi_megafilter_sanitize_project($raw_answers)
         : [[], []];
       foreach ($answer_map as $payload_key => $column) {
-        if (isset($valides[$payload_key])) {
-          $update_data[$column] = $valides[$payload_key];
-          $update_formats[] = '%s';
-        }
+        /* Le navigateur envoie TOUTES ses réponses : une question absente
+           n'a plus de réponse (retour en arrière, pièce changée), on
+           l'efface. Sans ça, une session Escalier gardait la taille de
+           pièce donnée juste avant. */
+        $update_data[$column] = $valides[$payload_key] ?? '';
+        $update_formats[] = '%s';
       }
     }
   }
   if (array_key_exists('answers_completed', $data)) {
     $update_data['answers_completed'] = !empty($data['answers_completed']) ? 1 : 0;
     $update_formats[] = '%d';
+  }
+  foreach (sapi_conseiller_lire_parcours($data) as $column => $valeur) {
+    $update_data[$column] = $valeur;
+    $update_formats[] = '%s';
   }
 
   // IA
@@ -7413,13 +7430,27 @@ function sapi_megafilter_log_session() {
     $insert_data['referrer'] = isset($_SERVER['HTTP_REFERER']) ? esc_url_raw(wp_unslash($_SERVER['HTTP_REFERER'])) : '';
     $insert_formats[] = '%s';
 
-    if ($wpdb->insert($table, $insert_data, $insert_formats) === false) {
-      /* Même raison qu'à la mise à jour ci-dessus, en plus grave : ici c'est la
-         session ENTIÈRE qui est perdue, pas seulement sa dernière retouche. */
-      error_log('Sapi : enregistrement de session impossible — ' . $wpdb->last_error);
+    /* Deux envois partis au même instant (ouverture + premier écran) peuvent
+       arriver ensemble : le second bute sur l'unicité de `session_id`. On le
+       range alors dans la ligne que le premier vient de créer. */
+    $silence = $wpdb->suppress_errors(true);
+    $insere  = $wpdb->insert($table, $insert_data, $insert_formats);
+    $erreur  = $wpdb->last_error;
+    $row_id  = $insere ? (int) $wpdb->insert_id : 0;
+    $wpdb->suppress_errors($silence);
+    $is_insert = (bool) $insere;
+    if (!$insere) {
+      $deja = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $table WHERE session_id = %s", $session_id));
+      if ($deja && $update_data) {
+        if ($wpdb->update($table, $update_data, ['id' => $deja], $update_formats, ['%d']) === false) {
+          error_log('Sapi : mise à jour de session impossible — ' . $wpdb->last_error);
+        }
+      } elseif (!$deja) {
+        /* Même raison qu'à la mise à jour ci-dessus, en plus grave : ici c'est la
+           session ENTIÈRE qui est perdue, pas seulement sa dernière retouche. */
+        error_log('Sapi : enregistrement de session impossible — ' . $erreur);
+      }
     }
-    $row_id = (int) $wpdb->insert_id;
-    $is_insert = true;
   }
 
   // Géolocalisation async (shutdown) — seulement à l'INSERT pour éviter
@@ -7529,6 +7560,7 @@ function sapi_megafilter_export_csv() {
   fputcsv($out, [
     'Date', 'Provenance', 'Device', 'Lieu',
     'Pièce', 'Taille', 'Sortie', 'Hauteur', 'Éclairage', 'Style',
+    'Réponses écrites', 'Parcours', 'Dernière question vue',
     'Quiz complet', 'IA chat', 'Nb appels IA', 'Advice text',
     'Contact', 'Contact kind', 'Contact sujet', 'Contact message',
     'Referrer', 'URL d\'entrée',
@@ -7541,11 +7573,14 @@ function sapi_megafilter_export_csv() {
       $r['device_type'],
       $r['location'],
       $r['piece'],
-      $r['taille'],
+      $r['taille'] ?: $r['taille_escalier'],
       $r['sortie'],
       $r['hauteur'],
       $r['eclairage'],
       $r['style'],
+      implode(' | ', sapi_conseiller_precisions((object) $r)),
+      $r['parcours'] ?? '',
+      $r['derniere_question'] ?? '',
       $r['answers_completed'] ? 'Oui' : 'Non',
       $r['ai_chat_used'] ? 'Oui' : 'Non',
       $r['ai_call_count'],
@@ -7596,44 +7631,19 @@ add_action('admin_enqueue_scripts', 'sapi_megafilter_admin_enqueue');
  * Utilisé par la page admin et l'export CSV pour garantir la cohérence.
  */
 function sapi_megafilter_admin_read_filters() {
-  $valid_periods  = ['7d', '30d', 'all'];
-  /* `conseils_picker` ajouté le 28/08 : le sélecteur de pièce existe sur DEUX
-     pages (l'accueil et /conseils-eclaires/), et les confondre reviendrait à ne
-     pas savoir laquelle des deux amène des visiteurs. */
-  $valid_entries  = ['home_picker', 'conseils_picker', 'mes_creations', 'product_pill', 'reseaux', 'freetext'];
-  $valid_pieces   = ['salon', 'cuisine', 'chambre', 'chambre-enfant', 'bureau', 'entree', 'escalier'];
-  $valid_devices  = ['desktop', 'mobile'];
-  $valid_statuses = ['chat', 'contact', 'complete'];
-
-  $period = isset($_GET['period']) ? sanitize_key($_GET['period']) : '7d';
-  if (!in_array($period, $valid_periods, true)) $period = '7d';
-
-  $entry = isset($_GET['entry']) ? sanitize_key($_GET['entry']) : '';
-  if ($entry && !in_array($entry, $valid_entries, true)) $entry = '';
-
-  $piece = isset($_GET['piece']) ? sanitize_key($_GET['piece']) : '';
-  if ($piece && !in_array($piece, $valid_pieces, true)) $piece = '';
-
-  $device = isset($_GET['device']) ? sanitize_key($_GET['device']) : '';
-  if ($device && !in_array($device, $valid_devices, true)) $device = '';
-
-  $status = isset($_GET['status']) ? sanitize_key($_GET['status']) : '';
-  if ($status && !in_array($status, $valid_statuses, true)) $status = '';
-
-  $q = isset($_GET['q']) ? sanitize_text_field(wp_unslash($_GET['q'])) : '';
+  $period = isset($_GET['period']) && is_string($_GET['period']) ? sanitize_key($_GET['period']) : '7d';
+  if (!in_array($period, ['7d', '30d', 'all'], true)) $period = '7d';
 
   return [
     'period' => $period,
-    'entry'  => $entry,
-    'piece'  => $piece,
-    'device' => $device,
-    'status' => $status,
-    'q'      => $q,
+    'q'      => isset($_GET['q']) && is_string($_GET['q']) ? sanitize_text_field(wp_unslash($_GET['q'])) : '',
+    'f'      => sapi_conseiller_lire_filtres_tableau(),
   ];
 }
 
 /**
- * Construit la clause WHERE prepared depuis les filtres lus.
+ * Construit la clause WHERE prepared depuis les filtres lus. Les blocs du haut
+ * ne passent que `period` : les filtres de colonnes ne valent que pour le tableau.
  * @return array [$where_sql (string '' ou 'WHERE ...'), $args (array)]
  */
 function sapi_megafilter_admin_build_where($filters) {
@@ -7653,22 +7663,10 @@ function sapi_megafilter_admin_build_where($filters) {
     $where[] = 'created_at >= DATE_SUB(NOW(), INTERVAL %d DAY)';
     $args[] = $days;
   }
-  if (!empty($filters['entry'])) {
-    $where[] = 'entry_point = %s';
-    $args[] = $filters['entry'];
-  }
-  if (!empty($filters['piece'])) {
-    $where[] = 'piece = %s';
-    $args[] = $filters['piece'];
-  }
-  if (!empty($filters['device'])) {
-    $where[] = 'device_type LIKE %s';
-    $args[] = ($filters['device'] === 'mobile') ? 'Mobile%' : 'Desktop%';
-  }
-  switch ($filters['status'] ?? '') {
-    case 'chat':     $where[] = 'ai_chat_used = 1'; break;
-    case 'contact':  $where[] = 'contact_triggered = 1'; break;
-    case 'complete': $where[] = 'answers_completed = 1'; break;
+  if (!empty($filters['f'])) {
+    list($conditions, $valeurs) = sapi_conseiller_where_tableau($filters['f']);
+    $where = array_merge($where, $conditions);
+    $args  = array_merge($args, $valeurs);
   }
   if (!empty($filters['q'])) {
     $q = '%' . $wpdb->esc_like($filters['q']) . '%';
@@ -7688,8 +7686,9 @@ function sapi_megafilter_admin_build_where($filters) {
        depuis le 27/08. Les proposer à la recherche promettrait un résultat qui
        ne peut plus arriver. */
     $where[] = '(location LIKE %s OR ai_freetext_input LIKE %s'
-             . ' OR ai_chat_messages LIKE %s OR contact_subject LIKE %s OR contact_message LIKE %s)';
-    array_push($args, $q, $q, $q, $q, $q);
+             . ' OR ai_chat_messages LIKE %s OR contact_subject LIKE %s OR contact_message LIKE %s'
+             . ' OR precisions LIKE %s)';
+    array_push($args, $q, $q, $q, $q, $q, $q);
   }
 
   $where_sql = $where ? ('WHERE ' . implode(' AND ', $where)) : '';
@@ -7697,73 +7696,34 @@ function sapi_megafilter_admin_build_where($filters) {
 }
 
 /**
- * Calcule les stats dashboard selon les filtres en cours.
+ * Calcule les blocs du haut, sur la période seule. Questionnaires finis et
+ * décrochages sont à part, par parcours : inc/sapi-conseiller-parcours.php.
  */
 function sapi_megafilter_admin_compute_stats($filters) {
   global $wpdb;
   $table = $wpdb->prefix . 'sapi_megafilter_sessions';
-  list($where_sql, $args) = sapi_megafilter_admin_build_where($filters);
+  list($where_sql, $args) = sapi_megafilter_admin_build_where(['period' => $filters['period']]);
 
   $total_q = "SELECT COUNT(*) FROM $table $where_sql";
   $total = (int) ($args ? $wpdb->get_var($wpdb->prepare($total_q, $args)) : $wpdb->get_var($total_q));
 
-  $completed_q = "SELECT COUNT(*) FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . ' answers_completed = 1';
-  $completed = (int) ($args ? $wpdb->get_var($wpdb->prepare($completed_q, $args)) : $wpdb->get_var($completed_q));
-
-  /* ⚠️ « QUIZ COMPLÉTÉS » SUR TOUTES LES SESSIONS ÉTAIT TROMPEUR (24/11).
-     Un clic sur une pièce ouvre une session et mène DIRECTEMENT à une
-     sélection, sans questions : depuis l'immersion (septembre), c'est le
-     parcours de la majorité. Ces visiteurs comptaient comme des abandons, et
-     l'indicateur affichait 7 % alors que 82 % de ceux qui commencent les
-     questions vont plus loin que la taille. On sépare donc trois parcours :
-     - fiches produit (parcours court taille + style). Reconnues aussi par
-       l'adresse : avant le 28/08 elles étaient étiquetées `mes_creations` ;
-     - sélections affinées : hors fiche produit, au moins une question au-delà
-       de la pièce ;
-     - questionnaires finis parmi ceux-là. */
-  $et = ($where_sql ? ' AND ' : ' WHERE ');
-  $compter = function ($condition) use ($wpdb, $table, $where_sql, $args, $et) {
-    $q = "SELECT COUNT(*) FROM $table $where_sql" . $et . $condition;
-    return (int) ($args ? $wpdb->get_var($wpdb->prepare($q, $args)) : $wpdb->get_var($q));
-  };
-  $est_produit = "(entry_point = 'product_pill' OR COALESCE(entry_url, '') REGEXP '/mes-creations/[^/?#]+/?([?#]|$)')";
-  $a_repondu   = "(taille <> '' OR taille_escalier <> '' OR eclairage <> '' OR sortie <> '' OR hauteur <> '' OR style <> '')";
-  /* Une pièce écrite à la main (`autre`) n'est pas enregistrée : la session
-     a des réponses sans pièce. Elle compte quand même dans le dénominateur,
-     sinon on afficherait « 5 affinées sur 3 ». */
-  $selections      = $compter("NOT $est_produit AND (piece <> '' OR $a_repondu)");
-  $affinees        = $compter("NOT $est_produit AND $a_repondu");
-  $affinees_finies = $compter("NOT $est_produit AND $a_repondu AND answers_completed = 1");
-  $produit_ouverts = $compter($est_produit);
-  $produit_finis   = $compter("$est_produit AND taille <> '' AND style <> ''");
-
   $chat_q = "SELECT COUNT(*) FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . ' ai_chat_used = 1';
   $chat_used = (int) ($args ? $wpdb->get_var($wpdb->prepare($chat_q, $args)) : $wpdb->get_var($chat_q));
 
-  $contacts_q = "SELECT COUNT(*) FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . ' contact_submitted = 1';
+  /* Sans la page Conseil : chaque email qu'elle récolte marque aussi la session
+     « contact envoyé », et il a son propre chiffre dans son bloc. */
+  $contacts_q = "SELECT COUNT(*) FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . " contact_submitted = 1 AND entry_point <> 'reseaux'";
   $contacts = (int) ($args ? $wpdb->get_var($wpdb->prepare($contacts_q, $args)) : $wpdb->get_var($contacts_q));
 
-  /* Delta % vs période précédente (sauf si period = 'all').
-     ⚠️ IL DOIT PORTER LES MÊMES FILTRES QUE LE CHIFFRE QU'IL COMPARE.
-     La requête n'avait aucune clause en dehors des dates : filtrer sur
-     « Pièce : Salon » comparait *les sessions salon de cette semaine* à
-     *TOUTES les sessions de la semaine dernière*, et affichait un « ▼ 78 % »
-     mécanique et vide de sens. Robin lit ce chiffre pour savoir si ça monte ou
-     ça descend. */
+  /* Delta % vs période précédente (sauf si period = 'all'). Comme le total
+     qu'il compare, il ne dépend que de la période. */
   $delta_pct = null;
   if (!empty($filters['period']) && $filters['period'] !== 'all') {
     $days = ($filters['period'] === '30d') ? 30 : 7;
-    /* On reconstruit la clause SANS la période — elle est remplacée par la
-       fenêtre précédente — mais AVEC tous les autres filtres actifs. */
-    $filtres_prec = $filters;
-    $filtres_prec['period'] = 'all';
-    list($prev_where, $prev_args) = sapi_megafilter_admin_build_where($filtres_prec);
-    $prev_where .= ($prev_where ? ' AND' : 'WHERE')
-      . ' created_at >= DATE_SUB(NOW(), INTERVAL %d DAY) AND created_at < DATE_SUB(NOW(), INTERVAL %d DAY)';
-    $prev_args = array_merge($prev_args, [$days * 2, $days]);
     $prev = (int) $wpdb->get_var($wpdb->prepare(
-      "SELECT COUNT(*) FROM $table $prev_where",
-      $prev_args
+      "SELECT COUNT(*) FROM $table
+        WHERE created_at >= DATE_SUB(NOW(), INTERVAL %d DAY) AND created_at < DATE_SUB(NOW(), INTERVAL %d DAY)",
+      $days * 2, $days
     ));
     if ($prev > 0) {
       $delta_pct = (int) round((($total - $prev) / $prev) * 100);
@@ -7797,17 +7757,11 @@ function sapi_megafilter_admin_compute_stats($filters) {
   $top_hors = $args ? $wpdb->get_results($wpdb->prepare($hors_q, $args)) : $wpdb->get_results($hors_q);
 
   // Breakdown contacts par kind (uniquement parmi les soumis)
-  $contact_break_q = "SELECT contact_kind, COUNT(*) AS c FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . " contact_submitted = 1 GROUP BY contact_kind";
+  $contact_break_q = "SELECT contact_kind, COUNT(*) AS c FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . " contact_submitted = 1 AND entry_point <> 'reseaux' GROUP BY contact_kind";
   $contact_breakdown = $args ? $wpdb->get_results($wpdb->prepare($contact_break_q, $args)) : $wpdb->get_results($contact_break_q);
 
   return [
     'total'             => $total,
-    'completed'         => $completed,
-    'selections'        => $selections,
-    'affinees'          => $affinees,
-    'affinees_finies'   => $affinees_finies,
-    'produit_ouverts'   => $produit_ouverts,
-    'produit_finis'     => $produit_finis,
     'chat_used'         => $chat_used,
     'contacts'          => $contacts,
     'delta_pct'         => $delta_pct,
@@ -7820,8 +7774,9 @@ function sapi_megafilter_admin_compute_stats($filters) {
 }
 
 /**
- * Page admin V3 — version complète (mockup-12) : header + dashboard 4 stats
- * + 2 ranking cards + filtres globaux + tableau filtrable + drill-down modal.
+ * Page admin « Robin Conseiller » (maquette validée par Robin le 17/12) : période
+ * pour toute la page, chiffres, décrochages parcours par parcours, puis tableau
+ * avec ses filtres dans les en-têtes et le détail d'une session en modale.
  */
 function sapi_megafilter_admin_page() {
   global $wpdb;
@@ -7846,33 +7801,18 @@ function sapi_megafilter_admin_page() {
 
   $stats = sapi_megafilter_admin_compute_stats($filters);
 
-  // URL export avec filtres préservés
-  $export_args = array_filter(array_merge($filters, ['sapi_megafilter_export' => '1']));
-  $export_url  = wp_nonce_url(
-    add_query_arg($export_args, admin_url('admin.php?page=sapi-conseiller-sessions')),
-    'sapi_megafilter_export'
-  );
+  // URL export, mêmes filtres. http_build_query encode les accents des villes.
+  $export_url = admin_url('admin.php?' . http_build_query([
+    'page'                   => 'sapi-conseiller-sessions',
+    'period'                 => $filters['period'],
+    'q'                      => $filters['q'],
+    'f'                      => $filters['f'],
+    'sapi_megafilter_export' => '1',
+    '_wpnonce'               => wp_create_nonce('sapi_megafilter_export'),
+  ]));
 
-  // Labels d'affichage (mockup-12)
-  $entry_labels = [
-    'home_picker'    => 'Accueil',
-    'conseils_picker' => 'Conseils éclairés',
-    'mes_creations' => 'Mes créations',
-    'product_pill'  => 'Fiche produit',
-    'reseaux'       => 'Réseaux sociaux',
-    /* Plus jamais écrite depuis le 28/08 : c'était une méthode dans une
-       colonne de pages. Conservée pour que les anciennes lignes restent
-       lisibles. */
-    'freetext'      => 'Texte libre (ancien)',
-  ];
-  $entry_pill_class = [
-    'home_picker'   => 'pill--home',
-    'conseils_picker' => 'pill--home',
-    'mes_creations' => 'pill--mes-creations',
-    'product_pill'  => 'pill--product',
-    'reseaux'       => 'pill--product',
-    'freetext'      => 'pill--freetext',
-  ];
+  // Labels d'affichage
+  $provenances = sapi_conseiller_provenances();
   $contact_kind_labels = [
     'pro'        => 'PRO',
     'sur-mesure' => 'SUR-MESURE',
@@ -7892,13 +7832,8 @@ function sapi_megafilter_admin_page() {
   $style_labels    = $sapi_labels['style'] ?? [];
 
   // Helpers d'affichage
-  $period = $filters['period'];
-  $period_label_map = ['7d' => '7 jours', '30d' => '30 jours', 'all' => 'Tout'];
-  $period_label = $period_label_map[$period] ?? '7 jours';
+  $periodes = ['7d' => '7 derniers jours', '30d' => '30 derniers jours', 'all' => 'Tout'];
 
-  $completed_pct = $stats['total'] > 0 ? round(($stats['completed'] / $stats['total']) * 100) : 0;
-  // Aucun questionnaire commencé sur ce filtre : « — », pas un « 0 % » qui ferait croire à une chute.
-  $affinees_pct  = $stats['affinees'] > 0 ? round(($stats['affinees_finies'] / $stats['affinees']) * 100) . ' %' : '—';
   $chat_pct      = $stats['total'] > 0 ? round(($stats['chat_used'] / $stats['total']) * 100) : 0;
 
   // Top valeurs absolues pour normaliser les barres
@@ -7912,8 +7847,7 @@ function sapi_megafilter_admin_page() {
   // Breakdown contacts en texte
   $contact_sub_parts = [];
   foreach ($stats['contact_breakdown'] as $row) {
-    if (!$row->contact_kind) continue;
-    $label = $contact_kind_labels[$row->contact_kind] ?? strtoupper($row->contact_kind);
+    $label = $contact_kind_labels[$row->contact_kind] ?? ($row->contact_kind ?: 'autre');
     $contact_sub_parts[] = (int)$row->c . ' ' . strtolower($label);
   }
   $contact_sub = $contact_sub_parts ? implode(' · ', $contact_sub_parts) : 'Aucun contact';
@@ -7921,9 +7855,19 @@ function sapi_megafilter_admin_page() {
   <div class="wrap sapi-conseiller-admin">
 
     <div class="header-row">
-      <h1>Robin Conseiller — Sessions <span class="count">(<?php echo esc_html($total_filtered); ?>)</span></h1>
-      <a href="<?php echo esc_url($export_url); ?>" class="button button-primary">📥 Exporter CSV</a>
+      <h1>Robin Conseiller</h1>
+      <label class="periode">Période
+        <select data-periode>
+          <?php foreach ($periodes as $cle => $nom) : ?>
+            <option value="<?php echo esc_attr($cle); ?>" <?php selected($filters['period'], $cle); ?>><?php echo esc_html($nom); ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
     </div>
+
+    <?php if (!sapi_conseiller_schema_pret()) : ?>
+      <div class="notice notice-error" style="margin:12px 0;"><p><strong>Les décrochages ne sont pas enregistrés :</strong> la base de données n'a pas pu être mise à jour. Préviens Claude.</p></div>
+    <?php endif; ?>
 
     <?php
     /* ⚠️ LE SEUL ENDROIT OÙ UN DÉSACCORD D'HORLOGES SE VOIT.
@@ -7960,7 +7904,7 @@ function sapi_megafilter_admin_page() {
     <!-- ═══════════════ DASHBOARD ═══════════════ -->
     <div class="dashboard">
       <div class="stat-card">
-        <div class="stat-card__label">Sessions · <?php echo esc_html($period_label); ?></div>
+        <div class="stat-card__label">Sessions</div>
         <div class="stat-card__value"><?php echo esc_html($stats['total']); ?></div>
         <div class="stat-card__sub">
           <?php if ($stats['delta_pct'] !== null) : ?>
@@ -7973,15 +7917,6 @@ function sapi_megafilter_admin_page() {
           <?php else : ?>
             &nbsp;
           <?php endif; ?>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-card__label">Questionnaires finis</div>
-        <div class="stat-card__value"><?php echo esc_html($affinees_pct); ?></div>
-        <div class="stat-card__sub">
-          <?php echo esc_html($stats['affinees_finies']); ?> sur <?php echo esc_html($stats['affinees']); ?> commencés
-          · <?php echo esc_html($stats['affinees']); ?> sélections affinées sur <?php echo esc_html($stats['selections']); ?>
-          <br>Fiches produit : <?php echo esc_html($stats['produit_finis']); ?> parcours courts finis sur <?php echo esc_html($stats['produit_ouverts']); ?>
         </div>
       </div>
       <div class="stat-card">
@@ -7999,7 +7934,26 @@ function sapi_megafilter_admin_page() {
     <!-- ═══════════════ RANKING CARDS ═══════════════ -->
     <div class="dashboard-row-2">
       <div class="ranking-card">
-        <div class="ranking-card__title">Top pièces demandées (<?php echo esc_html($period_label); ?>)</div>
+        <div class="ranking-card__title">Provenance des sessions</div>
+        <?php if (empty($stats['top_entry'])) : ?>
+          <p style="color:#8c8f94;font-size:12px;">Aucune donnée.</p>
+        <?php else : ?>
+          <?php foreach ($stats['top_entry'] as $row) :
+            list($entry_label, $bar_color) = $provenances[$row->entry_point] ?? [ucfirst($row->entry_point), '#937D68'];
+            $bar_pct = $max_entry > 0 ? round(((int)$row->c / $max_entry) * 100) : 0;
+            $share_pct = $sum_entry > 0 ? round(((int)$row->c / $sum_entry) * 100) : 0;
+          ?>
+            <div class="ranking-row">
+              <div class="ranking-row__label"><?php echo esc_html($entry_label); ?></div>
+              <div class="ranking-row__bar"><div class="ranking-row__fill" style="width:<?php echo esc_attr($bar_pct); ?>%;background:<?php echo esc_attr($bar_color); ?>;"></div></div>
+              <div class="ranking-row__pct"><?php echo esc_html($share_pct); ?> %</div>
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </div>
+
+      <div class="ranking-card">
+        <div class="ranking-card__title">Top pièces demandées</div>
         <?php if (empty($stats['top_pieces'])) : ?>
           <p style="color:#8c8f94;font-size:12px;">Aucune donnée.</p>
         <?php else : ?>
@@ -8018,7 +7972,7 @@ function sapi_megafilter_admin_page() {
       </div>
 
       <div class="ranking-card">
-        <div class="ranking-card__title">Top styles demandés (<?php echo esc_html($period_label); ?>)</div>
+        <div class="ranking-card__title">Top styles demandés</div>
         <?php if (empty($stats['top_styles'])) : ?>
           <p style="color:#8c8f94;font-size:12px;">Aucune donnée.</p>
         <?php else : ?>
@@ -8039,7 +7993,7 @@ function sapi_megafilter_admin_page() {
                  vient de l'IA, qui recopie le mot du visiteur au moment où elle
                  le renvoie vers toi — donc uniquement pour les pièces hors
                  catalogue, jamais pour un couloir qu'elle a rangé en entrée. */ ?>
-        <div style="margin-top: 22px;" class="ranking-card__title">Pièces hors catalogue demandées (<?php echo esc_html($period_label); ?>)</div>
+        <div style="margin-top: 22px;" class="ranking-card__title">Pièces hors catalogue demandées</div>
         <?php if (empty($stats['top_hors'])) : ?>
           <p style="color:#8c8f94;font-size:12px;">Aucune pour l'instant.</p>
         <?php else :
@@ -8058,105 +8012,37 @@ function sapi_megafilter_admin_page() {
             </div>
           <?php endforeach; ?>
         <?php endif; ?>
-
-        <div style="margin-top: 22px;" class="ranking-card__title">Provenance des sessions (<?php echo esc_html($period_label); ?>)</div>
-        <?php if (empty($stats['top_entry'])) : ?>
-          <p style="color:#8c8f94;font-size:12px;">Aucune donnée.</p>
-        <?php else : ?>
-          <?php
-          $entry_bar_colors = [
-            'home_picker'   => '#2E7D32',
-            'conseils_picker' => '#558B2F',
-            'mes_creations' => '#E35B24',
-            'product_pill'  => '#1565C0',
-            'reseaux'       => '#C2185B',
-            'freetext'      => '#7B1FA2',
-          ];
-          foreach ($stats['top_entry'] as $row) :
-            $entry_label = $entry_labels[$row->entry_point] ?? ucfirst($row->entry_point);
-            $bar_color = $entry_bar_colors[$row->entry_point] ?? '#937D68';
-            $bar_pct = $max_entry > 0 ? round(((int)$row->c / $max_entry) * 100) : 0;
-            $share_pct = $sum_entry > 0 ? round(((int)$row->c / $sum_entry) * 100) : 0;
-          ?>
-            <div class="ranking-row">
-              <div class="ranking-row__label"><?php echo esc_html($entry_label); ?></div>
-              <div class="ranking-row__bar"><div class="ranking-row__fill" style="width:<?php echo esc_attr($bar_pct); ?>%;background:<?php echo esc_attr($bar_color); ?>;"></div></div>
-              <div class="ranking-row__pct"><?php echo esc_html($share_pct); ?> %</div>
-            </div>
-          <?php endforeach; ?>
-        <?php endif; ?>
       </div>
     </div>
 
-    <!-- ═══════════════ FILTRES ═══════════════ -->
-    <form method="get" class="filters">
-      <input type="hidden" name="page" value="sapi-conseiller-sessions">
-      <span class="filter-label">Période :</span>
-      <select name="period" class="filter-select" onchange="this.form.submit()">
-        <option value="7d"  <?php selected($filters['period'], '7d'); ?>>7 derniers jours</option>
-        <option value="30d" <?php selected($filters['period'], '30d'); ?>>30 derniers jours</option>
-        <option value="all" <?php selected($filters['period'], 'all'); ?>>Tout</option>
-      </select>
-      <span class="filter-sep"></span>
-      <span class="filter-label">Provenance :</span>
-      <select name="entry" class="filter-select" onchange="this.form.submit()">
-        <option value="">Toutes</option>
-        <option value="home_picker"   <?php selected($filters['entry'], 'home_picker'); ?>>Accueil</option>
-        <option value="conseils_picker" <?php selected($filters['entry'], 'conseils_picker'); ?>>Conseils éclairés</option>
-        <option value="mes_creations" <?php selected($filters['entry'], 'mes_creations'); ?>>Mes créations</option>
-        <option value="product_pill"  <?php selected($filters['entry'], 'product_pill'); ?>>Fiche produit</option>
-        <option value="reseaux"       <?php selected($filters['entry'], 'reseaux'); ?>>Réseaux sociaux</option>
-        <option value="freetext"      <?php selected($filters['entry'], 'freetext'); ?>>Texte libre (ancien)</option>
-      </select>
-      <span class="filter-sep"></span>
-      <span class="filter-label">Pièce :</span>
-      <select name="piece" class="filter-select" onchange="this.form.submit()">
-        <option value="">Toutes</option>
-        <?php foreach ($piece_labels as $slug => $label) : ?>
-          <option value="<?php echo esc_attr($slug); ?>" <?php selected($filters['piece'], $slug); ?>><?php echo esc_html($label); ?></option>
-        <?php endforeach; ?>
-      </select>
-      <span class="filter-sep"></span>
-      <select name="device" class="filter-select" onchange="this.form.submit()">
-        <option value="">Tous devices</option>
-        <option value="desktop" <?php selected($filters['device'], 'desktop'); ?>>Desktop</option>
-        <option value="mobile"  <?php selected($filters['device'], 'mobile'); ?>>Mobile</option>
-      </select>
-      <select name="status" class="filter-select" onchange="this.form.submit()">
-        <option value="">Toutes les sessions</option>
-        <option value="chat"     <?php selected($filters['status'], 'chat'); ?>>Avec chat IA</option>
-        <option value="contact"  <?php selected($filters['status'], 'contact'); ?>>Avec contact</option>
-        <option value="complete" <?php selected($filters['status'], 'complete'); ?>>Quiz complets</option>
-      </select>
-      <input type="search" name="q" class="filter-search" placeholder="Rechercher : « salle de bain », une ville, un mot du projet…" value="<?php echo esc_attr($filters['q']); ?>">
-    </form>
+    <!-- ═══════════════ DÉCROCHAGES ═══════════════ -->
+    <?php sapi_conseiller_render_parcours($filters['period']); ?>
 
     <!-- ═══════════════ TABLEAU ═══════════════ -->
+    <div class="section-tete">
+      <h2>Sessions <span class="count" data-compte><?php echo esc_html($total_filtered); ?></span></h2>
+      <div class="section-tete__outils">
+        <button type="button" class="button" data-effacer <?php echo ($filters['f'] || $filters['q'] !== '') ? '' : 'hidden'; ?>>Effacer les filtres</button>
+        <input type="search" class="filter-search" data-recherche aria-label="Rechercher dans les sessions" placeholder="Rechercher un mot, une ville…" value="<?php echo esc_attr($filters['q']); ?>">
+        <a href="<?php echo esc_url($export_url); ?>" class="button" data-export>Exporter CSV</a>
+      </div>
+    </div>
     <div class="table-wrap">
       <table class="widefat">
         <thead>
           <tr>
             <th class="nowrap">Date</th>
-            <th>Provenance</th>
-            <th class="nowrap">Device</th>
-            <th>Lieu</th>
-            <th>Pièce</th>
-            <th>Taille</th>
-            <th>Sortie</th>
-            <th>Style</th>
-            <th class="center">IA</th>
-            <th class="center">Chat</th>
-            <th>Contact</th>
+            <?php sapi_conseiller_render_entetes($filters); ?>
           </tr>
         </thead>
-        <tbody>
+        <tbody data-lignes>
           <?php if (empty($rows)) : ?>
-            <tr><td colspan="11" style="text-align:center;color:#8c8f94;padding:24px;">Aucune session pour ces filtres.</td></tr>
+            <tr><td colspan="10" style="text-align:center;color:#8c8f94;padding:24px;">Aucune session pour ces filtres.</td></tr>
           <?php else : ?>
             <?php foreach ($rows as $r) :
-              $entry_class = $entry_pill_class[$r->entry_point] ?? '';
-              $entry_label = $entry_labels[$r->entry_point] ?? '—';
               $piece_label = $piece_labels[$r->piece] ?? ($r->piece ?: '—');
+              $ecrites = sapi_conseiller_precisions($r);
+              if (!$r->piece && !empty($ecrites['piece'])) $piece_label = '« ' . wp_html_excerpt($ecrites['piece'], 40, '…') . ' »';
               $taille_raw  = $r->taille ?: $r->taille_escalier;
               $taille_label = $taille_labels[$taille_raw] ?? ($taille_raw ?: '—');
               $sortie_label = $sortie_labels[$r->sortie] ?? ($r->sortie ?: '—');
@@ -8164,19 +8050,14 @@ function sapi_megafilter_admin_page() {
             ?>
               <tr data-session-id="<?php echo esc_attr($r->session_id); ?>">
                 <td class="nowrap"><?php echo esc_html(sapi_megafilter_date_fr($r->created_at, 'd/m · H:i')); ?></td>
-                <td>
-                  <?php if ($r->entry_point) : ?>
-                    <span class="pill <?php echo esc_attr($entry_class); ?> pill--small"><?php echo esc_html($entry_label); ?></span>
-                  <?php else : ?><span class="dash">—</span><?php endif; ?>
-                </td>
+                <td><?php echo sapi_conseiller_pastille($r->entry_point); // échappé dans la fonction ?></td>
                 <td class="nowrap muted"><?php echo esc_html($r->device_type ?: '—'); ?></td>
                 <td><?php echo esc_html($r->location ?: '—'); ?></td>
                 <td><?php echo esc_html($piece_label); ?></td>
                 <td><?php echo $taille_raw ? esc_html($taille_label) : '<span class="dash">—</span>'; ?></td>
                 <td><?php echo $r->sortie ? esc_html($sortie_label) : '<span class="dash">—</span>'; ?></td>
                 <td><?php echo $r->style ? esc_html($style_label) : '<span class="dash">—</span>'; ?></td>
-                <td class="center muted"><?php echo $r->ai_call_count > 0 ? esc_html($r->ai_call_count) : '<span class="dash">—</span>'; ?></td>
-                <td class="center">
+                <td>
                   <?php if ($r->ai_chat_used) :
                     $chat_count = 0;
                     if (!empty($r->ai_chat_messages)) {
@@ -8188,9 +8069,11 @@ function sapi_megafilter_admin_page() {
                   <?php else : ?><span class="dash">—</span><?php endif; ?>
                 </td>
                 <td>
-                  <?php if ($r->contact_submitted) :
-                    $kind_class = $contact_kind_pill[$r->contact_kind] ?? '';
-                    $kind_label = $contact_kind_labels[$r->contact_kind] ?? strtoupper($r->contact_kind);
+                  <?php if ($r->contact_submitted && $r->entry_point === 'reseaux') : ?>
+                    <span class="pill pill--small" style="background:<?php echo esc_attr($provenances['reseaux'][1]); ?>;">Email</span>
+                  <?php elseif ($r->contact_submitted) :
+                    $kind_class = $contact_kind_pill[$r->contact_kind] ?? 'pill--simple';
+                    $kind_label = $contact_kind_labels[$r->contact_kind] ?? ($r->contact_kind ?: 'Autre');
                   ?>
                     <span class="pill <?php echo esc_attr($kind_class); ?> pill--small"><?php echo esc_html($kind_label); ?></span>
                   <?php elseif ($r->contact_triggered) : ?>
@@ -8205,7 +8088,7 @@ function sapi_megafilter_admin_page() {
         </tbody>
       </table>
 
-      <div class="pagination">
+      <div class="pagination" data-pagination>
         <div>
           <?php if ($total_filtered > 0) :
             $start = $offset + 1;
@@ -8311,22 +8194,6 @@ function sapi_megafilter_ajax_delete_session() {
  * actions_left }.
  */
 function sapi_megafilter_render_session_detail($r) {
-  $entry_labels = [
-    'home_picker'   => 'page d\'accueil',
-    'conseils_picker' => 'page Conseils éclairés',
-    'mes_creations' => 'page Mes créations',
-    'product_pill'  => 'fiche produit',
-    'reseaux'       => 'page Conseil de Robin (réseaux sociaux)',
-    'freetext'      => 'texte libre (ancien)',
-  ];
-  $entry_pill_class = [
-    'home_picker'   => 'pill--home',
-    'conseils_picker' => 'pill--home',
-    'mes_creations' => 'pill--mes-creations',
-    'product_pill'  => 'pill--product',
-    'reseaux'       => 'pill--product',
-    'freetext'      => 'pill--freetext',
-  ];
   $contact_kind_labels = [
     'pro'        => 'PRO',
     'sur-mesure' => 'SUR-MESURE',
@@ -8386,22 +8253,11 @@ function sapi_megafilter_render_session_detail($r) {
   ob_start();
 
   // Provenance
-  $entry_class = $entry_pill_class[$r->entry_point] ?? 'pill--outline';
-  $entry_label = ucfirst($r->entry_point ?: 'inconnu');
-  if ($r->entry_point === 'home_picker') $entry_label = 'Accueil';
-  if ($r->entry_point === 'conseils_picker') $entry_label = 'Conseils éclairés';
-  if ($r->entry_point === 'mes_creations') $entry_label = 'Mes créations';
-  if ($r->entry_point === 'product_pill') $entry_label = 'Fiche produit';
-  if ($r->entry_point === 'reseaux') $entry_label = 'Réseaux sociaux';
-  if ($r->entry_point === 'freetext') $entry_label = 'Texte libre (ancien)';
   ?>
   <div class="drill-section">
     <h3>Provenance</h3>
     <div style="font-size:13px;">
-      <span class="pill <?php echo esc_attr($entry_class); ?> pill--small"><?php echo esc_html($entry_label); ?></span>
-      <?php if (!empty($r->entry_url)) : ?>
-        &nbsp;via <strong><?php echo esc_html($entry_url_label = $entry_labels[$r->entry_point] ?? $r->entry_url); ?></strong>
-      <?php endif; ?>
+      <?php echo sapi_conseiller_pastille($r->entry_point); // échappé dans la fonction ?>
       <?php if (!empty($r->ai_freetext_input)) : ?>
         · saisie initiale :
     </div>
@@ -8436,6 +8292,31 @@ function sapi_megafilter_render_session_detail($r) {
         <div><span class="a-key"><?php echo esc_html($label); ?> :</span> <span class="a-val"><?php echo esc_html($val_label); ?></span></div>
       <?php endforeach; ?>
     </div>
+  </div>
+  <?php endif; ?>
+
+  <?php
+  $ecrites = sapi_conseiller_precisions($r);
+  $etapes  = sapi_conseiller_etapes() + ['taille_escalier' => 'Taille'];
+  if ($ecrites) : ?>
+  <div class="drill-section">
+    <h3>Écrit à la main</h3>
+    <?php foreach ($ecrites as $id => $texte) : ?>
+      <div class="quote-box" style="margin-bottom:6px;"><?php echo esc_html(($etapes[$id] ?? $id) . ' : « ' . $texte . ' »'); ?></div>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+
+  <?php
+  if (!empty($r->parcours)) :
+    $fini = $r->parcours === 'conseil' ? (bool) $r->contact_submitted : $r->parcours_fin === 'fini'; ?>
+  <div class="drill-section">
+    <h3>Parcours</h3>
+    <div style="font-size:13px;"><?php
+      if ($fini) echo "Allé jusqu'au bout.";
+      elseif ($r->parcours_fin === 'chat') echo "Passé à la discussion avec l'IA.";
+      else echo 'Dernière question vue : <strong>' . esc_html($etapes[$r->derniere_question] ?? $r->derniere_question) . '</strong>, sans aller au bout.';
+    ?></div>
   </div>
   <?php endif; ?>
 

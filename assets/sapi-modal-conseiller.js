@@ -207,6 +207,35 @@
     PIECE_HORS_PERIMETRE = (typeof mot === 'string' && mot) ? mot : '';
   }
 
+  /* Questions vues, pour savoir où les gens décrochent (18/12). Lu par
+     inc/sapi-conseiller-parcours.php. « Vue » = affichée à l'écran : une
+     question jamais posée à quelqu'un n'y figure pas. Un parcours fini le
+     reste, même si on rouvre ensuite pour corriger une réponse. */
+  var TRACE = { parcours: '', vues: [], derniere: '', fin: '' };
+  function noterQuestionVue(stepId) {
+    if (!stepId || TRACE.fin === 'fini') return;
+    /* Corriger une réponse depuis le récap n'est pas remplir un
+       questionnaire : le projet était déjà complet. */
+    if (state.retourApresEdition && state.answers[stepId]) return;
+    var parcours = LANDING ? 'conseil' : (state.shortMode ? 'court' : 'complet');
+    if (TRACE.parcours !== parcours) { TRACE.parcours = parcours; TRACE.vues = []; TRACE.fin = ''; }
+    if (TRACE.vues.indexOf(stepId) === -1) TRACE.vues.push(stepId);
+    TRACE.derniere = stepId;
+  }
+  /* Réponses écrites, gardées à l'échelle de la page : `state.precisions` est
+     vidé à chaque réouverture de la modale, et le texte serait perdu. */
+  var ECRITES = {};
+  function noterEcrite(stepId, slug) {
+    var p = state.precisions[stepId];
+    if (p && p.texte && p.slug === slug) ECRITES[stepId] = p.texte; else delete ECRITES[stepId];
+    // Question qui ne se pose plus (pièce changée) : son texte non plus.
+    Object.keys(ECRITES).forEach(function (id) { if (!state.answers[id]) delete ECRITES[id]; });
+  }
+  // 'fini' : questions terminées · 'chat' : a préféré écrire à l'IA.
+  function noterFinParcours(fin) {
+    if (TRACE.parcours && TRACE.fin !== 'fini') TRACE.fin = fin;
+  }
+
   var ENTREE_FREETEXT = '';
   /* Posée par les TROIS sélecteurs de pièce : `from=home` (accueil),
      `from=conseils` (Conseils éclairés), `from=mes_creations` (le sélecteur qui
@@ -376,8 +405,13 @@
          quatre fiches produit. */
       var aReponduIci = Object.keys(REPONSES_DE_CETTE_SESSION).length > 0;
       if (project) {
-        if (aReponduIci && project.answers && Object.keys(project.answers).length) {
-          payload.answers = project.answers;
+        /* Envoyé même vide : le serveur efface les questions absentes. Et
+           nettoyé, car le projet mémorisé garde la taille de pièce après un
+           passage à « Cage d'escalier ». */
+        if (aReponduIci && project.answers) {
+          payload.answers = (!LANDING && window.sapiProject && window.sapiProject.cleanInvisibleAnswers)
+            ? window.sapiProject.cleanInvisibleAnswers(project.answers, STEPS)
+            : project.answers;
         }
         if (project.advice_text && CONSEIL_DE_CETTE_SESSION) {
           payload.advice_text = project.advice_text;
@@ -401,6 +435,15 @@
           })) ? 1 : 0;
         } catch (e) { /* swallow */ }
       }
+      if (TRACE.parcours) {
+        payload.parcours = TRACE.parcours;
+        payload.questions_vues = TRACE.vues.join(',');
+        payload.derniere_question = TRACE.derniere;
+        payload.parcours_fin = TRACE.fin;
+      }
+      /* Réponses écrites : gardées même si la personne part ensuite. Un objet
+         vide est envoyé aussi, il efface un texte abandonné entre-temps. */
+      if (aReponduIci) payload.precisions = ECRITES;
       // Conversation chat
       if (state.chat && state.chat.conversation && state.chat.conversation.length) {
         payload.ai_chat_messages = state.chat.conversation;
@@ -980,6 +1023,7 @@
     var cases = els.modal.querySelector('[data-landing-cases]');
     if (!step || !cases) return;
     state.currentQuestion = stepId;
+    noterQuestionVue(stepId);
 
     var visibles = getVisibleStepIds(state.answers);
     var premiere = stepId === 'piece';
@@ -1033,6 +1077,7 @@
     state.currentQuestion = stepId;
     var step = getStep(stepId);
     if (!step) return;
+    noterQuestionVue(stepId);
 
     // Title (dynamique pour 'table' selon pièce)
     if (els.questionTitle) {
@@ -1085,6 +1130,9 @@
     }
 
     renderExtras(els.choices, stepId, true);
+    /* D'une question à l'autre l'écran reste `s1`, donc showScreen() n'est pas
+       rappelé : sans cet envoi, un onglet fermé ici perdrait la question. */
+    if (state.screen === 's1') SessionTracker.snapshot();
   }
 
   function answerCurrentQuestion(slug, label) {
@@ -1094,6 +1142,8 @@
     state.labels[step] = label;
     noterReponse(step); // réponse donnée MAINTENANT — cf. REPONSES_DE_CETTE_SESSION
     cleanInvisibleAnswers();
+    noterEcrite(step, slug);
+    if (TRACE.fin === 'chat') TRACE.fin = ''; // revenu de l'IA au questionnaire
 
     // Sauvegarde incrémentale dans sapiProject (partielle OK)
     /* Landing : `set` et pas `update`. La modale y repart de zéro ; `update`
@@ -1121,6 +1171,9 @@
         break;
       }
     }
+
+    // Landing : c'est l'email qui termine le parcours, pas la dernière question.
+    if (!nextStep && !LANDING) noterFinParcours('fini');
 
     if (nextStep) {
       showQuestion(nextStep);
@@ -1156,6 +1209,9 @@
       showLeadScreen();
     } else {
       // F2a-bis : dernière question répondue → écran transition + appel IA + close
+      /* Envoyé tout de suite : l'envoi final attend le conseil de l'IA, et une
+         page quittée entre-temps passerait pour un abandon au style. */
+      SessionTracker.snapshot();
       showTransitionAndExit({ source: 's1' });
     }
   }
@@ -1577,6 +1633,7 @@
 
   function enterChatMode() {
     if (els.modalCard) els.modalCard.classList.add('is-chat-mode');
+    noterFinParcours('chat');
     showScreen('s2-chat');
   }
 
@@ -2033,6 +2090,7 @@
     var step = getStep(nextStepId);
     if (step) {
       state.currentQuestion = nextStepId;
+      noterQuestionVue(nextStepId);
       /* Premier écran d'un projet vierge : la question arrive sans rien
          avant elle, on l'introduit (Robin, 24/11). Pas en reprise ni en
          correction, où « pour commencer » serait faux. */
@@ -3267,6 +3325,7 @@
       else if (slug && slug !== 'ne-sais-pas') rappel.push(landingNom(id, slug).toLowerCase());
     });
     landingTexte('sous', 'lead', rappel.filter(Boolean).join(', '));
+    noterQuestionVue('email');
     showLandingEcran('s-lead');
     if (!state.landingFini) { // une seule fois, même après des « Retour »
       state.landingFini = true;

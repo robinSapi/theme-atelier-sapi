@@ -4,6 +4,16 @@
 
 ---
 
+## [LIVRÉ — 2026-12-17] Robin Conseiller : décrochages par parcours, filtres dans les en-têtes
+**Par :** Cowork · non commité. Maquette validée par Robin (« Robin Conseiller : suivi par parcours »).
+- `inc/sapi-conseiller-parcours.php` (nouveau) : quatre blocs « où les gens décrochent » (page Conseil, questionnaire complet, fiche produit, sélecteur de pièce), filtres `f[colonne][]` du tableau, provenances (nom + couleur) en un seul endroit. « Réseaux sociaux » devient « Page Conseil ».
+- Table des sessions, schéma 2 : `parcours`, `questions_vues`, `derniere_question`, `parcours_fin`, `precisions` (texte de « Préciser ma réponse »). Migration automatique ; comptage à partir de ce moment-là.
+- `assets/sapi-modal-conseiller.js` : `noterQuestionVue()`, un envoi à chaque question. Une question absente de l'envoi est désormais effacée en base (pièce changée, projet vidé).
+- Période pour toute la page, filtres de colonnes pour le tableau et l'export seulement. « Contacts envoyés » ne compte plus les emails de la page Conseil.
+- ⚠️ `functions.php` n'a été contrôlé qu'à la lecture (pas de `php -l` possible cette fois) : passer par test avant prod.
+
+---
+
 ## [LIVRÉ — 2026-12-17] Photos plein cadre : taille de fichier demandée au navigateur
 **Par :** Cowork · non commité.
 - `inc/sapi-image-sizes.php` (nouveau) : tableau classe CSS → cadre, `sizes` calculé avec le ratio de chaque photo (object-fit: cover). À tenir à jour si une mise en page change.
