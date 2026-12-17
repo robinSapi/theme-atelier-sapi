@@ -28249,9 +28249,6 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
 }
 
 /* ═══ Landing réseaux : écran email (maquette V4 « Écran email », 24/11) ═══ */
-.lead-recap { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 440px; }
-.lead-recap:empty { display: none; }
-.lead-recap__chip { padding: 5px 11px; border-radius: 50px; border: 1px solid rgba(251, 227, 184, .22); font-size: 12px; font-weight: 600; color: var(--cons-texte-doux); }
 .lead-form { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
 .lead-form__email { display: flex; flex-direction: column; gap: 6px; }
 .lead-form__label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cons-texte); }
@@ -28261,14 +28258,13 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
 }
 .lead-form input[type="email"]:focus { outline: none; border-color: var(--color-orange); }
 .lead-form input[type="email"].is-invalid { border-color: #c44a1d; }
-.lead-form__prenom,
 .lead-form textarea {
   width: 100%; box-sizing: border-box; padding: 13px 18px; border: 1.5px solid rgba(251, 227, 184, .35); border-radius: 12px;
   background: rgba(255, 255, 255, .07); font: inherit; font-size: 16px; color: var(--cons-texte);
 }
 .lead-form textarea { border-style: dashed; resize: vertical; min-height: 86px; }
-.lead-form__prenom::placeholder, .lead-form textarea::placeholder { color: #B9A792; }
-.lead-form__prenom:focus, .lead-form textarea:focus { outline: none; border-color: rgba(251, 227, 184, .7); }
+.lead-form textarea::placeholder { color: #B9A792; }
+.lead-form textarea:focus { outline: none; border-color: rgba(251, 227, 184, .7); }
 .lead-form__mot { display: flex; flex-direction: column; gap: 6px; }
 .lead-form__mot-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--cons-texte-doux); }
 .lead-form__retirer { background: none; border: 0; padding: 0; font: inherit; color: var(--cons-texte-doux); text-decoration: underline; cursor: pointer; text-transform: none; letter-spacing: 0; }
@@ -28290,20 +28286,6 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
 .lead-form__submit svg { width: 14px; height: 14px; }
 .lead-form__legal { margin: -4px 0 0; font-size: 11px; line-height: 1.5; color: #CDBBA5; text-align: center; }
 .lead-form .contact-form__error { margin: 0; }
-
-/* Landing + barre cookies : la pill disparaissait en haut sur iPhone.
-   La barre réserve sa hauteur en bas (padding), mais la carte mobile fait
-   100dvh : elle débordait, centrée, et son en-tête passait au-dessus de
-   l'écran. Tant que la barre est là, la carte se raccourcit d'autant. */
-body.has-landing-cookies .conseiller-modal.is-landing { align-items: flex-start; }
-body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
-  max-height: calc(100dvh - var(--landing-cookies-h, 64px));
-}
-@media (max-width: 600px) {
-  body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
-    height: calc(100dvh - var(--landing-cookies-h, 64px));
-  }
-}
 
 /* Boutons de réponse mobile : liste pleine largeur, plus grands
    (choix B de la maquette du 24/11). Un bouton par ligne : plus facile à
@@ -28425,17 +28407,95 @@ body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
   .conseiller-card--modal .choices:has(> .choice:nth-child(5)) .choice__icon svg { width: 19px; height: 19px; }
 }
 
-/* Landing réseaux — écran d'accueil (24/11) : photo, salut, une phrase. */
-.landing-accueil { gap: 22px; text-align: center; padding: 10px 6px; }
-.landing-accueil__photo {
-  width: 160px; height: 160px; border-radius: 50%; overflow: hidden; flex: none;
-  border: 3px solid var(--cons-texte);
-  box-shadow: 0 0 0 6px rgba(251, 227, 184, .12), 0 0 40px rgba(251, 215, 160, .35);
+/* ═══ Landing réseaux : refonte du 17/12 (maquette « Page Conseil : premier
+   écran »). Même haut d'écran partout (photo, mot, une ligne), un titre, des
+   cases sur deux colonnes. Le bloc est centré dans la hauteur ; les `svh`
+   resserrent tout sur un petit téléphone pour que les 8 pièces tiennent sans
+   défiler. ═══ */
+.conseiller-modal.is-landing .landing-ecran {
+  width: 100%; max-width: 440px; margin: 0 auto; align-items: stretch;
+  gap: 20px; gap: clamp(12px, 3.6svh, 28px); padding: 8px 0;
 }
-.landing-accueil__img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.landing-accueil__salut { margin: 0; font-family: var(--font-display); font-size: 38px; line-height: 1; color: #fff; }
-.landing-accueil__texte { margin: 0; font-size: 16px; line-height: 1.5; color: var(--cons-texte); }
-.landing-accueil__go { max-width: 320px; }
+.landing-ecran [hidden] { display: none !important; }
+.landing-tete { display: flex; align-items: center; gap: 16px; padding: 0 34px 0 4px; text-align: left; }
+.landing-tete__photo {
+  flex: none; width: 82px; height: 82px; border-radius: 50%; overflow: hidden; box-sizing: border-box;
+  border: 3px solid var(--cons-texte); box-shadow: 0 0 26px rgba(251, 215, 160, .35);
+}
+.landing-tete__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.landing-tete__textes { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.landing-tete__mot { font-family: var(--font-display); font-size: 32px; line-height: 1; color: #fff; }
+.landing-tete__sous { font-size: 14.5px; line-height: 1.4; color: var(--cons-texte); }
+@media (max-width: 385px) {
+  .landing-tete { gap: 12px; padding-right: 18px; }
+  .landing-tete__sous { font-size: 14px; }
+}
+.conseiller-modal.is-landing .landing-titre { margin: 0 auto; max-width: none; font-size: clamp(19px, 5.9vw, 25px); line-height: 1.3; }
+.landing-titre:focus { outline: none; }
+
+.landing-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.landing-case {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  min-height: 98px; min-height: clamp(76px, 14svh, 104px); margin: 0; padding: 8px 10px; box-sizing: border-box;
+  background: #fff; border: 1px solid #E8DCC4; border-radius: 14px; box-shadow: none; cursor: pointer;
+  font-family: inherit; font-size: 17px; font-weight: 700; line-height: 1.15; letter-spacing: .02em;
+  text-align: center; text-transform: uppercase; color: #3F352E;
+}
+.landing-cases--grandes .landing-case { min-height: 140px; min-height: clamp(112px, 20svh, 150px); gap: 8px; font-size: 18px; }
+.landing-case__icone {
+  flex: none; width: 36px; height: 36px; border-radius: 10px; background: #FBF6EA; color: #806A56;
+  display: flex; align-items: center; justify-content: center;
+}
+.landing-case__icone svg { width: 20px; height: 20px; }
+.landing-cases--grandes .landing-case__icone { width: 46px; height: 46px; border-radius: 12px; }
+.landing-cases--grandes .landing-case__icone svg { width: 30px; height: 30px; }
+.landing-case__sous { font-size: 14.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: #6B5A4C; }
+.landing-case.is-selected { border-color: var(--color-orange); box-shadow: 0 0 0 2px var(--color-orange); }
+.landing-case--pointille {
+  background: transparent; border: 1.5px dashed rgba(251, 227, 184, .55); color: var(--cons-texte);
+  font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+.landing-cases--grandes .landing-case--pointille { font-size: 16px; }
+.landing-case--pointille .landing-case__icone { background: rgba(251, 227, 184, .12); color: var(--cons-texte); }
+/* Le thème recolore et soulève tous les <button> au survol. */
+.landing-case:hover, .landing-case:focus, .landing-case:active { background: #fff; color: #3F352E; transform: none; }
+.landing-case--pointille:hover, .landing-case--pointille:focus, .landing-case--pointille:active { background: transparent; color: var(--cons-texte); }
+@media (hover: hover) {
+  .landing-case:hover { border-color: var(--color-orange); }
+  .landing-case--pointille:hover { border-color: rgba(251, 227, 184, .9); }
+}
+.landing-case:focus-visible { outline: 3px solid #F2C79A; outline-offset: 2px; }
+
+.landing-precision .q-precision__pied span { font-size: 13px; }
+.landing-retour,
+.landing-retour:hover, .landing-retour:focus, .landing-retour:active {
+  align-self: center; margin: 0; padding: 12px 16px; border: 0; background: transparent; box-shadow: none; transform: none;
+  font-family: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  color: var(--cons-texte-doux); text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+.landing-merci { margin: 0; text-align: center; font-size: 16px; line-height: 1.5; color: var(--cons-texte); }
+
+/* Formulaire email de la landing, aux tailles de la maquette. */
+.landing-ecran .lead-form { max-width: none; }
+.landing-ecran .lead-form__label { font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.landing-ecran .lead-form input[type="email"] { height: 58px; padding: 0 18px; border-radius: 14px; font-size: 17px; }
+.landing-ecran .lead-form__submit { min-height: 58px; font-size: 17px; letter-spacing: .02em; }
+.landing-ecran .lead-form__legal { margin: 0; font-size: 12px; line-height: 1.45; color: var(--cons-texte-doux); }
+.landing-ecran .lead-form__extras { margin-top: 8px; }
+.landing-ecran .lead-form__ajout { min-height: 48px; padding: 8px; font-size: 14px; color: var(--cons-texte); white-space: nowrap; }
+
+@media (min-width: 601px) and (max-height: 860px) {
+  .landing-cases:not(.landing-cases--grandes) .landing-case { min-height: 92px; }
+}
+@media (max-height: 640px) {
+  .landing-tete__photo { width: 64px; height: 64px; }
+  .landing-tete__mot { font-size: 28px; }
+  .landing-cases { gap: 8px; }
+  .landing-case { gap: 4px; padding: 4px 8px; font-size: 15.5px; }
+  .landing-case__icone { width: 28px; height: 28px; border-radius: 8px; }
+  .landing-case__icone svg { width: 17px; height: 17px; }
+  .landing-case--pointille { font-size: 14.5px; }
+}
 
 /* Landing — écran email : [hidden] doit gagner sur les display:flex des
    boutons pointillés (« Ajouter un mot » restait visible une fois ouvert). */
@@ -28811,7 +28871,6 @@ html.sapi-amp-picker-open { overflow: hidden; }
 /* Panneau des ampoules : photo produit entière (packshot), sur fond blanc */
 .sapi-amp-card__photos { background: #fff; }
 .sapi-amp-card__photos img { object-fit: contain !important; padding: 10px; }
-.landing-accueil__duree { margin: -10px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--cons-texte-doux); }
 
 /* ─────────────────────────────────────────────────────────────
    RETOURS DESKTOP DE ROBIN (30/11)

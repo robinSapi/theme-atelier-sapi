@@ -132,7 +132,7 @@ function sapi_conseil_preparer_brouillon($id) {
   $labels  = json_decode((string) $row->labels, true) ?: [];
   $prenom  = $row->prenom;
   $piece   = $answers['piece'] ?? '';
-  $ta_piece = function_exists('sapi_piece_possessive') ? sapi_piece_possessive($piece) : 'ta pièce';
+  $ta_piece = sapi_conseil_ta_piece($piece, $labels);
 
   list($produits, $notes) = $piece !== '' ? sapi_conseil_produits_pour($answers) : [[], []];
   $choisi = $produits[0] ?? null;
@@ -312,14 +312,14 @@ add_action('sapi_conseil_cron', function () {
      visiteur attend toujours. */
   $limite = date('Y-m-d H:i:s', current_time('timestamp') - 2 * DAY_IN_SECONDS);
   $rows = $wpdb->get_results($wpdb->prepare(
-    "SELECT id, prenom, piece, created_at FROM $t WHERE statut = 'a_traiter'
+    "SELECT id, prenom, email, piece, created_at FROM $t WHERE statut = 'a_traiter'
        AND relance_le IS NULL AND created_at <= %s ORDER BY id",
     $limite
   ));
   if ($rows) {
     $body = "Ces demandes attendent ta réponse depuis plus de 48 h (promis à l'écran : sous 3 jours).\n\n";
     foreach ($rows as $r) {
-      $body .= '- ' . $r->prenom . ($r->piece ? ' (' . $r->piece . ')' : '') . ', le ' . $r->created_at . ' : '
+      $body .= '- ' . ($r->prenom !== '' ? $r->prenom : $r->email) . ($r->piece ? ' (' . $r->piece . ')' : '') . ', le ' . $r->created_at . ' : '
         . admin_url('admin.php?page=sapi-conseil-reseaux&demande=' . (int) $r->id) . "\n";
     }
     $body .= "\nSi tu as déjà répondu depuis ta boîte mail, clique « Marquer comme répondu » pour ne plus recevoir ce rappel.\n";
@@ -368,11 +368,11 @@ function sapi_conseil_admin_page() {
 
   if (!$id) {
     $rows = $wpdb->get_results("SELECT * FROM $t ORDER BY id DESC LIMIT 200");
-    echo '<table class="widefat striped"><thead><tr><th>Date</th><th>Prénom</th><th>Pièce</th><th>Mot / photos</th><th>Statut</th><th></th></tr></thead><tbody>';
+    echo '<table class="widefat striped"><thead><tr><th>Date</th><th>Visiteur</th><th>Pièce</th><th>Mot / photos</th><th>Statut</th><th></th></tr></thead><tbody>';
     if (!$rows) echo '<tr><td colspan="6">Aucune demande pour l\'instant.</td></tr>';
     foreach ($rows as $r) {
       $url = admin_url('admin.php?page=sapi-conseil-reseaux&demande=' . (int) $r->id);
-      echo '<tr><td>' . esc_html($r->created_at) . '</td><td>' . esc_html($r->prenom !== '' ? $r->prenom : ($r->email === '' ? '(effacé)' : '—')) . '</td><td>' . esc_html($r->piece)
+      echo '<tr><td>' . esc_html($r->created_at) . '</td><td>' . esc_html($r->prenom !== '' ? $r->prenom : ($r->email === '' ? '(effacé)' : $r->email)) . '</td><td>' . esc_html($r->piece)
         . '</td><td>' . trim((trim((string) $r->commentaire) !== '' ? 'Mot ' : '') . ((int) $r->nb_photos > 0 ? (int) $r->nb_photos . ' photo(s)' : '')) . '</td><td>' . esc_html(sapi_conseil_statut_label($r))
         . '</td><td><a href="' . esc_url($url) . '">Ouvrir</a></td></tr>';
     }

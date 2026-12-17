@@ -4,6 +4,24 @@
 
 ---
 
+## [LIVRÉ — 2026-12-17] Page /conseil/ (réseaux) : 3 questions, email seul, plus de ruban cookies
+**Par :** Cowork · non commité. Maquette validée par Robin (« Page Conseil : premier écran »).
+- Plus d'écran d'accueil ni de question hauteur / style. Pièce, taille (ou type d'escalier), emplacement, puis email. Prénom et « Non merci » retirés (la croix sort).
+- Textes et cases : `sapi_conseil_landing_textes()` (`inc/sapi-conseil-reseaux.php`), seule source. Écran `s-question`, `showLandingQuestion()` dans `assets/sapi-modal-conseiller.js`. Le Conseiller du site n'est pas touché.
+- Robin, l'IA et le mail reçoivent les mots de la page (« Couloir », « Moyen (12 à 25 m²) »).
+- Ruban cookies retiré : pas de demande = refus. Vérifié en prod : ni Meta ni Pinterest. Microsoft Clarity se charge sans accord, réglage de son extension, à voir avec Robin.
+- ⚠️ `functions.php` contient AUSSI le lot « ventes par mois » ci-dessous : pousser les deux ensemble.
+
+---
+
+## [LIVRÉ — 2026-12-17] Ventes par mois : mesure unique de classement
+**Par :** Cowork · non commité. Décision de Robin : le ratio du Conseiller s'applique partout.
+- `functions.php` : `sapi_ventes_par_mois()` (la formule), `sapi_ordre_ventes_par_mois()` (le tri) ; **remplacent** l'alternance plus vendus / plus récents du bloc ci-dessous (`sapi_ordre_alterne_ventes_dates()` supprimée).
+- Appliqué à : Conseiller, « Toutes mes créations », catégories, panier vide, « Ça irait bien avec… », « Vous aimerez aussi » des accessoires, catalogue transmis à l'IA du chat.
+- Inchangé : pièce choisie = photos de la pièce devant, accessoires à la fin, carte cadeau au hasard.
+
+---
+
 ## [LIVRÉ — 2026-12-17] Ordre de « Toutes mes créations » et des pages de catégorie
 **Par :** Cowork · non commité.
 - `functions.php` : `sapi_ordre_alterne_ventes_dates()`, source unique (catégories + grille).

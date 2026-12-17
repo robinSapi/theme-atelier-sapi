@@ -14,7 +14,7 @@
  *   - la table `wp_sapi_conseil_demandes` (une ligne par demande) ;
  *   - l'endpoint AJAX `sapi_conseil_lead` (enregistre, inscrit à Brevo #6,
  *     prévient Robin) ;
- *   - les deux écrans de la modale propres à la landing (formulaire, merci).
+ *   - les textes et les écrans propres à la landing (questions, email, merci).
  *
  * Étape 1 du chantier. L'envoi de l'email au visiteur (brouillon préparé,
  * validation en un clic, départ auto à 24 h sans commentaire) est l'étape 2 :
@@ -56,6 +56,107 @@ add_filter('wp_robots', function ($robots) {
   }
   return $robots;
 });
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Questions de la landing (refonte du 17/12, maquette validée par Robin)
+   ───────────────────────────────────────────────────────────────────────── */
+
+/**
+ * TOUS les textes des questions de la page, à modifier ici et nulle part
+ * ailleurs. Trois questions seulement (pièce, taille, emplacement) : la
+ * hauteur et le style ont été retirés pour perdre moins de monde avant l'email.
+ *
+ * Les CLÉS (`salon`, `petite`, `plafond`…) sont celles du questionnaire commun
+ * (inc/guide-data.php) : ne pas les changer, le moteur de sélection les lit.
+ * Les libellés, eux, ne valent que pour cette page ; le reste du site garde
+ * « Salon / Salle à manger », « Entrée / Couloir », etc.
+ */
+function sapi_conseil_landing_textes() {
+  return [
+    // Questions posées, dans l'ordre. `taille_escalier` remplace `taille` pour un escalier.
+    'questions' => ['piece', 'taille', 'taille_escalier', 'sortie'],
+    'titres' => [
+      'piece'           => "C'est pour quelle pièce ?",
+      'taille'          => 'Quelle taille fait %s ?', // %s = « ton salon »
+      'taille_escalier' => 'Quel type d\'escalier ?',
+      'sortie'          => "Où vas-tu l'installer ?",
+    ],
+    // nom : la case · la : « Va pour … ! » · ta : « Quelle taille fait … ? » · f : féminin
+    'pieces' => [
+      'cuisine'        => ['nom' => 'Cuisine',        'la' => 'la cuisine',           'ta' => 'ta cuisine',           'f' => true],
+      'bureau'         => ['nom' => 'Bureau',         'la' => 'le bureau',            'ta' => 'ton bureau',           'f' => false],
+      'salon'          => ['nom' => 'Salon',          'la' => 'le salon',             'ta' => 'ton salon',            'f' => false],
+      'chambre'        => ['nom' => 'Chambre',        'la' => 'la chambre',           'ta' => 'ta chambre',           'f' => true],
+      'chambre-enfant' => ['nom' => 'Chambre enfant', 'la' => "la chambre d'enfant",  'ta' => "la chambre d'enfant",  'f' => true],
+      'entree'         => ['nom' => 'Couloir',        'la' => 'le couloir',           'ta' => 'ton couloir',          'f' => false],
+      'escalier'       => ['nom' => 'Escalier',       'la' => "l'escalier",           'ta' => 'ton escalier',         'f' => false],
+    ],
+    // nom : la case · nomF : la même au féminin · sous : la précision dessous
+    'choix' => [
+      'taille' => [
+        'petite'      => ['nom' => 'Petit', 'nomF' => 'Petite',  'sous' => 'moins de 12 m²'],
+        'moyenne'     => ['nom' => 'Moyen', 'nomF' => 'Moyenne', 'sous' => '12 à 25 m²'],
+        'grande'      => ['nom' => 'Grand', 'nomF' => 'Grande',  'sous' => 'plus de 25 m²'],
+        'ne-sais-pas' => ['nom' => 'Je ne sais pas'],
+      ],
+      'taille_escalier' => [
+        'standard' => ['nom' => 'Standard'],
+        'ouvert'   => ['nom' => 'Grand et ouvert'],
+      ],
+      'sortie' => [
+        'plafond'       => ['nom' => 'Au plafond', 'sous' => 'suspension'],
+        'mur'           => ['nom' => 'Au mur',     'sous' => 'applique'],
+        'pas-de-sortie' => ['nom' => 'Sur prise',  'sous' => 'lampe, lampadaire'],
+        'ne-sais-pas'   => ['nom' => 'Je ne sais pas'],
+      ],
+    ],
+    // Icônes de cette page (les pièces gardent celles du questionnaire).
+    'icones' => [
+      'petite'        => '<rect x="8.5" y="8.5" width="7" height="7" rx="1"/>',
+      'moyenne'       => '<rect x="5.5" y="5.5" width="13" height="13" rx="1"/>',
+      'grande'        => '<rect x="2" y="2" width="20" height="20" rx="1.5"/>',
+      'standard'      => '<path d="M4 21h4v-4h4v-4h4v-4h4V5"/>',
+      'ouvert'        => '<path d="M2 21h3v-4h3v-4h3V9h3V5h3V2h5"/><path d="M22 21V8"/>',
+      'plafond'       => '<path d="M4 3h16"/><path d="M12 3v7"/><path d="M6 17a6 6 0 0 1 12 0z"/><path d="M10.5 20h3"/>',
+      'mur'           => '<path d="M5 3v18"/><path d="M5 14h6v-3"/><path d="M7.5 11l2-6h4l2 6z"/>',
+      'pas-de-sortie' => '<path d="M9 3h6l3 7H6z"/><path d="M12 10v10"/><path d="M8 21h8"/>',
+      'ne-sais-pas'   => '<path d="M8.5 8.5a3.6 3.6 0 0 1 7 1.2c0 2.4-3.5 3.3-3.5 5.3"/><path d="M12 19h.01"/>',
+      'preciser'      => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    ],
+  ];
+}
+
+/**
+ * Libellés d'une demande tels que le visiteur les a lus (« Couloir », « Moyen
+ * (12 à 25 m²) ») : c'est ce que lisent Robin, l'IA et le mail de conseil.
+ */
+function sapi_conseil_landing_labels(array $answers, array $labels) {
+  $t = sapi_conseil_landing_textes();
+  $piece = $answers['piece'] ?? '';
+  if (isset($t['pieces'][$piece])) $labels['piece'] = $t['pieces'][$piece]['nom'];
+  foreach ($t['choix'] as $q => $choix) {
+    $c = isset($answers[$q]) ? ($choix[$answers[$q]] ?? null) : null;
+    if (!$c) continue;
+    /* Une réponse écrite par le visiteur prend le slug `ne-sais-pas` avec son
+       propre libellé : on ne l'écrase pas. */
+    if ($answers[$q] === 'ne-sais-pas' && !empty($labels[$q])) continue;
+    $labels[$q] = $c['nom'] . (!empty($c['sous']) ? ' (' . $c['sous'] . ')' : '');
+  }
+  return $labels;
+}
+
+/**
+ * « ton couloir » pour le mail de conseil. Le site dit « ton entrée » et « ta
+ * cage d'escalier » pour ces deux pièces ; le visiteur de la landing a cliqué
+ * « Couloir » et « Escalier », on lui répond avec ses mots.
+ */
+function sapi_conseil_ta_piece($piece, array $labels) {
+  $textes = sapi_conseil_landing_textes()['pieces'][$piece] ?? null;
+  if ($textes && in_array($piece, ['entree', 'escalier'], true) && ($labels['piece'] ?? '') === $textes['nom']) {
+    return $textes['ta'];
+  }
+  return function_exists('sapi_piece_possessive') ? sapi_piece_possessive($piece) : 'ta pièce';
+}
 
 /* ─────────────────────────────────────────────────────────────────────────
    Table des demandes
@@ -331,6 +432,7 @@ function sapi_ajax_conseil_lead() {
         $project_raw['answers'] ?? [],
         $project_raw['labels'] ?? []
       );
+      $labels = sapi_conseil_landing_labels($answers, $labels);
     }
   }
   $piece = $answers['piece'] ?? '';
@@ -493,52 +595,60 @@ function sapi_ajax_conseil_lead() {
    Écrans de la modale propres à la landing
    Appelé depuis sapi_render_conseiller_modal(), uniquement sur la landing.
    ───────────────────────────────────────────────────────────────────────── */
-function sapi_render_conseil_lead_screens($pencil_svg) {
-  $avatar = sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'thumbnail', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'class' => 'conseiller-sig__img', 'loading' => 'lazy']);
+function sapi_conseil_landing_entete($id, $mot) {
+  /* Photo de Robin, un mot manuscrit, une ligne dessous : le même haut
+     d'écran du début à la fin. */
   ?>
-      <!-- ═══ Landing réseaux — accueil (24/11) ═══════════════
-           Premier écran en arrivant d'un post : Robin se présente et pose
-           le cadre en une phrase, avant toute question. Volontairement très
-           court (Robin : « trop de texte » sur la première maquette). -->
-      <section class="modal__screen" data-screen="s-accueil" hidden>
+            <div class="landing-tete">
+              <span class="landing-tete__photo"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'medium', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'class' => 'landing-tete__img']); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+              <span class="landing-tete__textes">
+                <span class="landing-tete__mot" data-landing-mot="<?php echo esc_attr($id); ?>"><?php echo esc_html($mot); ?></span>
+                <span class="landing-tete__sous" data-landing-sous="<?php echo esc_attr($id); ?>"></span>
+                <?php if ($id === 'question') : ?>
+                <span class="landing-tete__sous" data-landing-promesse><?php echo wp_kses(__('3 questions, et je t\'envoie ton <strong>projet personnalisé</strong> par mail.', 'theme-sapi-maison'), ['strong' => []]); ?></span>
+                <?php endif; ?>
+              </span>
+            </div>
+  <?php
+}
+
+function sapi_render_conseil_lead_screens() {
+  $retour = '<button type="button" class="landing-retour" data-action="back" data-landing-retour>' . esc_html__('Retour', 'theme-sapi-maison') . '</button>';
+  ?>
+      <!-- ═══ Landing réseaux — les 3 questions (17/12) ═══════════════
+           Un seul écran, rempli par showLandingQuestion() à chaque question.
+           Pas d'écran d'accueil : on arrive directement sur la pièce. -->
+      <section class="modal__screen" data-screen="s-question" hidden>
         <div class="modal__body">
-          <div class="modal__body-content landing-accueil">
-            <span class="landing-accueil__photo"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'medium', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'class' => 'landing-accueil__img']); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
-            <p class="landing-accueil__salut"><?php esc_html_e('Salut, moi c\'est Robin', 'theme-sapi-maison'); ?></p>
-            <p class="landing-accueil__texte"><?php esc_html_e('Quelques questions sur ta pièce,', 'theme-sapi-maison'); ?><br><?php esc_html_e('et je t\'envoie mon conseil par mail.', 'theme-sapi-maison'); ?></p>
-            <button type="button" class="lead-form__submit landing-accueil__go" data-action="accueil-go"><?php esc_html_e('C\'est parti', 'theme-sapi-maison'); ?></button>
-            <?php /* Dire tout de suite que c'est court (Robin, 30/11). 4 à 6 questions selon la pièce : on n'annonce pas un nombre qui serait faux une fois sur deux. */ ?>
-            <p class="landing-accueil__duree"><?php esc_html_e('Moins d\'une minute', 'theme-sapi-maison'); ?></p>
+          <div class="modal__body-content landing-ecran">
+            <?php sapi_conseil_landing_entete('question', 'Salut, moi c\'est Robin'); ?>
+            <h2 class="h2 landing-titre" data-landing-titre></h2>
+            <div class="landing-cases" data-landing-cases></div>
+            <div class="landing-precision" data-question-extras hidden>
+              <div class="q-precision" data-precision hidden>
+                <textarea rows="3" maxlength="200" placeholder="<?php esc_attr_e('Ex. : une mezzanine sous les toits', 'theme-sapi-maison'); ?>" aria-label="<?php esc_attr_e('Préciser ma réponse', 'theme-sapi-maison'); ?>"></textarea>
+                <div class="q-precision__pied">
+                  <span><?php esc_html_e('Je lirai ta précision moi-même.', 'theme-sapi-maison'); ?></span>
+                  <button type="button" class="q-precision__valider" data-action="preciser-valider"><?php esc_html_e('Valider', 'theme-sapi-maison'); ?></button>
+                </div>
+              </div>
+            </div>
+            <?php echo $retour; // phpcs:ignore WordPress.Security.EscapeOutput ?>
           </div>
         </div>
-        <footer class="modal__foot">
-          <button type="button" class="footer-link" data-action="lead-exit"><?php esc_html_e('Voir directement mes créations', 'theme-sapi-maison'); ?></button>
-        </footer>
       </section>
 
-      <!-- ═══ Landing réseaux — prénom + email + un mot ═══════ -->
+      <!-- ═══ Landing réseaux — email ═══════ -->
       <section class="modal__screen" data-screen="s-lead" hidden>
-        <header class="modal__head">
-          <div class="conseiller-sig conseiller-sig--v1">
-            <span class="conseiller-sig__avatar"><?php echo $avatar; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
-            <span class="conseiller-sig__text"><span class="conseiller-sig__who">Le conseil de Robin</span><span class="conseiller-sig__hook">Je regarde ton projet</span></span>
-          </div>
-          <span class="badge">
-            <?php echo $pencil_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?>
-            <?php esc_html_e('Ton projet', 'theme-sapi-maison'); ?>
-          </span>
-        </header>
-
         <div class="modal__body">
-          <div class="modal__body-content">
-            <?php /* Écran le plus stratégique du parcours (décision Robin 24/11) :
-                     UN seul champ obligatoire, l'email, mis en avant. Prénom
-                     facultatif et discret. Le mot et la photo sont des boutons
-                     en pointillés qui n'ouvrent leur champ qu'au clic : l'écran
-                     a l'air court. Le -10 % n'est plus ici : il part dans
-                     l'accusé de réception envoyé tout de suite. */ ?>
-            <h2 class="h2"><?php echo esc_html(str_replace(' ?', "\u{00A0}?", __('Où je t\'envoie mon conseil ?', 'theme-sapi-maison'))); ?></h2>
-            <div class="lead-recap" data-lead-recap aria-label="<?php esc_attr_e('Tes réponses', 'theme-sapi-maison'); ?>"></div>
+          <div class="modal__body-content landing-ecran">
+            <?php /* Écran le plus stratégique du parcours : UN seul champ, l'email.
+                     Le mot et la photo sont des boutons discrets qui n'ouvrent
+                     leur champ qu'au clic. Le prénom et « Non merci » ont été
+                     retirés le 17/12 ; la croix suffit pour sortir. Le -10 %
+                     part dans l'accusé de réception envoyé tout de suite. */ ?>
+            <?php sapi_conseil_landing_entete('lead', 'C\'est noté !'); ?>
+            <h2 class="h2 landing-titre"><?php echo esc_html(str_replace(' ?', "\u{00A0}?", __('Où je t\'envoie ton projet ?', 'theme-sapi-maison'))); ?></h2>
 
             <form class="lead-form" data-lead-form novalidate>
               <label class="lead-form__email">
@@ -546,10 +656,11 @@ function sapi_render_conseil_lead_screens($pencil_svg) {
                 <input type="email" name="email" required autocomplete="email" inputmode="email"
                        placeholder="<?php esc_attr_e('prenom@exemple.fr', 'theme-sapi-maison'); ?>">
               </label>
-              <?php /* Facultatif = même bouton pointillé que le mot et la photo (Robin, 30/11). */ ?>
-              <input type="text" name="prenom" maxlength="60" autocomplete="given-name" class="lead-form__prenom" data-lead-prenom hidden
-                     placeholder="<?php esc_attr_e('Ton prénom', 'theme-sapi-maison'); ?>"
-                     aria-label="<?php esc_attr_e('Ton prénom, facultatif', 'theme-sapi-maison'); ?>">
+              <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;">
+              <button type="submit" class="lead-form__submit" data-lead-submit><?php esc_html_e('Recevoir mon projet', 'theme-sapi-maison'); ?></button>
+              <?php /* ⚠️ OBLIGATOIRE : le contact entre dans la newsletter (#6).
+                       On peut raccourcir cette ligne, pas la retirer. */ ?>
+              <p class="lead-form__legal"><?php esc_html_e('Tu recevras aussi les nouvelles de l\'atelier.', 'theme-sapi-maison'); ?><br><?php esc_html_e('Désinscription en un clic.', 'theme-sapi-maison'); ?></p>
 
               <div class="lead-form__mot" data-lead-mot hidden>
                 <span class="lead-form__mot-head">
@@ -559,17 +670,13 @@ function sapi_render_conseil_lead_screens($pencil_svg) {
                 <textarea id="sapi-lead-mot" name="commentaire" rows="3" maxlength="1500"></textarea>
               </div>
               <div class="lead-form__extras">
-                <button type="button" class="lead-form__ajout" data-action="lead-prenom-ouvrir">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
-                  <?php esc_html_e('Mon prénom', 'theme-sapi-maison'); ?>
-                </button>
                 <button type="button" class="lead-form__ajout" data-action="lead-mot-ouvrir">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
                   <?php esc_html_e('Ajouter un mot', 'theme-sapi-maison'); ?>
                 </button>
                 <button type="button" class="lead-form__ajout" data-action="lead-photo-ouvrir">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-                  <?php esc_html_e('Ajouter une photo', 'theme-sapi-maison'); ?>
+                  <?php esc_html_e('Une photo', 'theme-sapi-maison'); ?>
                 </button>
                 <input type="file" accept="image/*" multiple hidden data-lead-photo-input aria-label="<?php esc_attr_e('Photos de ta pièce', 'theme-sapi-maison'); ?>">
               </div>
@@ -577,49 +684,22 @@ function sapi_render_conseil_lead_screens($pencil_svg) {
                 <div class="lead-photos__liste" data-lead-photos-liste></div>
                 <p class="lead-photos__note"><?php esc_html_e('Visibles par moi seul, effacées au bout de 6 mois.', 'theme-sapi-maison'); ?></p>
               </div>
-
-              <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;">
-              <button type="submit" class="lead-form__submit" data-lead-submit>
-                <?php esc_html_e('Recevoir mon conseil', 'theme-sapi-maison'); ?>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-              </button>
-              <?php /* ⚠️ OBLIGATOIRE : le contact entre dans la newsletter (#6).
-                       On peut raccourcir cette ligne, pas la retirer. */ ?>
-              <p class="lead-form__legal"><?php esc_html_e('Tu recevras aussi les nouvelles de l\'atelier. Désinscription en un clic.', 'theme-sapi-maison'); ?></p>
             </form>
+            <?php echo $retour; // phpcs:ignore WordPress.Security.EscapeOutput ?>
           </div>
         </div>
-
-        <footer class="modal__foot">
-          <button type="button" class="footer-link" data-action="lead-exit">
-            <?php esc_html_e('Non merci, voir toutes les créations', 'theme-sapi-maison'); ?>
-          </button>
-        </footer>
       </section>
 
       <!-- ═══ Landing réseaux — merci ═══════ -->
       <section class="modal__screen" data-screen="s-lead-merci" hidden>
-        <header class="modal__head">
-          <div class="conseiller-sig conseiller-sig--v1">
-            <span class="conseiller-sig__avatar"><?php echo $avatar; // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
-            <span class="conseiller-sig__text"><span class="conseiller-sig__who">Le conseil de Robin</span><span class="conseiller-sig__hook">À très vite</span></span>
-          </div>
-          <span class="badge">
-            <?php echo $pencil_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?>
-            <?php esc_html_e('Demande envoyée', 'theme-sapi-maison'); ?>
-          </span>
-        </header>
         <div class="modal__body">
-          <div class="modal__body-content">
-            <h2 class="h2" data-lead-merci-titre><?php esc_html_e('Merci', 'theme-sapi-maison'); ?></h2>
-            <p class="subtitle"><?php esc_html_e('Tu viens de recevoir un mail de confirmation. Robin va lire ton projet et t\'envoie son conseil sous 3 jours.', 'theme-sapi-maison'); ?></p>
+          <div class="modal__body-content landing-ecran">
+            <?php sapi_conseil_landing_entete('merci', 'À très vite'); ?>
+            <h2 class="h2 landing-titre"><?php esc_html_e('Merci', 'theme-sapi-maison'); ?></h2>
+            <p class="landing-merci"><?php esc_html_e('Tu viens de recevoir un mail de confirmation. Je regarde ton projet et je t\'envoie mon conseil sous 3 jours.', 'theme-sapi-maison'); ?></p>
+            <button type="button" class="lead-form__submit" data-action="lead-exit"><?php esc_html_e('Voir les créations', 'theme-sapi-maison'); ?></button>
           </div>
         </div>
-        <footer class="modal__foot">
-          <button type="button" class="action-btn action-btn--secondary" data-action="lead-exit">
-            <?php esc_html_e('En attendant, voir les créations', 'theme-sapi-maison'); ?>
-          </button>
-        </footer>
       </section>
   <?php
 }

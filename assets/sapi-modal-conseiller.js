@@ -68,12 +68,13 @@
   var SURMESURE        = config.surmesure || {};
   var POSSESSIFS_MIENS = config.possessifsMiens || {};
   /* Landing « Conseil de Robin » (réseaux sociaux, nov. 2026). La modale
-     s'ouvre seule, ne montre PAS la sélection : après la dernière question
-     elle demande prénom + email (écran s-lead), et Robin envoie son conseil
-     par mail. Toute sortie (croix, « Non merci », après le merci) mène à
-     /mes-creations/. Partie serveur : inc/sapi-conseil-reseaux.php. */
+     s'ouvre seule, pose 3 questions sur ses propres écrans (s-question) et ne
+     montre PAS la sélection : elle demande l'email (écran s-lead), et Robin
+     envoie son conseil par mail. Toute sortie (croix, après le merci) mène à
+     /mes-creations/. Textes et partie serveur : inc/sapi-conseil-reseaux.php. */
   var LANDING  = !!config.landing;
   var EXIT_URL = config.exitUrl || '/mes-creations/';
+  var LANDING_T = config.landingTextes || { questions: [], titres: {}, pieces: {}, choix: {}, icones: {} };
 
   /* ⚠️ LES TABLES DE TRADUCTION DU PROJET VIVENT DANS `sapi-project.js`.
      `style → essence` existait ici, dans `sapi-product-preselect.js` et dans
@@ -521,12 +522,13 @@
     if (state.shortMode) {
       visible = visible.filter(function (id) { return SHORT_STEPS.indexOf(id) !== -1; });
     }
-    /* Landing réseaux : pas de question « éclairage principal » (Robin, 30/11),
-       une question de moins pour les grandes pièces. Sans réponse, le moteur
-       traite la pièce en éclairage principal, le choix de 2 visiteurs sur 3.
-       La question « installation » ne dépend pas d'elle (la pièce suffit). */
+    /* Landing réseaux : 3 questions seulement (Robin, 17/12), listées dans
+       sapi_conseil_landing_textes(). Le moteur de sélection se passe des
+       autres : sans « éclairage », la pièce compte en éclairage principal ;
+       sans style, l'essence n'est pas orientée ; sans hauteur, les suspensions
+       verticales ne sont proposées que pour un escalier. */
     if (LANDING) {
-      visible = visible.filter(function (id) { return id !== 'eclairage'; });
+      visible = visible.filter(function (id) { return LANDING_T.questions.indexOf(id) !== -1; });
     }
     return visible;
   }
@@ -901,7 +903,133 @@
     });
   }
 
+  /* ═══ LANDING RÉSEAUX : LES 3 QUESTIONS (17/12) ═══════════════════════
+     Écran à part (`s-question`), pour ne rien changer au Conseiller du site.
+     Les réponses passent par answerCurrentQuestion(), comme partout : mêmes
+     slugs, même suivi, même moteur. Seuls les mots et les cases diffèrent,
+     et ils viennent de sapi_conseil_landing_textes(). */
+  function landingPiece() { return LANDING_T.pieces[state.answers.piece] || null; }
+  function landingNom(stepId, slug) {
+    var c = (LANDING_T.choix[stepId] || {})[slug];
+    if (!c) return '';
+    var piece = landingPiece();
+    return (piece && piece.f && c.nomF) ? c.nomF : c.nom;
+  }
+  function landingTexte(cle, id, texte) {
+    var el = els.modal.querySelector('[data-landing-' + cle + '="' + id + '"]');
+    if (el) { el.textContent = insecable(texte); el.hidden = !texte; }
+  }
+  // Le mot manuscrit à côté de la photo : il répond à la réponse précédente.
+  function landingMot(stepId) {
+    var piece = landingPiece();
+    if (stepId === 'piece') return 'Salut, moi c’est Robin';
+    if (!piece) return 'C’est noté !'; // pièce écrite par le visiteur
+    if (stepId === 'sortie') {
+      var t = state.answers.taille;
+      if (t !== 'petite' && t !== 'grande') return 'Parfait !';
+      var nom = piece.la.replace(/^(le|la) /, '');
+      return (piece.f ? 'Une ' : 'Un ') + landingNom('taille', t).toLowerCase() + ' ' + nom + ', parfait !';
+    }
+    return 'Va pour ' + piece.la + ' !';
+  }
+  function landingCase(slug, nom, sous, svg, pointille, choisie) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'landing-case' + (pointille ? ' landing-case--pointille' : '') + (choisie ? ' is-selected' : '');
+    b.setAttribute('data-action', slug ? 'landing-choix' : 'landing-preciser');
+    b.setAttribute('aria-pressed', choisie ? 'true' : 'false');
+    if (slug) b.setAttribute('data-landing-slug', slug);
+    var ic = document.createElement('span');
+    ic.className = 'landing-case__icone';
+    ic.innerHTML = svg;
+    b.appendChild(ic);
+    var n = document.createElement('span');
+    n.className = 'landing-case__nom';
+    n.textContent = nom;
+    b.appendChild(n);
+    if (sous) {
+      var s = document.createElement('span');
+      s.className = 'landing-case__sous';
+      s.textContent = sous;
+      b.appendChild(s);
+    }
+    return b;
+  }
+  function landingIcone(cle) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (LANDING_T.icones[cle] || '') + '</svg>';
+  }
+  // Le champ « Préciser ma réponse » prend la place des cases, sur le même écran.
+  function landingPrecision(ouvrir) {
+    var cases = els.modal.querySelector('[data-landing-cases]');
+    var champ = els.modal.querySelector('[data-screen="s-question"] [data-precision]');
+    var retour = els.modal.querySelector('[data-screen="s-question"] [data-landing-retour]');
+    if (!cases || !champ) return;
+    cases.hidden = ouvrir;
+    champ.hidden = !ouvrir;
+    champ.parentNode.hidden = !ouvrir; // sinon le bloc vide laisse un trou au-dessus de « Retour »
+    if (retour) retour.hidden = !ouvrir && state.currentQuestion === 'piece';
+    if (ouvrir) {
+      var ta = champ.querySelector('textarea');
+      /* Le texte déjà tapé reste dans le champ, même après un « Retour ». */
+      ta.classList.remove('is-invalid');
+      ta.focus();
+    }
+  }
+  function showLandingQuestion(stepId) {
+    var step = getStep(stepId);
+    var cases = els.modal.querySelector('[data-landing-cases]');
+    if (!step || !cases) return;
+    state.currentQuestion = stepId;
+
+    var visibles = getVisibleStepIds(state.answers);
+    var premiere = stepId === 'piece';
+    landingTexte('mot', 'question', landingMot(stepId));
+    landingTexte('sous', 'question', premiere ? '' : 'Question ' + (visibles.indexOf(stepId) + 1) + ' sur ' + visibles.length);
+    var promesse = els.modal.querySelector('[data-landing-promesse]');
+    if (promesse) promesse.hidden = !premiere;
+    var titre = els.modal.querySelector('[data-landing-titre]');
+    var piece = landingPiece();
+    if (titre) titre.textContent = insecable((LANDING_T.titres[stepId] || step.question).replace('%s', piece ? piece.ta : 'ta pièce'));
+
+    cases.innerHTML = '';
+    cases.classList.toggle('landing-cases--grandes', !premiere);
+    (step.choices || []).forEach(function (c) {
+      var t = premiere ? (LANDING_T.pieces[c.slug] || {}) : ((LANDING_T.choix[stepId] || {})[c.slug] || {});
+      cases.appendChild(landingCase(
+        c.slug,
+        (premiere ? t.nom : landingNom(stepId, c.slug)) || c.label,
+        t.sous || '',
+        premiere ? (ICONS[c.icon] || '') : landingIcone(c.slug),
+        c.slug === 'ne-sais-pas',
+        state.answers[stepId] === c.slug
+      ));
+    });
+    if (premiere) {
+      cases.appendChild(landingCase('', 'Préciser ma réponse', '', landingIcone('preciser'), true, state.answers.piece === 'autre'));
+    }
+    landingPrecision(false);
+    showLandingEcran('s-question');
+  }
+  /* Les écrans se suivent au même endroit : un double tap répondrait aussi au
+     suivant. landingTropTot() ignore les 300 premières millisecondes.
+     Le focus va au titre : la case cliquée vient de disparaître, et un
+     lecteur d'écran doit annoncer le nouvel écran. */
+  function showLandingEcran(nom) {
+    state.landingDepuis = Date.now();
+    showScreen(nom);
+    var titre = els.modal.querySelector('[data-screen="' + nom + '"] .landing-titre');
+    if (titre) { titre.setAttribute('tabindex', '-1'); titre.focus({ preventScroll: true }); }
+  }
+  function landingTropTot() { return Date.now() - (state.landingDepuis || 0) < 300; }
+  function landingRetour() {
+    if (state.screen === 's-question' && state.currentQuestion === 'piece') { landingPrecision(false); return; }
+    var visibles = getVisibleStepIds(state.answers);
+    var i = state.screen === 's-lead' ? visibles.length : visibles.indexOf(state.currentQuestion);
+    showLandingQuestion(visibles[Math.max(0, i - 1)] || 'piece');
+  }
+
   function showQuestion(stepId) {
+    if (LANDING) { showLandingQuestion(stepId); return; }
     state.currentQuestion = stepId;
     var step = getStep(stepId);
     if (!step) return;
@@ -986,7 +1114,9 @@
     var idx = visible.indexOf(step);
     var nextStep = null;
     for (var i = idx + 1; i < visible.length; i++) {
-      if (!state.answers[visible[i]]) {
+      /* Landing : pas de récap où corriger une réponse isolée. Après un
+         « Retour », on repasse par toutes les questions suivantes. */
+      if (LANDING || !state.answers[visible[i]]) {
         nextStep = visible[i];
         break;
       }
@@ -995,7 +1125,7 @@
     if (nextStep) {
       showQuestion(nextStep);
       // F2a-quater : bascule visuelle S0→S1 (ou no-op si déjà S1)
-      if (state.screen !== 's1') showScreen('s1');
+      if (!LANDING && state.screen !== 's1') showScreen('s1');
     } else if (state.retourApresEdition) {
       /* Correction d'une réponse depuis une pastille : on revient à l'écran
          D'OÙ ON VENAIT, pas à un écran choisi une fois pour toutes. Les
@@ -1020,9 +1150,7 @@
       showProductRecap();
     } else if (LANDING) {
       /* Landing réseaux : PAS de sélection à l'écran. Robin enverra son
-         conseil par mail ; on demande prénom + email. Le projet est quand
-         même mémorisé : si le visiteur part sur /mes-creations/, il y
-         retrouve ses réponses. */
+         conseil par mail ; on demande l'email. */
       persisterProjet(false);
       noterValidation();
       showLeadScreen();
@@ -1941,7 +2069,7 @@
         });
         /* Écran d'accueil du site : son champ « Décris ton projet » fait
            déjà office de réponse libre, on n'en ajoute pas un second. */
-        renderExtras(els.s0Choices, nextStepId, LANDING);
+        renderExtras(els.s0Choices, nextStepId, false);
       }
     }
 
@@ -2936,9 +3064,8 @@
     if (opts && opts.sansEcran) {
       /* L'appelant affiche son propre écran juste après ce retour. */
     } else if (LANDING) {
-      /* Landing réseaux : Robin se présente d'abord ; « C'est parti »
-         mène à la première question. */
-      showScreen('s-accueil');
+      /* Landing réseaux : directement la première question (Robin, 17/12). */
+      showLandingQuestion('piece');
     } else if (initialScreen === 'product') {
       var visible = getVisibleStepIds(state.answers); // filtré short mode
       var allAnswered = visible.length > 0 && visible.every(function (id) { return !!state.answers[id]; });
@@ -3130,56 +3257,51 @@
   }
 
   function showLeadScreen() {
-    /* Rappel des réponses en pastilles : la personne voit que le travail
-       est fait et qu'il lui revient. Libellés connus seulement, dans
-       l'ordre du questionnaire. */
-    var recap = els.modal.querySelector('[data-lead-recap]');
-    if (recap) {
-      recap.innerHTML = '';
-      getVisibleStepIds(state.answers).forEach(function (id) {
-        var lab = state.labels[id];
-        var ecrite = state.precisions[id] && state.precisions[id].slug === state.answers[id];
-        if (!lab || (state.answers[id] === 'ne-sais-pas' && !ecrite)) return;
-        var chip = document.createElement('span');
-        chip.className = 'lead-recap__chip';
-        chip.textContent = lab;
-        recap.appendChild(chip);
-      });
+    /* Rappel des réponses à côté de la photo : « Salon, grand, au plafond ».
+       Une réponse « Je ne sais pas » n'apprend rien, on la saute. */
+    var piece = landingPiece();
+    var rappel = [];
+    getVisibleStepIds(state.answers).forEach(function (id) {
+      var slug = state.answers[id];
+      if (id === 'piece') rappel.push(piece ? piece.nom : (state.labels.piece || ''));
+      else if (slug && slug !== 'ne-sais-pas') rappel.push(landingNom(id, slug).toLowerCase());
+    });
+    landingTexte('sous', 'lead', rappel.filter(Boolean).join(', '));
+    showLandingEcran('s-lead');
+    if (!state.landingFini) { // une seule fois, même après des « Retour »
+      state.landingFini = true;
+      pushLandingEvent('conseil_reseaux_questions_finies', { piece: state.answers.piece || '' });
     }
-    showScreen('s-lead');
-    pushLandingEvent('conseil_reseaux_questions_finies', { piece: state.answers.piece || '' });
-    /* Pas de focus automatique sur le prénom : sur mobile il ouvrirait le
+    /* Pas de focus automatique sur l'email : sur mobile il ouvrirait le
        clavier par-dessus le texte que le visiteur doit lire d'abord. */
   }
 
   function submitLeadForm(form) {
-    if (!form || !config.ajaxUrl || form.__envoi) return;
+    if (!form || !config.ajaxUrl || form.__envoi || landingTropTot()) return;
     var submitBtn = form.querySelector('[data-lead-submit]');
-    var prenomInput = form.querySelector('input[name="prenom"]');
     var emailInput  = form.querySelector('input[name="email"]');
     var motInput    = form.querySelector('textarea[name="commentaire"]');
     var honey       = form.querySelector('input[name="website"]');
 
-    var prenomVal = (prenomInput && prenomInput.value || '').trim();
     var emailVal  = (emailInput && emailInput.value || '').trim();
     var motVal    = (motInput && motInput.value || '').trim();
 
     form.querySelectorAll('.contact-form__error').forEach(function (e) { e.remove(); });
-    if (prenomInput) prenomInput.classList.remove('is-invalid');
     if (emailInput) emailInput.classList.remove('is-invalid');
 
     /* Seul l'email est obligatoire (24/11). */
     var message = '';
     if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
       if (emailInput) emailInput.classList.add('is-invalid');
-      message = 'Indique ton email pour recevoir le conseil.';
+      message = 'Indique ton email pour recevoir ton projet.';
     }
     function afficherErreur(txt) {
       var err = document.createElement('p');
       err.className = 'contact-form__error';
       err.setAttribute('role', 'alert');
       err.textContent = txt;
-      form.appendChild(err);
+      // Juste sous le bouton, pas en bas de formulaire où on ne la verrait pas.
+      if (submitBtn) submitBtn.insertAdjacentElement('afterend', err); else form.appendChild(err);
     }
     if (message) { afficherErreur(message); return; }
     /* Photos encore en cours de réduction : elles partiraient sans elles. */
@@ -3197,7 +3319,6 @@
     fd.append('nonce', config.nonce || '');
     fd.append('sapi_ts', config.ts || '');
     fd.append('sapi_tsig', config.tsig || '');
-    fd.append('prenom', prenomVal);
     fd.append('email', emailVal);
     fd.append('commentaire', motVal);
     /* Les réponses écrites partent à part : le serveur les range avec le
@@ -3248,9 +3369,7 @@
           // Email donné : le visiteur retrouvera son projet sur le site.
           state.leadEnvoye = true;
           persisterProjet(false);
-          var titre = els.modal.querySelector('[data-lead-merci-titre]');
-          if (titre) titre.textContent = prenomVal ? 'Merci ' + prenomVal : 'Merci';
-          showScreen('s-lead-merci');
+          showLandingEcran('s-lead-merci');
           pushLandingEvent('conseil_reseaux_email', { piece: state.answers.piece || '', avec_mot: motVal ? 1 : 0, nb_photos: state.photos.length });
           return;
         }
@@ -3387,7 +3506,8 @@
           closeModal();
           break;
         case 'back':
-          backFromQuestion();
+          if (LANDING) { if (!landingTropTot()) landingRetour(); }
+          else backFromQuestion();
           break;
         case 'lead-mot-ouvrir':
         case 'lead-mot-retirer': {
@@ -3425,11 +3545,16 @@
           if (blocS) { blocS.hidden = false; actionBtn.hidden = true; var r = blocS.querySelector('input'); if (r) r.focus(); }
           break;
         }
-        case 'lead-prenom-ouvrir': {
-          var champPrenom = els.modal.querySelector('[data-lead-prenom]');
-          if (champPrenom) { champPrenom.hidden = false; actionBtn.hidden = true; champPrenom.focus(); }
+        case 'landing-choix': {
+          if (landingTropTot()) break;
+          var slugL = actionBtn.getAttribute('data-landing-slug');
+          delete state.precisions[state.currentQuestion];
+          answerCurrentQuestion(slugL, getChoiceLabel(state.currentQuestion, slugL) || slugL);
           break;
         }
+        case 'landing-preciser':
+          landingPrecision(true);
+          break;
         case 'preciser-valider':
           validerExtras('precision');
           break;
@@ -3458,11 +3583,8 @@
           renderPhotos();
           break;
         }
-        case 'accueil-go':
-          renderS0Hybrid('s0-initial');
-          break;
         case 'lead-exit':
-          // Landing réseaux : « Non merci » ou après le merci → /mes-creations/
+          // Landing réseaux : après le merci → /mes-creations/
           closeModal();
           break;
         case 'apply':
@@ -3621,7 +3743,7 @@
       });
     }
 
-    // Landing réseaux : formulaire prénom + email + un mot
+    // Landing réseaux : formulaire email + un mot
     if (els.leadForm) {
       els.leadForm.addEventListener('submit', function (e) {
         e.preventDefault();

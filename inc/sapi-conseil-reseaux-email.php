@@ -54,8 +54,8 @@ function sapi_conseil_email_message($corps) {
 function sapi_conseil_email_html($row) {
   $answers  = json_decode((string) $row->answers, true) ?: [];
   $piece    = $answers['piece'] ?? '';
-  $ta_piece = function_exists('sapi_piece_possessive') ? sapi_piece_possessive($piece) : 'ta pièce';
   $labels   = json_decode((string) $row->labels, true) ?: [];
+  $ta_piece = sapi_conseil_ta_piece($piece, $labels);
   $piece_label = $labels['piece'] ?? '';
   $produit  = sapi_conseil_email_produit($row->produit_id);
   $autres   = [];
