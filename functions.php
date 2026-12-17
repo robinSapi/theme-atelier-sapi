@@ -4340,6 +4340,7 @@ function sapi_megafilter_format_catalog_split(array $all_products, array $matchi
           . ' | Catégorie : ' . $cats
           . ' | Format : ' . $format
           . ' | Ampoule : ' . $ampoule
+          . (!empty($p['univers']) ? ' | Univers : ' . $p['univers'] : '')
           . ' | Essences : ' . $essences
           . ' | Prix dès : ' . $prix;
     if (isset($matching_set[$id])) $presented[] = $line;
@@ -4944,8 +4945,31 @@ function sapi_guide_query_products(array $answers, array $categories) {
     'order'          => 'ASC',
   ];
 
-  $query = new WP_Query($args);
   $fallback_notes = [];
+
+  /* Univers (attribut `pa_univers`) : en chambre d'enfant, on ne garde que les
+     modèles étiquetés « Enfant » par Robin, EN PLUS des règles habituelles.
+     Si aucun modèle étiqueté ne passe ces règles, on lâche l'étiquette et non
+     le filtre ampoule (éblouissement depuis le lit) : sélection habituelle. */
+  $univers = isset($rules['univers_by_piece'][$piece]) ? $rules['univers_by_piece'][$piece] : '';
+  $univers_term = ($univers && taxonomy_exists('pa_univers')) ? get_term_by('slug', $univers, 'pa_univers') : false;
+  if ($univers_term && $univers_term->count > 0) {
+    $args_univers = $args;
+    $args_univers['tax_query'][] = [
+      'taxonomy' => 'pa_univers',
+      'field'    => 'slug',
+      'terms'    => [$univers],
+      'operator' => 'IN',
+    ];
+    $univers_results = sapi_guide_collect_results(new WP_Query($args_univers), $answers);
+    wp_reset_postdata();
+    if (!empty($univers_results)) {
+      return ['products' => $univers_results, 'fallback_notes' => []];
+    }
+    $fallback_notes[] = "ATTENTION : aucun modèle pensé pour l'univers « {$univers_term->name} » ne correspond à ces réponses. Les produits ci-dessous conviennent à la pièce, mais ne les présente pas comme des modèles pour enfant.";
+  }
+
+  $query = new WP_Query($args);
 
   // Fallback: if no results with ampoule filter, retry without it
   if (!$query->have_posts() && $has_ampoule_filter) {
@@ -5098,6 +5122,10 @@ function sapi_guide_collect_results($query, array $answers, $skip_exclusions = f
     $ampoule = ($ampoule_terms && !is_wp_error($ampoule_terms)) ? $ampoule_terms[0]->name : '';
     $ampoule_slug = ($ampoule_terms && !is_wp_error($ampoule_terms)) ? $ampoule_terms[0]->slug : '';
 
+    // Univers (ex. « Enfant »), vide pour la plupart des modèles
+    $univers_terms = taxonomy_exists('pa_univers') ? get_the_terms($product->get_id(), 'pa_univers') : false;
+    $univers = ($univers_terms && !is_wp_error($univers_terms)) ? implode(', ', wp_list_pluck($univers_terms, 'name')) : '';
+
     // Match preferred essence + size variation
     if ($product->is_type('variable')) {
       $variations = $product->get_available_variations();
@@ -5233,6 +5261,7 @@ function sapi_guide_collect_results($query, array $answers, $skip_exclusions = f
       'format_slug'     => $format_slug,
       'type_ampoule'    => $ampoule,
       'type_ampoule_slug' => $ampoule_slug,
+      'univers'         => $univers,
       'total_sales'     => (int) $product->get_total_sales(),
       'ambiance'        => $ambiance_url,
       'variations'        => isset($all_vars) ? $all_vars : [],
@@ -5262,6 +5291,8 @@ function sapi_conseiller_default_rules() {
       'escalier' => null,
     ],
     'ampoule_skip_when_grande' => ['cuisine', 'bureau'],
+    // ── Filtre par univers (slug de l'attribut `pa_univers`), avec repli ──
+    'univers_by_piece' => ['chambre-enfant' => 'enfant'],
     'cats_by_sortie' => [
       'plafond'       => ['suspensions'],
       'mur'           => ['appliques'],

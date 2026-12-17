@@ -77,6 +77,7 @@ function sapi_conseil_decrire_produit($p) {
     . ' | Type : ' . ($p['category_label'] ?? '')
     . ' | Format : ' . ($p['format'] ?? '')
     . ' | Ampoule : ' . ($p['type_ampoule'] ?? '')
+    . (!empty($p['univers']) ? ' | Univers : ' . $p['univers'] : '')
     . ' | Essences : ' . ($essences ? implode(', ', $essences) : '?')
     . ' | Tailles : ' . ($tailles ? implode(', ', $tailles) : '?')
     . ' | Prix dès : ' . $prix;

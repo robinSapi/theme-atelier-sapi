@@ -4,6 +4,13 @@
 
 ---
 
+## [LIVRÉ — 2026-12-17] Conseiller : univers « Enfant » pour la chambre d'enfant
+**Par :** Cowork · non commité (Robin commit et pousse sur test).
+- `functions.php` : règle `univers_by_piece` (chambre-enfant → `enfant`), filtre sur l'attribut global `pa_univers` dans `sapi_guide_query_products()`, repli sur la sélection habituelle si aucun modèle étiqueté ne passe les règles. Univers transmis à l'IA (catalogue, email `inc/sapi-conseil-reseaux-envoi.php`).
+- Attribut `pa_univers` / terme `enfant` créés sur **test** (étiquettes provisoires : Odette, Suze, Charlie applique + lampadaire, Bertrand). **Pas encore créés en prod** : attend la liste de Robin.
+
+---
+
 ## [AUDIT — 2026-11-24] Mise en prod : fusion `test-theme-sapi-maison` → `master`
 **Par :** Claude Code · **Audit seul** : aucun commit, aucun merge, aucun push. Robin fusionne et pousse depuis GitHub Desktop. Sauvegarde UpdraftPlus prod faite.
 
