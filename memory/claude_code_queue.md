@@ -8,7 +8,8 @@
 **Par :** Cowork · non commité.
 - `inc/sapi-image-sizes.php` (nouveau) : tableau classe CSS → cadre, `sizes` calculé avec le ratio de chaque photo (object-fit: cover). À tenir à jour si une mise en page change.
 - `functions.php` : include + preload photo de l'accueil retiré (il visait une autre photo que la première slide).
-- Pages mobiles plus lourdes (accueil : carrousel d'environ 0,6 à 1,7 Mo en écran ×2).
+- Chargement progressif du carrousel d'accueil (`assets/homepage-carousel.js`) et du diaporama produit (script de `single-product.php`) : slides non préparées en display:none (`style.css`), `.is-prete` posée sur la suivante seulement.
+- ⚠️ Ne pas activer « Lazy-load images » d'Autoptimize : son image provisoire fausserait la détection des photos chargées.
 - Reste hors thème : compression ShortPixel « Lossy » → « Glossy », petites photos à remplacer.
 
 ---

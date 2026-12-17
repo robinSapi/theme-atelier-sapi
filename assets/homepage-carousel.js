@@ -56,6 +56,29 @@
 
     let currentIndex = 0;
     let autoRotateInterval;
+    let demande = 0;        // dernier changement demandé : annule les précédents
+    let cible = 0;          // slide visée, même si sa photo n'est pas encore là
+    let pageChargee = document.readyState === 'complete';
+    let visible = true;     // carrousel à l'écran
+
+    /* ── Chargement progressif (17/12/2026) ──
+       Les photos sont empilées : sans ça, le navigateur les charge toutes d'un
+       coup. Une slide sans .is-prete est en display:none (style.css), donc sa
+       photo lazy n'est pas demandée. On ne prépare que la suivante. */
+    function photoChargee(index) {
+      const img = slides[index].querySelector('img');
+      return !img || (img.complete && (slides[index].classList.contains('is-prete') || index === currentIndex));
+    }
+
+    function preparer(index) {
+      if (slides[index].classList.contains('is-prete')) return;
+      slides[index].classList.add('is-prete');
+      void slides[index].offsetWidth; // rendu à opacité 0 d'abord, pour garder le fondu
+    }
+
+    function preparerSuivante() {
+      if (pageChargee && visible) preparer((currentIndex + 1) % slides.length);
+    }
 
     /**
      * Met à jour le contenu de la naming card pour la slide à l'index donné.
@@ -87,6 +110,8 @@
      * Show slide at given index
      */
     function showSlide(index) {
+      slides[currentIndex].classList.add('is-prete'); // reste rendue pendant son fondu
+      preparer(index);
       slides.forEach(slide => slide.classList.remove('active'));
       dots.forEach(dot => dot.classList.remove('active'));
 
@@ -96,20 +121,52 @@
       }
 
       currentIndex = index;
+      cible = index;
       updateNamingCard(index);
+      preparerSuivante();
+    }
+
+    /**
+     * Clic, flèche ou swipe : la photo demandée n'est peut-être pas chargée.
+     * On garde la photo en cours le temps qu'elle arrive, 2,5 s au plus.
+     */
+    function allerA(index) {
+      const maDemande = ++demande;
+      cible = index;
+      const afficher = function() {
+        if (maDemande !== demande) return;
+        demande++;
+        showSlide(index);
+      };
+      preparer(index);
+      if (photoChargee(index)) { afficher(); return; }
+      const img = slides[index].querySelector('img');
+      img.addEventListener('load', afficher, { once: true });
+      img.addEventListener('error', afficher, { once: true });
+      setTimeout(afficher, 2500);
     }
 
     /**
      * Go to next slide
      */
     function nextSlide() {
-      const nextIndex = (currentIndex + 1) % slides.length;
-      showSlide(nextIndex);
+      allerA((cible + 1) % slides.length);
     }
 
     function prevSlide() {
-      const prevIndex = (currentIndex - 1 + slides.length) % slides.length;
-      showSlide(prevIndex);
+      allerA((cible - 1 + slides.length) % slides.length);
+    }
+
+    /**
+     * Rotation automatique : rien hors écran, et jamais vers une photo pas
+     * encore chargée (connexion lente), on réessaie au passage suivant.
+     */
+    function rotation() {
+      if (!visible || document.hidden) return;
+      const suivante = (currentIndex + 1) % slides.length;
+      if (!photoChargee(suivante)) { preparerSuivante(); return; }
+      demande++;
+      showSlide(suivante);
     }
 
     /**
@@ -117,7 +174,7 @@
      */
     function startAutoRotate() {
       stopAutoRotate();
-      autoRotateInterval = setInterval(nextSlide, 5000);
+      autoRotateInterval = setInterval(rotation, 5000);
     }
 
     /**
@@ -134,7 +191,7 @@
      */
     dots.forEach((dot, index) => {
       dot.addEventListener('click', function() {
-        showSlide(index);
+        allerA(index);
         startAutoRotate();
       });
     });
@@ -181,6 +238,24 @@
       }
       touchStartX = null;
     }, { passive: true });
+
+    // La 2e photo attend que la page soit chargée : la 1re passe avant tout.
+    if (pageChargee) {
+      preparerSuivante();
+    } else {
+      const debloquer = function() {
+        pageChargee = true;
+        preparerSuivante();
+      };
+      window.addEventListener('load', debloquer, { once: true });
+      setTimeout(debloquer, 4000); // si un script tiers retarde « load »
+    }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function(entries) {
+        visible = entries[entries.length - 1].isIntersecting;
+        preparerSuivante();
+      }).observe(carousel);
+    }
 
     // Init naming card avec la 1ʳᵉ slide
     updateNamingCard(0);

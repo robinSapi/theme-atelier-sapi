@@ -10261,6 +10261,13 @@ a.single-post-category:hover {
   pointer-events: auto;
 }
 
+/* Chargement progressif (17/12/2026) : une slide pas encore préparée est hors
+   rendu, donc sa photo (loading="lazy") n'est pas téléchargée. homepage-carousel.js
+   pose .is-prete sur la suivante pendant que la slide en cours est affichée. */
+.carousel-slides > .carousel-slide:not(.active):not(.is-prete) {
+  display: none;
+}
+
 /* Critique : empêcher les slides non-actives (opacity: 0) de capturer
    les clics ou le focus clavier — sinon les <a> empilés provoquent
    des navigations fantômes. */
@@ -18963,6 +18970,12 @@ body.woocommerce-cart div.woocommerce-wrapper {
 
 .product-slideshow-slide.is-active {
   opacity: 1;
+}
+
+/* Chargement progressif (17/12/2026) : même principe que le carrousel d'accueil,
+   .is-prete est posée par le script de woocommerce/single-product.php. */
+.product-slideshow-slide:not(.is-active):not(.is-prete) {
+  display: none;
 }
 
 .product-slideshow-slide .product-slideshow-img {

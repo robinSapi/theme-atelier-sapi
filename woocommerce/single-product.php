@@ -205,6 +205,10 @@ get_header();
     <div class="product-slideshow-track">
       <?php foreach ($slideshow_photos as $ss_index => $ss_img_id) :
         $ss_attrs = ['class' => 'product-slideshow-img', 'alt' => get_the_title() . ' - photo ' . ($ss_index + 1)];
+        // Seule la 1re photo part avec la page. Les autres doivent rester lazy : le
+        // script du diaporama les charge une par une (voir « Chargement progressif »).
+        $ss_attrs['loading'] = $ss_index === 0 ? 'eager' : 'lazy';
+        if ($ss_index === 0) $ss_attrs['fetchpriority'] = 'high';
         if (isset($slideshow_swap_position[$ss_index])) {
           // S28 Phase 4b — slide swappable par pièce (positions 1 ou 2 ambiance)
           $ss_attrs['data-piece-swap-slide'] = (string) $slideshow_swap_position[$ss_index];
@@ -1266,8 +1270,53 @@ get_header();
       var currentSlide = 0;
       var slideDuration = 4500;
       var timer = null;
+      var demande = 0;        // dernier changement demandé : annule les précédents
+      var cible = 0;          // slide visée, même si sa photo n'est pas encore là
+      var pageChargee = document.readyState === 'complete';
+      var visible = true;     // diaporama à l'écran
+
+      // ── Chargement progressif (17/12/2026) ──
+      // Les photos sont empilées : sans ça, le navigateur les charge toutes d'un
+      // coup. Une slide sans .is-prete est en display:none (style.css), donc sa
+      // photo lazy n'est pas demandée. On ne prépare que la suivante.
+      function photoChargee(index) {
+        var img = slides[index].querySelector('img');
+        return !img || (img.complete && (slides[index].classList.contains('is-prete') || index === currentSlide));
+      }
+
+      function preparer(index) {
+        if (slides[index].classList.contains('is-prete')) return;
+        slides[index].classList.add('is-prete');
+        void slides[index].offsetWidth; // rendu à opacité 0 d'abord, pour garder le fondu
+      }
+
+      function preparerSuivante() {
+        if (pageChargee && visible) preparer((currentSlide + 1) % total);
+      }
+
+      // Clic ou tap : la photo demandée n'est peut-être pas chargée. On garde celle
+      // en cours le temps qu'elle arrive, 2,5 s au plus.
+      function allerA(index) {
+        var maDemande = ++demande;
+        cible = index;
+        clearTimeout(timer);
+        function afficher() {
+          if (maDemande !== demande) return;
+          demande++;
+          goToSlide(index);
+          timer = setTimeout(nextSlide, slideDuration);
+        }
+        preparer(index);
+        if (photoChargee(index)) { afficher(); return; }
+        var img = slides[index].querySelector('img');
+        img.addEventListener('load', afficher, { once: true });
+        img.addEventListener('error', afficher, { once: true });
+        setTimeout(afficher, 2500);
+      }
 
       function goToSlide(index) {
+        slides[currentSlide].classList.add('is-prete'); // reste rendue pendant son fondu
+        preparer(index);
         slides.forEach(function(s, i) { s.classList.toggle('is-active', i === index); });
         bars.forEach(function(b, i) {
           var fill = b.querySelector('.product-slideshow-bar__fill');
@@ -1291,10 +1340,20 @@ get_header();
           }
         });
         currentSlide = index;
+        cible = index;
+        preparerSuivante();
       }
 
+      // Défilement automatique : rien hors écran, et jamais vers une photo pas
+      // encore chargée (connexion lente), on réessaie une demi-seconde plus tard.
       function nextSlide() {
-        goToSlide((currentSlide + 1) % total);
+        var suivante = (currentSlide + 1) % total;
+        if (!visible || document.hidden || !photoChargee(suivante)) {
+          preparerSuivante();
+          timer = setTimeout(nextSlide, 500);
+          return;
+        }
+        goToSlide(suivante);
         timer = setTimeout(nextSlide, slideDuration);
       }
 
@@ -1302,24 +1361,36 @@ get_header();
       bars.forEach(function(bar, i) {
         bar.style.cursor = 'pointer';
         bar.addEventListener('click', function() {
-          clearTimeout(timer);
-          goToSlide(i);
-          timer = setTimeout(nextSlide, slideDuration);
+          allerA(i);
         });
       });
 
       // Zones tap Stories (mobile)
       slideshow.querySelectorAll('.product-slideshow-tap').forEach(function(tap) {
         tap.addEventListener('click', function() {
-          clearTimeout(timer);
           if (tap.dataset.dir === 'prev') {
-            goToSlide(currentSlide > 0 ? currentSlide - 1 : total - 1);
+            allerA(cible > 0 ? cible - 1 : total - 1);
           } else {
-            goToSlide((currentSlide + 1) % total);
+            allerA((cible + 1) % total);
           }
-          timer = setTimeout(nextSlide, slideDuration);
         });
       });
+
+      // La 2e photo attend que la page soit chargée : la 1re passe avant tout.
+      if (!pageChargee) {
+        var debloquer = function() {
+          pageChargee = true;
+          preparerSuivante();
+        };
+        window.addEventListener('load', debloquer, { once: true });
+        setTimeout(debloquer, 4000); // si un script tiers retarde « load »
+      }
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function(entries) {
+          visible = entries[entries.length - 1].isIntersecting;
+          preparerSuivante();
+        }).observe(slideshow);
+      }
 
       // Démarrer la première barre
       goToSlide(0);
