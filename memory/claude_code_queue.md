@@ -4,6 +4,15 @@
 
 ---
 
+## [LIVRÉ — 2026-12-17] Photos plein cadre : taille de fichier demandée au navigateur
+**Par :** Cowork · non commité.
+- `inc/sapi-image-sizes.php` (nouveau) : tableau classe CSS → cadre, `sizes` calculé avec le ratio de chaque photo (object-fit: cover). À tenir à jour si une mise en page change.
+- `functions.php` : include + preload photo de l'accueil retiré (il visait une autre photo que la première slide).
+- Pages mobiles plus lourdes (accueil : carrousel d'environ 0,6 à 1,7 Mo en écran ×2).
+- Reste hors thème : compression ShortPixel « Lossy » → « Glossy », petites photos à remplacer.
+
+---
+
 ## [LIVRÉ — 2026-12-17] Page /conseil/ (réseaux) : 3 questions, email seul, plus de ruban cookies
 **Par :** Cowork · non commité. Maquette validée par Robin (« Page Conseil : premier écran »).
 - Plus d'écran d'accueil ni de question hauteur / style. Pièce, taille (ou type d'escalier), emplacement, puis email. Prénom et « Non merci » retirés (la croix sort).

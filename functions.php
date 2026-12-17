@@ -166,6 +166,9 @@ require_once get_template_directory() . '/inc/sapi-suivi-commande.php';
 // E-mails de commande au client (11/12/2026) : textes envoi / retrait réglables dans
 // WooCommerce > E-mails, objet et titre du retrait, adresse du point de retrait.
 require_once get_template_directory() . '/inc/sapi-emails-commande.php';
+// Photos plein cadre : bonne taille de fichier demandée au navigateur (17/12/2026).
+// Tableau classe CSS => taille du cadre, à tenir à jour si une mise en page change.
+require_once get_template_directory() . '/inc/sapi-image-sizes.php';
 
 // Catalogue B2B (prescripteurs) — Temps 1. Source de données + mapping specs +
 // champs ACF éditoriaux. Chargé front ET admin (ACF acf/init + rendu template).
@@ -344,36 +347,9 @@ add_action('wp_head', function() {
   // charge que si une page contient un caractère hors de ce jeu.
   echo '<link rel="preload" href="' . esc_url($uri) . '/assets/fonts/Montserrat-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>' . "\n";
 
-  // Preload LCP : première image du carousel avec srcset (accueil uniquement)
-  if (is_front_page()) {
-    $categories_order = ['suspensions', 'appliques-murales', 'lampes-a-poser', 'lampadaires'];
-    foreach ($categories_order as $cat_slug) {
-      $term = get_term_by('slug', $cat_slug, 'product_cat');
-      if (!$term) continue;
-      $q = new WP_Query([
-        'post_type' => 'product',
-        'posts_per_page' => 1,
-        'tax_query' => [['taxonomy' => 'product_cat', 'field' => 'term_id', 'terms' => $term->term_id]],
-        'fields' => 'ids',
-      ]);
-      if ($q->have_posts()) {
-        $lcp_ids = sapi_get_product_photo_ids($q->posts[0], 'ambiance', 1);
-        if (!empty($lcp_ids)) {
-          $lcp_id = $lcp_ids[0];
-          $lcp_src = wp_get_attachment_image_url($lcp_id, 'full');
-          $lcp_srcset = wp_get_attachment_image_srcset($lcp_id, 'full');
-          echo '<link rel="preload" href="' . esc_url($lcp_src) . '" as="image" fetchpriority="high"';
-          if ($lcp_srcset) {
-            echo ' imagesrcset="' . esc_attr($lcp_srcset) . '" imagesizes="100vw"';
-          }
-          echo '>' . "\n";
-        }
-        wp_reset_postdata();
-        break;
-      }
-      wp_reset_postdata();
-    }
-  }
+  // Pas de preload pour la première photo du carrousel : elle est déjà en
+  // loading="eager" + fetchpriority="high" dans front-page.php. L'ancien preload
+  // visait une autre photo que la première slide (téléchargement perdu, 17/12/2026).
 }, 1);
 
 /**
