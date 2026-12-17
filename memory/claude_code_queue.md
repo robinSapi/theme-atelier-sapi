@@ -8,8 +8,8 @@
 **Par :** Cowork · non commité (Robin commit et pousse sur test).
 - `functions.php` : règle `univers_by_piece` (chambre-enfant → `enfant`), filtre sur l'attribut global `pa_univers` dans `sapi_guide_query_products()`, repli sur la sélection habituelle si aucun modèle étiqueté ne passe les règles. Univers transmis à l'IA (catalogue, email `inc/sapi-conseil-reseaux-envoi.php`).
 - Liste de Robin (17/12) : Simone, Gédéon (suspension + lampe), Odette, Mireille, Estelle → étiquetés en **prod** (attribut créé, sans effet tant que le code n'y est pas).
-- 2e lot, à pousser : l'étiquette passe avant le filtre ampoule (Mireille, Estelle) et, en grande pièce, avant la règle « 2 tailles ou moins » si elle écarte tout.
-- Sur **test**, étiquettes de recette : Odette + Dalida suspension (ampoule dégagée, doublure de Mireille, absente du test).
+- 2e lot (poussé sur test dans le commit « Contenu du coffret ») : l'étiquette passe avant le filtre ampoule (Mireille, Estelle) et, en grande pièce, avant la règle « 2 tailles ou moins » si elle écarte tout.
+- Recette sur test OK le 17/12 (plafond petite/moyenne/grande, mur, prise, chambre adulte, salon). Étiquette provisoire Dalida retirée, reste Odette. **Reste : passage en prod par Robin, puis contrôle.**
 
 ---
 
