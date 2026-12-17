@@ -98,6 +98,9 @@ function sapi_conseil_raison_ia(array $answers, array $labels, array $choisi, ar
   $system .= "- Pas de prix, pas de code promo, pas de salutation ni de signature (ajoutées à part)\n";
   $system .= "- Pas d'emoji, pas de markdown, pas de tiret cadratin\n";
   $system .= "- Si une réponse du projet a dû être relâchée (voir NOTES), dis-le honnêtement en une demi-phrase\n";
+  if (($answers['piece'] ?? '') === 'chambre-enfant') {
+    $system .= "- Chambre d'enfant : ne parle JAMAIS de lumière tamisée, douce ou diffuse. Parle de la forme, de l'imaginaire et des ombres du bois\n";
+  }
   $system .= "- 400 caractères maximum\n\n";
   $system .= "FORMAT : JSON strict, premier caractère `{`, dernier `}` : { \"raison\": \"En effet, ...\" }\n";
 

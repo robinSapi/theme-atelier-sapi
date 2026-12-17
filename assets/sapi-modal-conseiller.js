@@ -2457,6 +2457,13 @@
       // 'max' = la plus grande disponible : c'est bien du grand qu'on parle.
       var slugConseil = (intention === 'max') ? 'grande' : intention;
       var conseilTaille = (hasTaille && slugConseil && SIZE_CONSEILS[slugConseil]) || '';
+      /* « Cette grande taille… » seulement si le luminaire EST grand. En grande
+         pièce, la plus grande taille de Gédéon fait 25 cm (Robin, 17/12). Seuil :
+         50 cm dans sa plus grande dimension. « 85x40cm » → 85. */
+      if (slugConseil === 'grande') {
+        var cotes = (String(tailleLabel || '').match(/\d+/g) || []).map(Number);
+        if (!cotes.length || Math.max.apply(null, cotes) < 50) conseilTaille = '';
+      }
       els.productRecapConseilTaille.textContent = conseilTaille;
       els.productRecapConseilTaille.hidden = !conseilTaille;
     }

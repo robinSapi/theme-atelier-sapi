@@ -3161,7 +3161,7 @@ function sapi_megafilter_build_chat_prompt(array $current_filters, array $all_pr
   $prompt .= sapi_megafilter_format_catalog_split($all_products, $matching_ids);
 
   // Round 3.1 — Fix 1 : ambiance lumineuse alignée sur le catalogue présenté.
-  $prompt .= sapi_megafilter_lighting_ambiance_block();
+  $prompt .= sapi_megafilter_lighting_ambiance_block(isset($current_filters['piece']) ? $current_filters['piece'] : '');
 
   $prompt .= sapi_megafilter_adaptive_consigne_block();
 
@@ -3621,7 +3621,7 @@ function sapi_megafilter_get_generic_advices() {
     'bureau'   => __("Pour un bureau, je te propose les modèles où l'ampoule reste à découvert. La lumière est directe et tranchée, idéale pour la concentration sans fatiguer les yeux.", 'theme-sapi-maison'),
     'salon'    => __("Pour un salon, je te propose des luminaires à ampoule entourée. La lumière passe à travers le bois et dessine ses motifs au mur, l'ambiance s'installe.", 'theme-sapi-maison'),
     'chambre'  => __("Pour une chambre, je te propose des modèles à ampoule entourée. Une lumière douce et diffuse, qui invite au calme et révèle les jeux du bois.", 'theme-sapi-maison'),
-    'chambre-enfant' => __("Pour une chambre d'enfant, je te propose des modèles à ampoule entourée. Une lumière douce et tamisée, jamais agressive, qui rassure au moment du coucher et fait danser les ombres du bois au plafond.", 'theme-sapi-maison'),
+    'chambre-enfant' => __("Pour une chambre d'enfant, je te propose des luminaires qui font travailler l'imagination. Le bois dessine ses ombres autour de lui, et la pièce prend vie dès qu'on allume.", 'theme-sapi-maison'),
     'entree'   => __("Pour une entrée, je te propose des modèles à ampoule entourée. La lumière joue avec les découpes du bois, donne le ton dès le pas de porte.", 'theme-sapi-maison'),
     'escalier' => __("Pour un escalier, je te propose les modèles hauts qui occupent le volume. La cage se révèle par étages, l'œil suit la lumière en montant.", 'theme-sapi-maison'),
   ];
@@ -4391,7 +4391,18 @@ function sapi_megafilter_format_fallback_notes($notes) {
 // Round 3.1 — Fix 1 : ambiance lumineuse = catalogue présenté est la source
 // de vérité (pas les règles théoriques de savoir.txt). Inséré dans les
 // prompts chat + advice juste après le catalogue split.
-function sapi_megafilter_lighting_ambiance_block() {
+/* Chambre d'enfant (décision Robin du 17/12) : on ne parle JAMAIS de lumière
+   tamisée. La sélection suit l'étiquette « Enfant », pas le type d'ampoule :
+   Mireille et Estelle, ampoule dégagée, côtoient Odette et Gédéon. */
+function sapi_megafilter_lighting_ambiance_block($piece = '') {
+  if ($piece === 'chambre-enfant') {
+    $out  = "\nDESCRIPTION DE L'AMBIANCE LUMINEUSE — règle stricte pour la chambre d'enfant :\n";
+    $out .= "Cette règle PRIME sur le savoir métier et sur les exemples.\n";
+    $out .= "- Ne qualifie JAMAIS l'intensité ni la douceur de la lumière. Interdits : \"tamisée\", \"lumière douce\", \"diffuse\", \"filtrée\", \"cocon\", \"veilleuse\", \"apaisante\". Les modèles présentés n'ont pas tous la même position d'ampoule.\n";
+    $out .= "- Parle plutôt des formes, de l'imaginaire, du bois et des ombres qu'il dessine.\n";
+    $out .= "- Ne présente les modèles comme pensés pour les enfants que s'ils portent « Univers : Enfant » dans le catalogue.\n";
+    return $out;
+  }
   $out  = "\nDESCRIPTION DE L'AMBIANCE LUMINEUSE — règle stricte :\n\n";
   $out .= "Si tu décris l'effet lumineux ou l'ambiance des modèles présentés, tu DOIS te baser sur le\n";
   $out .= "type d'ampoule des modèles PRÉSENTÉS (colonne \"Ampoule\" dans le catalogue ci-dessus), PAS\n";
@@ -4556,7 +4567,7 @@ function sapi_ajax_megafilter_advice() {
   $user_msg .= $ignored_answers_block;
   $user_msg .= $catalog_split_block;
   // Round 3.1 — Fix 1 : ambiance lumineuse alignée sur le catalogue présenté.
-  $user_msg .= sapi_megafilter_lighting_ambiance_block();
+  $user_msg .= sapi_megafilter_lighting_ambiance_block($piece);
   $user_msg .= $conversation_block;
 
   $ai_text = sapi_megafilter_call_claude(
@@ -4575,6 +4586,13 @@ function sapi_ajax_megafilter_advice() {
          tiret. Borner avant laisserait repasser au-dessus de la limite. */
       $advice = sapi_borner_conseil(sapi_strip_long_dashes(sanitize_textarea_field($parsed['advice_text'])));
     }
+  }
+
+  /* Filet : si l'IA parle quand même de lumière tamisée en chambre d'enfant,
+     on sert le texte générique plutôt qu'une promesse fausse. */
+  if ($piece === 'chambre-enfant' && preg_match('/tamis/iu', $advice)) {
+    error_log('[sapi] Conseil chambre-enfant rejeté (tamisé) : ' . $advice);
+    $advice = '';
   }
 
   // Fallback gracieux si IA plante ou format inattendu

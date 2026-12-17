@@ -9,7 +9,8 @@
 - `functions.php` : règle `univers_by_piece` (chambre-enfant → `enfant`), filtre sur l'attribut global `pa_univers` dans `sapi_guide_query_products()`, repli sur la sélection habituelle si aucun modèle étiqueté ne passe les règles. Univers transmis à l'IA (catalogue, email `inc/sapi-conseil-reseaux-envoi.php`).
 - Liste de Robin (17/12) : Simone, Gédéon (suspension + lampe), Odette, Mireille, Estelle → étiquetés en **prod** (attribut créé, sans effet tant que le code n'y est pas).
 - 2e lot (poussé sur test dans le commit « Contenu du coffret ») : l'étiquette passe avant le filtre ampoule (Mireille, Estelle) et, en grande pièce, avant la règle « 2 tailles ou moins » si elle écarte tout.
-- Recette sur test OK le 17/12 (plafond petite/moyenne/grande, mur, prise, chambre adulte, salon). Étiquette provisoire Dalida retirée, reste Odette. **Reste : passage en prod par Robin, puis contrôle.**
+- Recette sur test OK le 17/12, **en prod le 17/12**.
+- 3e lot (17/12, à pousser) : textes alignés sur la sélection. Plus jamais « tamisée » en chambre d'enfant (texte générique, consigne IA du chat, du conseil et de l'email, rejet si l'IA l'écrit quand même) ; « Cette grande taille… » seulement à partir de 50 cm (`assets/sapi-modal-conseiller.js`). Fiches prod corrigées : Gédéon suspension et Simone = ampoule entourée, Estelle sans « Description courte ».
 
 ---
 
