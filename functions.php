@@ -667,6 +667,7 @@ function sapi_maison_enqueue_assets() {
            prénom + email au lieu de la sélection, et toute sortie mène à
            /mes-creations/. */
         'landing'             => $sapi_landing,
+        'landingTextes'       => $sapi_landing ? sapi_conseil_landing_textes() : null,
         'exitUrl'             => home_url('/mes-creations/'),
       ]);
       // Tâche 4b — conseils génériques par pièce (bulle initiale du chat),
