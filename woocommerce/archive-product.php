@@ -17,8 +17,8 @@ $all_products = new WP_Query([
   'post_type' => 'product',
   'posts_per_page' => -1,
   'post_status' => 'publish',
-  'orderby' => 'menu_order date',
-  'order' => 'ASC',
+  'orderby' => 'date',
+  'order' => 'DESC',
 ]);
 
 // Pills catégorie (Chantier 3) — récupère les catégories WC avec leurs counts.
@@ -445,7 +445,7 @@ $picker_icons = sapi_guide_get_icons();
 <section class="mes-creations-catalogue" id="mes-creations-catalogue">
   <header class="mes-creations-catalogue__header">
     <h2 class="mes-creations-catalogue__title"><?php esc_html_e('Toutes mes créations', 'theme-sapi-maison'); ?></h2>
-    <p class="mes-creations-catalogue__sub"><?php esc_html_e('Le catalogue complet, classé par type de luminaire', 'theme-sapi-maison'); ?></p>
+    <p class="mes-creations-catalogue__sub"><?php esc_html_e('Le catalogue complet, entre modèles les plus vendus et nouveautés', 'theme-sapi-maison'); ?></p>
   </header>
 
   <!-- Pills catégorie (Chantier 3) — filtrage AJAX-less (toutes les cards
@@ -525,6 +525,48 @@ $picker_icons = sapi_guide_get_icons();
       }
     }
     $sapi_product_counter = 0;
+
+    /* Ordre de la grille (17/12) : alternance plus vendus / plus récents, comme
+       les pages de catégorie ; accessoires à la fin ; carte cadeau au hasard parmi
+       les luminaires, comme les cartes de réassurance. Pièce choisie : les modèles
+       qui ont une photo dans cette pièce passent devant.
+       `data-ordre` garde le rang SANS la pièce : si le visiteur change de pièce sans
+       recharger, sapi-photo-swap.js reclasse à partir de lui. La carte cadeau n'en
+       porte pas : elle reste à sa place. */
+    $grille_posts = [];
+    foreach ($all_products->posts as $grille_post) $grille_posts[$grille_post->ID] = $grille_post;
+    $grille_luminaires = $grille_accessoires = $grille_cadeaux = [];
+    foreach (array_keys($grille_posts) as $grille_id) {
+      if (has_term('carte-cadeau', 'product_cat', $grille_id)) $grille_cadeaux[] = $grille_id;
+      elseif (has_term('accessoires', 'product_cat', $grille_id)) $grille_accessoires[] = $grille_id;
+      else $grille_luminaires[] = $grille_id;
+    }
+    $grille_luminaires  = sapi_ordre_alterne_ventes_dates($grille_luminaires);
+    $grille_accessoires = sapi_ordre_alterne_ventes_dates($grille_accessoires);
+    $grille_rang = array_flip(array_merge($grille_luminaires, $grille_accessoires));
+
+    $grille_piece = function_exists('sapi_mescreations_immersion_piece') ? sapi_mescreations_immersion_piece() : '';
+    if ($grille_piece) {
+      $grille_avec_photo = array_filter($grille_luminaires, function ($id) use ($grille_piece) {
+        return (bool) sapi_get_product_photo_ids($id, 'ambiance', 1, $grille_piece);
+      });
+      $grille_luminaires = array_merge($grille_avec_photo, array_diff($grille_luminaires, $grille_avec_photo));
+    }
+
+    // Carte cadeau : jamais en tête (index 2 au plus tôt), jamais collée à une
+    // carte de réassurance (celle-ci s'insère APRÈS le n-ième produit).
+    foreach ($grille_cadeaux as $grille_id) {
+      $grille_places = [];
+      for ($i = 2; $i < count($grille_luminaires); $i++) {
+        if (!isset($sapi_text_cards[$i]) && !isset($sapi_text_cards[$i + 1])) $grille_places[] = $i;
+      }
+      $grille_place = $grille_places ? $grille_places[wp_rand(0, count($grille_places) - 1)] : count($grille_luminaires);
+      array_splice($grille_luminaires, $grille_place, 0, [$grille_id]);
+    }
+
+    $all_products->posts = array_map(function ($id) use ($grille_posts) {
+      return $grille_posts[$id];
+    }, array_merge($grille_luminaires, $grille_accessoires));
     ?>
 
     <div class="product-grid" id="sapi-product-grid">
@@ -588,6 +630,7 @@ $picker_icons = sapi_guide_get_icons();
 
         // Data attributes pour le filtrage shop.js
         $data_attrs  = 'data-id="' . esc_attr($product_id) . '"';
+        if (isset($grille_rang[$product_id])) $data_attrs .= ' data-ordre="' . esc_attr($grille_rang[$product_id]) . '"';
         $data_attrs .= ' data-categories="' . esc_attr($filter_categories) . '"';
         $data_attrs .= ' data-name="' . esc_attr(strtolower(get_the_title())) . '"';
         $data_attrs .= ' data-price="' . esc_attr($filter_price) . '"';

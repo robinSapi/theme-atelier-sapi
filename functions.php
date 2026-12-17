@@ -1303,6 +1303,39 @@ function sapi_get_product_photo_ids_with_fallback($post_id, $type = '', $limit =
 }
 
 /**
+ * Ordre du catalogue : 1er plus vendu, 1er plus récent, 2e plus vendu, 2e plus
+ * récent… Chaque fiche n'apparaît qu'une fois. Un modèle ancien et peu vendu
+ * finit naturellement en bas. Source unique des pages de catégorie et de
+ * « Toutes mes créations ».
+ *
+ * @param int[] $by_date IDs du plus récent au plus ancien
+ * @return int[]
+ */
+function sapi_ordre_alterne_ventes_dates(array $by_date) {
+  $by_date = array_values(array_unique($by_date)); // un doublon ferait boucler sans fin
+  $rank = [];
+  foreach ($by_date as $pos => $id) {
+    $rank[] = ['id' => $id, 'sales' => (int) get_post_meta($id, 'total_sales', true), 'pos' => $pos];
+  }
+  usort($rank, function ($a, $b) {
+    if ($a['sales'] !== $b['sales']) return $b['sales'] - $a['sales']; // ventes DESC
+    return $a['pos'] - $b['pos'];                                       // ex aequo : date DESC
+  });
+  $files = [array_column($rank, 'id'), $by_date];
+
+  $ordre = [];
+  $vus = [];
+  for ($tour = 0; count($ordre) < count($by_date); $tour = 1 - $tour) {
+    while ($files[$tour] && isset($vus[$files[$tour][0]])) array_shift($files[$tour]);
+    if (!$files[$tour]) continue;
+    $id = array_shift($files[$tour]);
+    $ordre[] = $id;
+    $vus[$id] = true;
+  }
+  return $ordre;
+}
+
+/**
  * Le prix d'un produit peut-il monter à cause d'un Product Add-On payant ?
  *
  * Sert à décider si le label « À partir de » du bloc prix est vrai. Sur un
@@ -1368,18 +1401,20 @@ function sapi_product_has_paid_addon($product_id) {
  * Paramètres GET :
  *  - piece   : slug media_room (ex: 'salon'), obligatoire mais peut être ''
  *  - essence : slug media_essence (ex: 'peuplier'), optionnel
- *  - ids     : CSV d'IDs produit (max 50)
+ *  - ids     : CSV d'IDs produit (max 100)
  *  - type    : 'ambiance' | 'detail' (whitelisté)
  *  - count   : 1 ou 2 (clamp 1..4)
  *  - size    : whitelist d'image sizes WP
- *  - _wpnonce : nonce sapi_photo_swap
  *
  * Réponse : JSON { "5035": ["https://...", "https://..."], "5036": [...], ... }
  * Produits sans piece-photo NE FIGURENT PAS dans la map (le défaut côté front
  * reste, progressive enhancement).
  */
 function sapi_ajax_get_piece_photos() {
-  check_ajax_referer('sapi_photo_swap', '_wpnonce');
+  /* ⚠️ SANS NONCE, VOLONTAIREMENT (17/12). Les pages sont en cache : le nonce y
+     était figé, périmé au bout d'un jour, et les photos comme le classement par
+     pièce disparaissaient sans bruit. Le point d'entrée ne fait que LIRE des
+     adresses de photos publiques, comme sapi_ajax_accueil_selection. */
 
   $piece   = isset($_GET['piece'])   ? sanitize_key(wp_unslash($_GET['piece']))   : '';
   $essence = isset($_GET['essence']) ? sanitize_key(wp_unslash($_GET['essence'])) : '';
@@ -1402,13 +1437,14 @@ function sapi_ajax_get_piece_photos() {
   foreach ($raw_ids as $r) {
     $i = (int) $r;
     if ($i > 0) $ids[] = $i;
-    if (count($ids) >= 50) break; // hard cap anti-abus
+    if (count($ids) >= 100) break; // hard cap anti-abus (le catalogue complet doit tenir : il sert aussi au classement)
   }
 
   $piece_or_null   = $piece !== ''   ? $piece   : null;
   $essence_or_null = $essence !== '' ? $essence : null;
 
   $map = [];
+  $cadrages = []; // url → object-position (point focal réglé photo par photo)
   foreach ($ids as $pid) {
     // Wrapper auto-fallback : si la pièce n'a pas de photo, retombe sur le défaut.
     // Mais ici on veut RIEN renvoyer si la photo retournée = la photo par défaut,
@@ -1427,10 +1463,15 @@ function sapi_ajax_get_piece_photos() {
     $urls = [];
     foreach ($photo_ids as $aid) {
       $url = wp_get_attachment_image_url($aid, $size);
-      if ($url) $urls[] = $url;
+      if (!$url) continue;
+      $urls[] = $url;
+      if (preg_match('/object-position:\s*([^;"\']+)/i', wp_get_attachment_image($aid, $size), $m)) {
+        $cadrages[$url] = trim($m[1]);
+      }
     }
     if (!empty($urls)) $map[(string) $pid] = $urls;
   }
+  if ($cadrages) $map['_cadrages'] = $cadrages;
 
   wp_send_json($map);
 }
@@ -2793,6 +2834,18 @@ function sapi_megafilter_filters_whitelist() {
  */
 
 /**
+ * Chambre d'enfant : retire « tamisée » d'une réponse du chat sans perdre le reste
+ * (« une lumière douce et tamisée » → « une lumière douce »). La consigne donnée à
+ * l'IA suffit presque toujours ; ceci est le filet. Autres pièces : texte intact.
+ */
+function sapi_sans_lumiere_tamisee($texte, $piece) {
+  if ($piece !== 'chambre-enfant') return $texte;
+  $texte  = preg_replace('/(?:mi-)?tamisée?s?\s+et\s+/iu', '', $texte); // « tamisée et chaleureuse » → « chaleureuse »
+  $propre = preg_replace('/(?:\s*,|\s+et|\s+ou)?\s+(?:très\s+|bien\s+|plus\s+)?(?:mi-)?tamisée?s?(?![\p{L}])/iu', '', $texte);
+  return is_string($propre) ? $propre : $texte;
+}
+
+/**
  * Retire les tirets longs (— cadratin, – demi-cadratin) de tout texte destiné
  * au visiteur. Règle absolue de la marque : Robin n'en veut nulle part.
  *
@@ -3329,6 +3382,7 @@ function sapi_ajax_megafilter_freetext() {
   $robin_message = (isset($parsed['message']) && is_string($parsed['message']))
     ? sapi_strip_long_dashes(sanitize_textarea_field($parsed['message']))
     : '';
+  $robin_message = sapi_sans_lumiere_tamisee($robin_message, isset($clean_filters['piece']) ? $clean_filters['piece'] : '');
 
   // Round 2 — 4.1.c : on propage `action: contact` quand l'IA route vers le
   // formulaire (projet hors-norme : pro, sur-mesure explicite, demande
@@ -3562,6 +3616,8 @@ function sapi_ajax_megafilter_chat() {
       }
     }
   }
+
+  $robin_message = sapi_sans_lumiere_tamisee($robin_message, isset($clean_current['piece']) ? $clean_current['piece'] : '');
 
   $new_conversation = array_merge($conversation, [
     ['role' => 'user',      'content' => $user_message],

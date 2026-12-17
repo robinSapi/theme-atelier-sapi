@@ -4,6 +4,16 @@
 
 ---
 
+## [LIVRÉ — 2026-12-17] Ordre de « Toutes mes créations » et des pages de catégorie
+**Par :** Cowork · non commité.
+- `functions.php` : `sapi_ordre_alterne_ventes_dates()`, source unique (catégories + grille).
+- `woocommerce/archive-product.php` : alternance plus vendus / plus récents, accessoires à la fin, carte cadeau au hasard, sous-titre corrigé, `data-ordre`.
+- `assets/sapi-photo-swap.js` : pièce choisie = modèles avec photo de la pièce devant (grille et catégories), photo de la pièce en premier dans le diaporama des catégories.
+- Après relecture indépendante : cadrage suivi photo par photo, nonce retiré de `sapi_get_piece_photos` (lecture seule, pages en cache), photos et ordre d'origine remis quand la pièce change, réponses croisées ignorées, « tamisée » filtrée aussi dans le chat et l'email.
+- Conseiller, lots 3 et 4 : recette OK sur test le 17/12, étiquettes provisoires retirées.
+
+---
+
 ## [LIVRÉ — 2026-12-17] Conseiller : univers « Enfant » pour la chambre d'enfant
 **Par :** Cowork · non commité (Robin commit et pousse sur test).
 - `functions.php` : règle `univers_by_piece` (chambre-enfant → `enfant`), filtre sur l'attribut global `pa_univers` dans `sapi_guide_query_products()`, repli sur la sélection habituelle si aucun modèle étiqueté ne passe les règles. Univers transmis à l'IA (catalogue, email `inc/sapi-conseil-reseaux-envoi.php`).

@@ -64,36 +64,11 @@ if (function_exists('sapi_maison_breadcrumbs')) {
   ]);
   $by_date = wp_list_pluck($grid_query->posts, 'ID'); // récent → ancien
 
-  // Liste "ventes" : même ensemble trié par total_sales décroissant. À nombre de
-  // ventes égal, on conserve l'ordre par date (tri stabilisé via l'index d'origine,
-  // usort n'étant pas garanti stable avant PHP 8.0).
-  $rank = [];
-  foreach ($by_date as $pos => $id) {
-    $rank[] = ['id' => $id, 'sales' => (int) get_post_meta($id, 'total_sales', true), 'pos' => $pos];
-  }
-  usort($rank, function ($a, $b) {
-    if ($a['sales'] !== $b['sales']) return $b['sales'] - $a['sales']; // ventes DESC
-    return $a['pos'] - $b['pos'];                                       // ex aequo : date DESC
-  });
-  $by_sales = wp_list_pluck($rank, 'id');
-
-  // Entrelacement demandé : 1re plus vendue, 1re plus récente, 2e plus vendue,
-  // 2e plus récente, … avec dédoublonnage. Les produits à la fois anciens ET
-  // jamais vendus se retrouvent naturellement en fin de liste.
-  $ordered_ids = [];
-  $used = [];
-  $total = count($by_date);
-  $si = 0; $ni = 0; $turn = 0; // 0 = tour "ventes", 1 = tour "date"
-  while (count($ordered_ids) < $total) {
-    if ($turn === 0) {
-      while ($si < $total && isset($used[$by_sales[$si]])) $si++;
-      if ($si < $total) { $ordered_ids[] = $by_sales[$si]; $used[$by_sales[$si]] = true; }
-    } else {
-      while ($ni < $total && isset($used[$by_date[$ni]])) $ni++;
-      if ($ni < $total) { $ordered_ids[] = $by_date[$ni]; $used[$by_date[$ni]] = true; }
-    }
-    $turn = 1 - $turn;
-  }
+  // 1re plus vendue, 1re plus récente, 2e plus vendue, 2e plus récente…
+  // Pièce choisie par le visiteur : sapi-photo-swap.js fait passer devant les
+  // modèles qui ont une photo dans cette pièce (la pièce est dans la mémoire du
+  // navigateur, le serveur ne la connaît pas ici, et la page est en cache).
+  $ordered_ids = sapi_ordre_alterne_ventes_dates($by_date);
 
   if (!empty($ordered_ids)) :
     global $post;
@@ -150,7 +125,7 @@ if (function_exists('sapi_maison_breadcrumbs')) {
         // Alternance gauche/droite
         $side_class = ($product_count % 2 === 1) ? 'showcase-left' : 'showcase-right';
       ?>
-        <a href="<?php echo esc_url($permalink); ?>" class="sapi-showcase-card <?php echo esc_attr($side_class); ?>">
+        <a href="<?php echo esc_url($permalink); ?>" class="sapi-showcase-card <?php echo esc_attr($side_class); ?>" data-product-id="<?php echo esc_attr($pid); ?>" data-ordre="<?php echo esc_attr($product_count); ?>">
           <div class="showcase-info">
             <?php if ($studio_id) : ?>
               <div class="showcase-product-img-wrap">

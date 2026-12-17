@@ -113,6 +113,8 @@ function sapi_conseil_raison_ia(array $answers, array $labels, array $choisi, ar
   $parsed = sapi_megafilter_parse_json($txt);
   if (!$parsed || empty($parsed['raison']) || !is_string($parsed['raison'])) return '';
   $raison = sanitize_textarea_field($parsed['raison']);
+  // Filet : pas de « lumière tamisée » en chambre d'enfant. Vide = Robin écrit lui-même.
+  if (($answers['piece'] ?? '') === 'chambre-enfant' && preg_match('/tamis/iu', $raison)) return '';
   if (function_exists('sapi_strip_long_dashes')) $raison = sapi_strip_long_dashes($raison);
   if (function_exists('sapi_borner_conseil')) $raison = sapi_borner_conseil($raison, 450);
   return trim($raison);
