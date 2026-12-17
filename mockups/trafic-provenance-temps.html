@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette — Provenance dans le temps</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#f0f0f1;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d2327}
+.wrap{max-width:1180px;margin:0 auto;padding:20px}
+h1{font-size:23px;font-weight:400;margin:0 0 6px}
+.note-maq{background:#fcf9e8;border-left:4px solid #dba617;padding:8px 12px;margin:0 0 16px}
+.card{background:#fff;border:1px solid #dcdcde;padding:14px 16px;margin-bottom:16px}
+.card h2{margin:0;font-size:15px}
+.head{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid #8c8f94;border-radius:3px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:4px 10px;font:inherit;cursor:pointer;color:#2c3338}
+.seg button+button{border-left:1px solid #8c8f94}
+.seg button.on{background:#2271b1;color:#fff}
+.opts{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+label.chk{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.leg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.leg span{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid #dcdcde;border-radius:12px;cursor:pointer;user-select:none;background:#fff}
+.leg span i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.leg span.off{opacity:.4;text-decoration:line-through}
+.leg span b{font-weight:600;color:#50575e}
+.leg .tout{border-style:dashed;color:#2271b1}
+.chart{position:relative}
+svg{display:block;width:100%;height:300px}
+.tip{position:absolute;pointer-events:none;background:#1d2327;color:#fff;padding:7px 10px;border-radius:3px;font-size:12px;white-space:nowrap;display:none;z-index:2}
+.tip div{display:flex;justify-content:space-between;gap:14px}
+.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.foot{color:#50575e;font-size:12px;margin-top:6px}
+.ghost{height:150px;background:repeating-linear-gradient(45deg,#f6f7f7,#f6f7f7 10px,#fff 10px,#fff 20px);border:1px dashed #c3c4c7;display:flex;align-items:center;justify-content:center;color:#787c82}
+.pills{display:flex;gap:6px}
+.pills a{padding:3px 9px;border:1px solid #c3c4c7;border-radius:3px;text-decoration:none;color:#2271b1;background:#fff}
+.pills a.on{background:#2271b1;color:#fff;border-color:#2271b1}
+</style></head><body><div class="wrap">
+<h1>Trafic</h1>
+<p class="note-maq"><b>Maquette</b> avec les vraies entrées de la prod (4 → 17 déc.). Remplace la carte « Par jour » et se place au-dessus de « Provenance ». Tout est cliquable.</p>
+<div class="pills" style="margin-bottom:14px"><a href="#">Aujourd’hui</a><a href="#">7 jours</a><a href="#" class="on">30 jours</a><a href="#">90 jours</a><a href="#">Personnalisé</a></div>
+<div class="card" style="background:#fff;display:flex;gap:30px;color:#50575e"><span>… boîtes du haut (Entrées, Aujourd’hui, Revenants…) inchangées …</span></div>
+
+<div class="card">
+  <div class="head">
+    <h2>Entrées dans le temps</h2>
+    <div class="opts">
+      <div class="seg" id="mode"><button data-m="n" class="on">Entrées</button><button data-m="pct">Part %</button></div>
+      <div class="seg" id="pas"><button data-p="j" class="on">Jour</button><button data-p="s">Semaine</button></div>
+      <label class="chk"><input type="checkbox" id="sponso" checked> Pubs à part</label>
+      <label class="chk"><input type="checkbox" id="total" checked> Total</label>
+    </div>
+  </div>
+  <div class="leg" id="leg"></div>
+  <div class="chart"><svg id="svg"></svg><div class="tip" id="tip"></div></div>
+  <p class="foot">Clic sur une provenance : l’afficher ou la masquer · double-clic : ne garder qu’elle · choix gardés pour la prochaine visite. Zone grise : compteur pas encore installé (avant le 4 déc.).</p>
+</div>
+
+<div class="card"><h2 style="margin-bottom:10px">Provenance</h2><div class="ghost">tableau Provenance actuel (inchangé)</div></div>
+<div class="card"><h2 style="margin-bottom:10px">Pages d’arrivée · Lieu des visiteurs · Temps engagé…</h2><div class="ghost">cartes actuelles (« Par jour » retirée)</div></div>
+</div>
+<script>
+const RAW={"2026-12-04": {"Autres sites": 1, "Direct / inconnu": 19, "Instagram": 3, "Google": 3, "Autres moteurs": 3, "Newsletter": 1}, "2026-12-05": {"Direct / inconnu": 40, "Clients (après achat)": 5, "Google": 31, "Autres moteurs": 7, "Pinterest": 4, "Facebook": 1}, "2026-12-06": {"Google": 39, "Direct / inconnu": 11, "IA (ChatGPT…)": 1, "Autres moteurs": 2, "Pinterest": 2}, "2026-12-07": {"Direct / inconnu": 17, "Google": 36, "Clients (après achat)": 3, "IA (ChatGPT…)": 5}, "2026-12-08": {"Direct / inconnu": 10, "Google": 18, "IA (ChatGPT…)": 2, "Autres moteurs": 6, "Clients (après achat)": 3, "YouTube": 1}, "2026-12-09": {"Google": 24, "Direct / inconnu": 12, "Clients (après achat)": 1, "Newsletter": 1, "IA (ChatGPT…)": 1, "Instagram": 3, "Facebook": 1}, "2026-12-10": {"Google": 35, "Autres moteurs": 1, "Direct / inconnu": 25, "Clients (après achat)": 2, "IA (ChatGPT…)": 3, "Pinterest": 1}, "2026-12-11": {"Direct / inconnu": 9, "Google": 21, "Instagram · sponsorisé": 31, "Facebook": 3, "Clients (après achat)": 6, "Instagram": 5, "Email": 1, "Autres moteurs": 2}, "2026-12-12": {"Google": 20, "Instagram": 3, "Instagram · sponsorisé": 44, "Direct / inconnu": 27, "Clients (après achat)": 4, "Email": 1, "Autres moteurs": 2, "Pinterest": 1}, "2026-12-13": {"Clients (après achat)": 2, "Google": 37, "Instagram · sponsorisé": 40, "Instagram": 3, "Autres moteurs": 4, "Direct / inconnu": 9, "Facebook": 1}, "2026-12-14": {"Direct / inconnu": 12, "Instagram · sponsorisé": 38, "Google": 29, "Pinterest": 1, "Autres moteurs": 3, "Campagne (UTM)": 1, "Instagram": 16, "Facebook": 1, "Clients (après achat)": 3, "IA (ChatGPT…)": 2}, "2026-12-15": {"Instagram · sponsorisé": 39, "IA (ChatGPT…)": 1, "Direct / inconnu": 12, "Instagram": 17, "Google": 22, "Pinterest": 2, "Autres moteurs": 3, "Facebook": 4}, "2026-12-16": {"Instagram · sponsorisé": 63, "Instagram": 34, "Google": 35, "Direct / inconnu": 6, "Autres moteurs": 4, "Pinterest": 1, "Facebook": 1}, "2026-12-17": {"Instagram · sponsorisé": 46, "Google": 17, "Instagram": 3, "Direct / inconnu": 29, "Newsletter": 1, "IA (ChatGPT…)": 1}}
+;
+const FAM=[
+ ['Google','#2271b1',['Google']],
+ ['Instagram','#c13584',['Instagram']],
+ ['Instagram · pub','#f08ac0',['Instagram · sponsorisé'],true],
+ ['Direct / inconnu','#8c8f94',['Direct / inconnu']],
+ ['Facebook','#1877f2',['Facebook']],
+ ['Pinterest','#e60023',['Pinterest']],
+ ['IA (ChatGPT…)','#7b5cd6',['IA (ChatGPT…)']],
+ ['Autres moteurs','#00a32a',['Autres moteurs']],
+ ['Clients (après achat)','#46b450',['Clients (après achat)']],
+ ['Autres','#dba617',['Newsletter','Email','Autres sites','YouTube','Campagne (UTM)']]
+];
+const st={mode:'n',pas:'j',sponso:true,total:true,off:new Set()};
+const jours=[];for(let d=new Date('2026-11-18');d<=new Date('2026-12-17');d.setDate(d.getDate()+1))jours.push(d.toISOString().slice(0,10));
+const debut='2026-12-04';
+function fams(){return FAM.filter(f=>st.sponso||!f[3]).map(f=>{if(!st.sponso&&f[0]==='Instagram')return[f[0],f[1],['Instagram','Instagram · sponsorisé']];return f;});}
+function series(){
+  const F=fams();
+  let pts=jours.map(j=>({j,v:F.map(f=>f[2].reduce((a,s)=>a+((RAW[j]||{})[s]||0),0)),mes:j>=debut}));
+  if(st.pas==='s'){const g=[];pts.forEach((p,i)=>{const k=Math.floor(i/7);if(!g[k])g[k]={j:p.j,v:F.map(()=>0),mes:false};p.v.forEach((x,ii)=>g[k].v[ii]+=x);g[k].mes=g[k].mes||p.mes;});pts=g;}
+  pts.forEach(p=>{p.t=p.v.reduce((a,b)=>a+b,0);});
+  return {F,pts};
+}
+const fmt=j=>new Date(j).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+function draw(){
+  const {F,pts}=series();const svg=document.getElementById('svg');const W=svg.clientWidth,H=300,L=36,R=10,T=10,B=26;
+  const iw=W-L-R,ih=H-T-B;const vis=F.map((f,i)=>!st.off.has(f[0]));
+  const val=(p,i)=>st.mode==='pct'?(p.t?p.v[i]/p.t*100:0):p.v[i];
+  let max=1;pts.forEach(p=>{F.forEach((f,i)=>{if(vis[i])max=Math.max(max,val(p,i));});if(st.total&&st.mode==='n')max=Math.max(max,p.t);});
+  const step=max>80?20:max>40?10:max>16?5:2;max=Math.ceil(max/step)*step;
+  const x=i=>L+(pts.length<2?iw/2:i*iw/(pts.length-1)),y=v=>T+ih-v/max*ih;
+  let s='';const i0=pts.findIndex(p=>p.mes);
+  if(i0>0)s+=`<rect x="${L}" y="${T}" width="${x(i0)-L-iw/(pts.length-1)/2}" height="${ih}" fill="#f6f7f7"/><text x="${L+8}" y="${T+16}" fill="#a7aaad" font-size="11">compteur pas encore installé</text>`;
+  for(let v=0;v<=max;v+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#f0f0f1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" fill="#787c82" font-size="11">${v}${st.mode==='pct'?'%':''}</text>`;
+  const ev=Math.ceil(pts.length/7);pts.forEach((p,i)=>{if(i%ev===0||i===pts.length-1)s+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===pts.length-1?'end':i===0?'start':'middle'}" fill="#787c82" font-size="11">${fmt(p.j)}</text>`;});
+  const path=fn=>pts.map((p,i)=>p.mes?`${x(i)},${y(fn(p))}`:null).filter(Boolean);
+  if(st.total&&st.mode==='n'){s+=`<polyline points="${path(p=>p.t).join(' ')}" fill="none" stroke="#1d2327" stroke-width="1.5" stroke-dasharray="4 3"/>`;}
+  F.forEach((f,i)=>{if(!vis[i])return;s+=`<polyline points="${path(p=>val(p,i)).join(' ')}" fill="none" stroke="${f[1]}" stroke-width="2.2" stroke-linejoin="round"/>`;});
+  s+=`<line id="cur" y1="${T}" y2="${T+ih}" stroke="#c3c4c7" visibility="hidden"/><rect id="hit" x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  svg.innerHTML=s;
+  const tip=document.getElementById('tip'),cur=svg.querySelector('#cur'),hit=svg.querySelector('#hit');
+  hit.onmousemove=e=>{const r=svg.getBoundingClientRect();const i=Math.max(0,Math.min(pts.length-1,Math.round((e.clientX-r.left-L)/iw*(pts.length-1))));const p=pts[i];
+    cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));cur.setAttribute('visibility','visible');
+    let h=`<b>${st.pas==='s'?'Semaine du ':''}${fmt(p.j)}</b>`;
+    if(!p.mes)h+='<div>pas encore mesuré</div>';else{F.map((f,ii)=>[f,ii]).filter(([f,ii])=>vis[ii]&&p.v[ii]).sort((a,b)=>p.v[b[1]]-p.v[a[1]]).forEach(([f,ii])=>{h+=`<div><span><i style="background:${f[1]}"></i>${f[0]}</span><span>${p.v[ii]}${p.t?' · '+Math.round(p.v[ii]/p.t*100)+'%':''}</span></div>`;});h+=`<div style="border-top:1px solid #50575e;margin-top:3px;padding-top:3px"><span>Total</span><span>${p.t}</span></div>`;}
+    tip.innerHTML=h;tip.style.display='block';const tx=x(i)+12;tip.style.left=(tx+tip.offsetWidth>W?x(i)-tip.offsetWidth-12:tx)+'px';tip.style.top='20px';};
+  hit.onmouseleave=()=>{tip.style.display='none';cur.setAttribute('visibility','hidden');};
+  // légende
+  const leg=document.getElementById('leg');const tot=F.map((f,i)=>pts.reduce((a,p)=>a+p.v[i],0));
+  leg.innerHTML=F.map((f,i)=>`<span data-f="${f[0]}" class="${vis[i]?'':'off'}"><i style="background:${f[1]}"></i>${f[0]} <b>${tot[i]}</b></span>`).join('')+'<span class="tout" data-t="1">Tout afficher</span>';
+  let clk;leg.querySelectorAll('span').forEach(el=>{
+    el.onclick=()=>{clearTimeout(clk);clk=setTimeout(()=>{if(el.dataset.t){st.off.clear();}else{const n=el.dataset.f;st.off.has(n)?st.off.delete(n):st.off.add(n);}draw();},220);};
+    el.ondblclick=()=>{clearTimeout(clk);if(el.dataset.t)return;st.off=new Set(fams().map(f=>f[0]).filter(n=>n!==el.dataset.f));draw();};
+  });
+}
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));document.getElementById('total').parentNode.style.opacity=st.mode==='pct'?.4:1;draw();});
+document.querySelectorAll('#pas button').forEach(b=>b.onclick=()=>{st.pas=b.dataset.p;document.querySelectorAll('#pas button').forEach(x=>x.classList.toggle('on',x===b));draw();});
+document.getElementById('sponso').onchange=e=>{st.sponso=e.target.checked;draw();};
+document.getElementById('total').onchange=e=>{st.total=e.target.checked;draw();};
+addEventListener('resize',draw);draw();
+</script></body></html>
