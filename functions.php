@@ -4917,13 +4917,19 @@ function sapi_guide_query_products(array $answers, array $categories) {
     ($v_petite && $taille === 'petite' && in_array($hauteur, ['haute', 'confortable'], true))
   );
 
-  if (in_array('suspensions', $categories) && !$allow_vertical) {
-    $tax_query[] = [
-      'taxonomy' => 'pa_format',
-      'field'    => 'slug',
-      'terms'    => ['vertical'],
-      'operator' => 'NOT IN',
+  /* Les règles de format ne visent que les SUSPENSIONS. Dès que la sélection
+     mélangeait les types (sortie inconnue), elles écartaient aussi les lampes et
+     lampadaires de ce format : Simone et Estelle, verticales, ne sortaient jamais. */
+  $hors_suspensions_ou_pas = function ($format) {
+    return [
+      'relation' => 'OR',
+      ['taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => ['suspensions'], 'operator' => 'NOT IN'],
+      ['taxonomy' => 'pa_format', 'field' => 'slug', 'terms' => [$format], 'operator' => 'NOT IN'],
     ];
+  };
+
+  if (in_array('suspensions', $categories) && !$allow_vertical) {
+    $tax_query[] = $hors_suspensions_ou_pas('vertical');
   }
 
   // Règle B : exclure format horizontal dans les espaces étroits + hauts
@@ -4932,12 +4938,7 @@ function sapi_guide_query_products(array $answers, array $categories) {
     ($h_petite_haute && $taille === 'petite' && $hauteur === 'haute')
   );
   if ($exclude_horizontal && in_array('suspensions', $categories)) {
-    $tax_query[] = [
-      'taxonomy' => 'pa_format',
-      'field'    => 'slug',
-      'terms'    => ['horizontal'],
-      'operator' => 'NOT IN',
-    ];
+    $tax_query[] = $hors_suspensions_ou_pas('horizontal');
   }
 
   // Ampoule filter based on room (reuses $piece from above)
@@ -4957,7 +4958,7 @@ function sapi_guide_query_products(array $answers, array $categories) {
   $args = [
     'post_type'      => 'product',
     'post_status'    => 'publish',
-    'posts_per_page' => 20,
+    'posts_per_page' => 50, // tout le catalogue : à 20, les fiches récentes étaient coupées AVANT le classement
     'tax_query'      => $tax_query,
     'orderby'        => 'menu_order date',
     'order'          => 'ASC',
@@ -4969,7 +4970,7 @@ function sapi_guide_query_products(array $answers, array $categories) {
      modèles étiquetés « Enfant » par Robin. Les règles de catégorie, de format
      et de taille s'appliquent ; PAS le filtre ampoule : l'étiquette est un choix
      explicite de Robin (Mireille et Estelle, ampoule dégagée, en font partie).
-     Le classement met quand même les ampoules entourées devant.
+     Même chose pour le classement (sapi_conseiller_rank_products).
      Si aucun modèle étiqueté ne convient : sélection habituelle, filtre ampoule compris. */
   $univers = isset($rules['univers_by_piece'][$piece]) ? $rules['univers_by_piece'][$piece] : '';
   $univers_term = ($univers && taxonomy_exists('pa_univers')) ? get_term_by('slug', $univers, 'pa_univers') : false;
@@ -5152,6 +5153,8 @@ function sapi_guide_collect_results($query, array $answers, $skip_exclusions = f
     $ampoule_terms = get_the_terms($product->get_id(), 'pa_type-ampoule');
     $ampoule = ($ampoule_terms && !is_wp_error($ampoule_terms)) ? $ampoule_terms[0]->name : '';
     $ampoule_slug = ($ampoule_terms && !is_wp_error($ampoule_terms)) ? $ampoule_terms[0]->slug : '';
+    // TOUTES les positions (Simone en a deux) : le classement ne doit pas dépendre de la première lue.
+    $ampoule_slugs = ($ampoule_terms && !is_wp_error($ampoule_terms)) ? wp_list_pluck($ampoule_terms, 'slug') : [];
 
     // Univers (ex. « Enfant »), vide pour la plupart des modèles
     $univers_terms = taxonomy_exists('pa_univers') ? get_the_terms($product->get_id(), 'pa_univers') : false;
@@ -5292,8 +5295,10 @@ function sapi_guide_collect_results($query, array $answers, $skip_exclusions = f
       'format_slug'     => $format_slug,
       'type_ampoule'    => $ampoule,
       'type_ampoule_slug' => $ampoule_slug,
+      'type_ampoule_slugs' => $ampoule_slugs,
       'univers'         => $univers,
       'total_sales'     => (int) $product->get_total_sales(),
+      'date_ts'         => $product->get_date_created() ? $product->get_date_created()->getTimestamp() : 0,
       'ambiance'        => $ambiance_url,
       'variations'        => isset($all_vars) ? $all_vars : [],
       'best_variation_id' => isset($best_var) ? (int) $best_var['variation_id'] : 0,
@@ -5411,9 +5416,15 @@ function sapi_conseiller_get_rules() {
  * Reproduit la mécanique du simulateur (assets/guide-filtrage-simulateur.html,
  * fonctions ranks/score) : la priorité ne fait que CLASSER (n'exclut jamais).
  * Chaque produit reçoit un rang 0/1 par critère (ampoule / catégorie / format),
- * combinés en un score lexicographique selon l'ordre d'importance ; tri stable
- * (à score égal, on garde l'ordre d'entrée = ventes / menu_order). En mode
+ * combinés en un score lexicographique selon l'ordre d'importance. En mode
  * 'strict', on ne garde que le meilleur score.
+ *
+ * Règles de Robin du 17/12, pour TOUTES les pièces :
+ *   1. à score égal, le meilleur rythme de ventes (ventes par mois) passe devant ;
+ *   2. un seul modèle par nom ;
+ *   3. sortie électrique inconnue : on alterne les types de luminaires.
+ * Ce sont des priorités : aucun modèle n'est jamais exclu pour ses ventes.
+ * Les règles 2 et 3 sont dans sapi_conseiller_diversifier().
  *
  * @param array $products Produits enrichis (sortie de sapi_guide_collect_results)
  * @param array $answers  Réponses {piece, sortie, taille, ...}
@@ -5425,7 +5436,8 @@ function sapi_conseiller_rank_products(array $products, array $answers, $rules =
     $rules = sapi_conseiller_get_rules();
   }
   if (empty($products) || empty($rules['prio'])) {
-    return $products; // priorité désactivée → ordre inchangé (ventes / menu_order)
+    // priorité désactivée → ordre d'entrée, mais toujours un seul modèle par nom
+    return sapi_conseiller_diversifier($products, isset($answers['sortie']) ? $answers['sortie'] : '');
   }
 
   $piece  = isset($answers['piece'])  ? $answers['piece']  : '';
@@ -5443,6 +5455,11 @@ function sapi_conseiller_rank_products(array $products, array $answers, $rules =
     $pp = isset($rules['ampoule_pref_by_piece'][$piece]) ? $rules['ampoule_pref_by_piece'][$piece] : '';
     if ($pp && in_array($pp, $amp_filter, true)) $amp_pref = $pp;
   }
+  /* Sélection par étiquette (chambre d'enfant) : l'étiquette de Robin passe avant
+     la position d'ampoule, pour le classement comme pour le filtre. */
+  if (!empty($rules['univers_by_piece'][$piece]) && !array_filter($products, function ($p) { return empty($p['univers']); })) {
+    $amp_pref = '';
+  }
   $cat_pref = isset($rules['cat_priority_by_sortie'][$sortie]) ? $rules['cat_priority_by_sortie'][$sortie] : '';
   $fmt_pref = isset($rules['format_pref_by_piece'][$piece]) ? $rules['format_pref_by_piece'][$piece] : '';
 
@@ -5451,7 +5468,8 @@ function sapi_conseiller_rank_products(array $products, array $answers, $rules =
   foreach ($products as $idx => $p) {
     $cats = isset($p['categories']) && is_array($p['categories']) ? $p['categories'] : [];
     $is_susp = in_array('suspensions', $cats, true);
-    $r_amp = $amp_pref ? (((isset($p['type_ampoule_slug']) ? $p['type_ampoule_slug'] : '') === $amp_pref) ? 0 : 1) : 0;
+    $amp_slugs = !empty($p['type_ampoule_slugs']) ? (array) $p['type_ampoule_slugs'] : [isset($p['type_ampoule_slug']) ? $p['type_ampoule_slug'] : ''];
+    $r_amp = $amp_pref ? (in_array($amp_pref, $amp_slugs, true) ? 0 : 1) : 0;
     $r_cat = $cat_pref ? (in_array($cat_pref, $cats, true) ? 0 : 1) : 0;
     $r_fmt = ($fmt_pref && $is_susp) ? (((isset($p['format_slug']) ? $p['format_slug'] : '') === $fmt_pref) ? 0 : 1) : 0;
 
@@ -5464,8 +5482,8 @@ function sapi_conseiller_rank_products(array $products, array $answers, $rules =
   }
 
   usort($tmp, function ($a, $b) {
-    if ($a['score'] !== $b['score']) return $a['score'] - $b['score'];
-    return $a['idx'] - $b['idx']; // tri stable : ordre d'origine à score égal
+    return [$a['score'], sapi_conseiller_rythme_ventes($b['p']), $b['p']['date_ts'] ?? 0, $a['idx']]
+       <=> [$b['score'], sapi_conseiller_rythme_ventes($a['p']), $a['p']['date_ts'] ?? 0, $b['idx']];
   });
 
   // Mode strict : ne garder que le(s) meilleur(s) score(s).
@@ -5474,7 +5492,56 @@ function sapi_conseiller_rank_products(array $products, array $answers, $rules =
     $tmp = array_values(array_filter($tmp, function ($x) use ($best) { return $x['score'] === $best; }));
   }
 
-  return array_map(function ($x) { return $x['p']; }, $tmp);
+  return sapi_conseiller_diversifier(array_map(function ($x) { return $x['p']; }, $tmp), $sortie);
+}
+
+/**
+ * Ventes par mois depuis la publication de la fiche. Aucun seuil : un modèle
+ * récent qui se vend monte, un ancien qui se vend peu descend tout seul.
+ * « + 1 » : une nouveauté sans vente part avec une vente d'avance, sinon elle
+ * vaudrait zéro, comme un vieux modèle jamais vendu. Cette avance fond avec le
+ * temps. L'âge compte au moins un mois, pour ne pas diviser par quelques jours.
+ */
+function sapi_conseiller_rythme_ventes(array $p) {
+  $ventes = (int) ($p['total_sales'] ?? 0);
+  if (empty($p['date_ts'])) return 0.0;
+  $mois = max(1, (time() - (int) $p['date_ts']) / MONTH_IN_SECONDS);
+  return ($ventes + 1) / $mois;
+}
+
+/**
+ * Un seul modèle par nom (Gédéon existe en suspension ET en lampe à poser) ;
+ * tant que la sortie électrique est inconnue, alternance des types : un de
+ * chaque, puis on recommence.
+ *
+ * @param array  $products Produits déjà classés
+ * @param string $sortie   Réponse « sortie » ('' ou 'ne-sais-pas' = inconnue)
+ */
+function sapi_conseiller_diversifier(array $products, $sortie = '') {
+  $melanger = ($sortie === '' || $sortie === 'ne-sais-pas');
+  $files = []; // type → produits, dans l'ordre d'apparition des types
+  foreach ($products as $p) {
+    $type = ($melanger && !empty($p['categories'])) ? (string) reset($p['categories']) : 'tous';
+    $files[$type][] = $p;
+  }
+
+  $out = [];
+  $vus = [];
+  while ($files) {
+    foreach (array_keys($files) as $type) {
+      // Premier modèle de ce type dont le nom n'est pas déjà sorti.
+      while ($files[$type]) {
+        $p = array_shift($files[$type]);
+        $nom = sanitize_title(isset($p['title']) ? $p['title'] : '');
+        if ($nom !== '' && isset($vus[$nom])) continue;
+        $vus[$nom] = true;
+        $out[] = $p;
+        break;
+      }
+      if (!$files[$type]) unset($files[$type]);
+    }
+  }
+  return $out;
 }
 
 /* ═══════════════════════════════════════════════════════════

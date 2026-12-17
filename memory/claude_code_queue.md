@@ -10,7 +10,8 @@
 - Liste de Robin (17/12) : Simone, Gédéon (suspension + lampe), Odette, Mireille, Estelle → étiquetés en **prod** (attribut créé, sans effet tant que le code n'y est pas).
 - 2e lot (poussé sur test dans le commit « Contenu du coffret ») : l'étiquette passe avant le filtre ampoule (Mireille, Estelle) et, en grande pièce, avant la règle « 2 tailles ou moins » si elle écarte tout.
 - Recette sur test OK le 17/12, **en prod le 17/12**.
-- 3e lot (17/12, à pousser) : textes alignés sur la sélection. Plus jamais « tamisée » en chambre d'enfant (texte générique, consigne IA du chat, du conseil et de l'email, rejet si l'IA l'écrit quand même) ; « Cette grande taille… » seulement à partir de 50 cm (`assets/sapi-modal-conseiller.js`). Fiches prod corrigées : Gédéon suspension et Simone = ampoule entourée, Estelle sans « Description courte ».
+- 3e lot (17/12, commité) : textes alignés sur la sélection. Plus jamais « tamisée » en chambre d'enfant (texte générique, consigne IA du chat, du conseil et de l'email, rejet si l'IA l'écrit quand même) ; « Cette grande taille… » seulement à partir de 50 cm (`assets/sapi-modal-conseiller.js`). Fiches prod corrigées : Gédéon suspension et Simone = ampoule entourée, Estelle sans « Description courte ».
+- 4e lot (17/12, à pousser), **toutes les pièces** : à score égal, ventes par mois depuis la publication (ventes + 1 / mois, aucun seuil) ; un seul modèle par nom ; types alternés tant que la sortie est inconnue (`sapi_conseiller_rythme_ventes()`, `sapi_conseiller_diversifier()`). Toutes les positions d'ampoule sont lues (Simone). Requête portée de 20 à 50 fiches. Les exclusions de format (vertical / horizontal) ne visent plus que les suspensions : Simone et Estelle, verticales, étaient écartées à tort. En chambre d'enfant, l'étiquette passe aussi avant la préférence d'ampoule dans le classement.
 
 ---
 

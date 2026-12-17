@@ -378,7 +378,7 @@ function sapi_rules_admin_render() {
       echo '</div>';
 
       // ===== Catégorie prioritaire par sortie =====
-      sapi_rules_card('Catégorie prioritaire par sortie', 'Couche priorité (ne filtre rien). Utile UNIQUEMENT quand une sélection mélange plusieurs catégories en même temps (ex. Prise 230V) : met celle-ci devant. « Aucune » = ordre WooCommerce par défaut.');
+      sapi_rules_card('Catégorie prioritaire par sortie', 'Couche priorité (ne filtre rien). Utile UNIQUEMENT quand une sélection mélange plusieurs catégories en même temps (ex. Prise 230V) : met celle-ci devant. « Aucune » = pas de préférence.');
       sapi_rules_table_map_single('cat_priority_by_sortie', $V['sorties'], $V['cats'], $R['cat_priority_by_sortie'], true);
       echo '</div>';
 
@@ -403,7 +403,7 @@ function sapi_rules_admin_render() {
       echo '</div>';
 
       // ===== Priorité : activation, mode, ordre d'importance =====
-      sapi_rules_card('Priorité (classement)', 'La couche priorité classe les produits sans jamais les exclure (sauf mode strict).');
+      sapi_rules_card('Priorité (classement)', 'La couche priorité classe les produits sans jamais les exclure (sauf mode strict). À égalité, le modèle qui fait le plus de ventes par mois depuis sa publication passe devant. Un même nom n\'apparaît qu\'une fois, et les types de luminaires alternent tant que la sortie électrique n\'est pas connue.');
       ?>
       <div class="bools">
         <label class="chk"><input type="checkbox" name="rules[prio]" value="1" <?php checked(!empty($R['prio'])); ?>> Activer le classement par priorité</label>
