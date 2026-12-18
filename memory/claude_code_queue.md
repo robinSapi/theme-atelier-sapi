@@ -4,6 +4,17 @@
 
 ---
 
+## [LIVRÉ — 2026-12-19] Offre −10 % : sortie de la popup cookies, posée sur la fiche produit
+**Par :** Cowork · non commité. Maquette validée par Robin (« Offre −10 % hors popup »).
+- `inc/sapi-offre-bienvenue.php` + `assets/sapi-offre-bienvenue.js` (nouveaux) : carte repliée sous « Ajouter au panier », sauf carte cadeau. Inscription Brevo #6, `SOURCE=ficheproduit`. Cookies `sapi_pending_coupon` (remise) et `sapi_offre_prise` (carte masquée).
+- `front-page.php` : ligne −10 % dans le bloc newsletter, mêmes cookies au succès.
+- `functions.php` : le coupon refusé par le panier (article exclu) ne fait plus perdre la remise, elle est retentée à l'ajout suivant.
+- Snippets « Sapi Cookie Popup » (cookies seuls) et « Sapi Trafic » (offre vue / ouverte / email laissé) : à jour sur TEST seulement.
+- ⚠️ Prod, dans cet ordre : thème, puis snippets 20 et 37, puis vider le cache (une page en cache garderait l'ancienne popup, dont l'envoi d'email ne répond plus).
+- Reste : libellés « écran −10 % » et valeur `open` dans l'onglet Web du hub.
+
+---
+
 ## [LIVRÉ — 2026-12-17] Robin Conseiller : décrochages par parcours, filtres dans les en-têtes
 **Par :** Cowork · non commité. Maquette validée par Robin (« Robin Conseiller : suivi par parcours »).
 - `inc/sapi-conseiller-parcours.php` (nouveau) : quatre blocs « où les gens décrochent » (page Conseil, questionnaire complet, fiche produit, sélecteur de pièce), filtres `f[colonne][]` du tableau, provenances (nom + couleur) en un seul endroit. « Réseaux sociaux » devient « Page Conseil ».

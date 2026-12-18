@@ -29227,3 +29227,135 @@ html.sapi-amp-picker-open { overflow: hidden; }
 @media (min-width: 769px) {
   .mobile-menu-overlay.mm { display: none; }
 }
+
+/* ========================================
+   OFFRE DE BIENVENUE −10 % (18/12/2026)
+   Fiche produit : inc/sapi-offre-bienvenue.php · Accueil : .newsletter__offre
+   ======================================== */
+.offre-bienvenue {
+  margin: 1rem 0;
+  padding: 12px 16px 12px 20px;
+  background: var(--color-warm);
+  border: 1px solid rgba(var(--color-wood-rgb), 0.35);
+  border-radius: 12px;
+}
+.offre-bienvenue[hidden],
+.offre-bienvenue [hidden] { display: none !important; }
+.offre-bienvenue button { text-transform: none; letter-spacing: normal; }
+.offre-bienvenue button::after { content: none; }
+.offre-bienvenue .offre-bienvenue__ouvrir,
+.offre-bienvenue .offre-bienvenue__ouvrir:hover {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--color-dark);
+  text-align: left;
+  transform: none;
+  box-shadow: none;
+}
+.offre-bienvenue__taux {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--color-orange);
+}
+.offre-bienvenue__texte {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.offre-bienvenue .offre-bienvenue__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 8px;
+  background: var(--color-orange);
+  color: var(--color-white);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+.offre-bienvenue .offre-bienvenue__cta:disabled { opacity: 0.6; cursor: wait; }
+@media (hover: hover) {
+  .offre-bienvenue .offre-bienvenue__ouvrir:hover .offre-bienvenue__cta,
+  .offre-bienvenue button.offre-bienvenue__cta:hover {
+    background: var(--color-orange-hover);
+    transform: none;
+    box-shadow: 0 4px 12px rgba(227, 91, 36, 0.25);
+  }
+}
+.offre-bienvenue__form { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.offre-bienvenue__intro { display: flex; align-items: center; gap: 14px; }
+.offre-bienvenue__intro label { margin: 0; font-size: 14px; line-height: 1.4; color: var(--color-dark); }
+.offre-bienvenue__ligne { display: flex; gap: 8px; }
+.offre-bienvenue__ligne input[type="email"] {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-wood);
+  border-radius: 8px;
+  background: var(--color-white);
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--color-dark);
+}
+.offre-bienvenue__ligne input[aria-invalid="true"] { border-color: var(--color-error); }
+.offre-bienvenue__erreur { margin: 0; font-size: 13px; color: var(--color-error); }
+.offre-bienvenue__erreur:empty { display: none; }
+.offre-bienvenue__legal { margin: 0; font-size: 12px; line-height: 1.45; color: var(--color-gray); }
+.offre-bienvenue__merci {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-dark);
+  outline: none;
+}
+.offre-bienvenue__merci svg { flex-shrink: 0; color: var(--color-green); }
+@media (max-width: 768px) {
+  .offre-bienvenue { padding: 10px 12px; }
+  .offre-bienvenue .offre-bienvenue__ouvrir,
+  .offre-bienvenue .offre-bienvenue__ouvrir:hover,
+  .offre-bienvenue__intro { gap: 8px; }
+  .offre-bienvenue__taux { font-size: 40px; }
+  .offre-bienvenue__texte { font-size: 13px; }
+  .offre-bienvenue .offre-bienvenue__cta { padding: 0 14px; }
+  .offre-bienvenue__ligne { flex-direction: column; }
+  .offre-bienvenue__ligne input[type="email"] { flex: none; width: 100%; }
+}
+
+.newsletter--band .newsletter__offre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: -12px 0 24px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #fff;
+}
+.newsletter--band .newsletter__offre span {
+  font-family: var(--font-display);
+  font-size: 42px;
+  font-weight: 400;
+  line-height: 1;
+  color: #ffe7cc;
+}
+@media (max-width: 768px) {
+  .newsletter--band .newsletter__offre { flex-direction: column; gap: 4px; }
+}

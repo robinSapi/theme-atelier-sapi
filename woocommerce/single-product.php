@@ -479,8 +479,11 @@ get_header();
           ?>
         </div>
 
-        <!-- Réassurance inline (au-dessus du fold) -->
         <?php if (!$is_carte_cadeau) : ?>
+        <!-- Offre de bienvenue −10 % (inc/sapi-offre-bienvenue.php) -->
+        <?php sapi_offre_bienvenue_render(); ?>
+
+        <!-- Réassurance inline (au-dessus du fold) -->
         <div class="product-reassurance-v2">
           <?php if (!$is_accessoire) : ?>
           <div class="reassurance-item-v2">

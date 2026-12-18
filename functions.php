@@ -172,6 +172,10 @@ require_once get_template_directory() . '/inc/sapi-emails-commande.php';
 // Tableau classe CSS => taille du cadre, à tenir à jour si une mise en page change.
 require_once get_template_directory() . '/inc/sapi-image-sizes.php';
 
+// Offre de bienvenue −10 % contre un email, sur la fiche produit (18/12/2026).
+// Remplace l'écran −10 % de la popup cookies.
+require_once get_template_directory() . '/inc/sapi-offre-bienvenue.php';
+
 // Catalogue B2B (prescripteurs) — Temps 1. Source de données + mapping specs +
 // champs ACF éditoriaux. Chargé front ET admin (ACF acf/init + rendu template).
 require_once get_template_directory() . '/inc/catalogue-data.php';
@@ -6425,7 +6429,7 @@ function sapi_newsletter_subscribe() {
     $code = wp_remote_retrieve_response_code($response);
 
     if ($code === 201 || $code === 204) {
-        wp_send_json_success(['message' => 'Bienvenue dans la famille Sâpi !']);
+        wp_send_json_success(['message' => 'C\'est noté ! Tes 10 % s\'appliqueront tout seuls au panier.']);
     }
 
     $body = json_decode(wp_remote_retrieve_body($response), true);
@@ -8535,8 +8539,9 @@ add_filter( 'robots_txt', function ( $output ) {
  * ============================================================
  * COUPON BIENVENUE10 — Auto-application via cookie
  * ============================================================
- * Le snippet popup cookies (sapi-cookie-popup) pose le cookie
- * `sapi_pending_coupon` quand un visiteur laisse son email. On lit ce cookie
+ * La fiche produit (inc/sapi-offre-bienvenue.php) et le bloc newsletter de
+ * l'accueil posent le cookie `sapi_pending_coupon` quand un visiteur laisse son
+ * email (jusqu'au 18/12/2026 : la popup cookies). On lit ce cookie
  * ici pour appliquer automatiquement le coupon BIENVENUE10 dès qu'un produit
  * est ajouté au panier, puis on détruit le cookie pour ne plus rejouer.
  *
@@ -8559,6 +8564,11 @@ function sapi_auto_apply_welcome_coupon() {
     sapi_clear_pending_coupon_cookie();
     return;
   }
+
+  // Panier qui n'a pas droit à la remise (article exclu, minimum non atteint…) :
+  // on garde le cookie sans rien afficher, et on réessaiera au prochain ajout.
+  $discounts = new WC_Discounts($cart);
+  if (is_wp_error($discounts->is_coupon_valid(new WC_Coupon($coupon_code)))) return;
 
   // apply_coupon() affiche lui-même les notices WC (succès ou refus).
   // Qu'il soit accepté ou refusé, on détruit le cookie pour ne pas rejouer
@@ -8593,13 +8603,8 @@ function sapi_welcome_coupon_success_message($msg, $msg_code, $coupon) {
 
 /**
  * Galerie Inspiration — handler AJAX inscription newsletter Brevo (liste #6).
- * Mirroir du handler `sapi_brevo_subscribe` du snippet popup cookies, mais
+ * Même principe que `sapi_offre_bienvenue_inscrire` (inc/sapi-offre-bienvenue.php), mais
  * avec SOURCE = "inspiration" pour distinguer l'origine côté Brevo.
- *
- * Pourquoi un handler dédié plutôt que de réutiliser celui du snippet :
- * - Le snippet hardcode SOURCE = 'popup', non paramétrable.
- * - Garde le snippet (gestion par Robin via Code Snippets) totalement indépendant
- *   du déploiement du thème.
  */
 if (!function_exists('sapi_get_brevo_api_key')) {
   function sapi_get_brevo_api_key() {

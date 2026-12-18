@@ -953,6 +953,7 @@ $process_steps = [
     <span class="newsletter__eyebrow">La lettre de l'atelier</span>
     <h2 class="newsletter__title">Reste dans la lumière</h2>
     <p class="newsletter-subtitle">Une fois par mois, je te raconte un nouveau modèle, un coin de l'atelier, une astuce déco. Pas de spam, juste l'essentiel.</p>
+    <p class="newsletter__offre" data-sapi-offre="accueil"><span>−10%</span> sur ta première commande, dans le premier email</p>
   <form class="newsletter-form" action="#" method="post" id="newsletter-form">
     <!-- Honeypot anti-spam -->
     <div style="display:none;" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
@@ -996,6 +997,12 @@ $process_steps = [
           feedback.style.color = '#018501';
           feedback.textContent = res.data.message;
           input.value = '';
+          // Remise appliquée seule au panier, et offre masquée sur les fiches produit
+          // (mêmes cookies que assets/sapi-offre-bienvenue.js).
+          var fin = '; expires=' + new Date(Date.now() + 365 * 864e5).toUTCString() + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+          document.cookie = 'sapi_pending_coupon=BIENVENUE10' + fin;
+          document.cookie = 'sapi_offre_prise=1' + fin;
+          document.dispatchEvent(new CustomEvent('sapi:offre', { detail: { etat: 'envoyee' } }));
         } else {
           feedback.style.color = '#E35B24';
           feedback.textContent = res.data.message;

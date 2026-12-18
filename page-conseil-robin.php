@@ -24,15 +24,6 @@ nocache_headers();
   <meta charset="<?php bloginfo('charset'); ?>">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <?php wp_head(); ?>
-  <?php /* ⚠️ LE POPUP « -10 % » NE DOIT PAS SE SUPERPOSER AU CONSEILLER.
-           Le snippet cookies (Code Snippets) enchaîne consentement puis écran
-           promo email. Ici le visiteur va déjà laisser son email à Robin : un
-           second formulaire par-dessus serait absurde. Le snippet saute l'écran
-           promo quand ce cookie existe. Cookie de SESSION (sans date) : il
-           disparaît à la fermeture du navigateur, on ne retire pas le popup
-           pour toujours à quelqu'un qui repartirait sans rien laisser.
-           La fenêtre de consentement est masquée aussi, voir en bas. */ ?>
-  <script>try{if(!/(?:^|;\s*)sapi_promo_dismissed=1/.test(document.cookie)){document.cookie='sapi_promo_dismissed=1; path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'');}}catch(e){}</script>
 </head>
 <body <?php body_class('sapi-landing-conseil'); ?>>
 <?php wp_body_open(); ?>
