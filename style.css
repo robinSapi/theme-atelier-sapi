@@ -16611,6 +16611,9 @@ body.woocommerce-order-pay .woocommerce-privacy-policy-text a {
   margin: 0.5rem 0 0.25rem 0;
 }
 
+/* WooCommerce ajoute 2em sous le formulaire : l'espacement vient déjà du gap de .product-info-v2 */
+.woocommerce .product-info-v2 .product-form-v2 form.cart { margin-bottom: 0; }
+
 /* Override WooCommerce variations */
 .product-form-v2 .variations_form {
   margin: 0;
@@ -17215,7 +17218,9 @@ body.woocommerce-order-pay .woocommerce-privacy-policy-text a {
   border-top: 1px solid rgba(0, 0, 0, 0.05);
 }
 
-.product-quick-pay:empty {
+.product-quick-pay:empty,
+/* Pas de paiement rapide affiché : il ne reste que la balise invisible de GTM */
+.product-quick-pay:not(:has(> :not(.gtm4wp_single_productdata))) {
   display: none;
 }
 
@@ -17231,7 +17236,7 @@ body.woocommerce-order-pay .woocommerce-privacy-policy-text a {
   grid-template-columns: repeat(3, 1fr);
   gap: 0.75rem;
   padding: 1.25rem;
-  margin: 1rem 0;
+  margin: 0; /* espacement : gap de .product-info-v2 */
   background: linear-gradient(135deg, rgba(147, 125, 104, 0.06) 0%, rgba(251, 246, 234, 0.8) 100%);
   border-radius: 12px;
   border: 1px solid rgba(147, 125, 104, 0.12);
@@ -29233,7 +29238,7 @@ html.sapi-amp-picker-open { overflow: hidden; }
    Fiche produit : inc/sapi-offre-bienvenue.php · Accueil : .newsletter__offre
    ======================================== */
 .offre-bienvenue {
-  margin: 1rem 0;
+  margin: 0;
   padding: 12px 16px 12px 20px;
   background: var(--color-warm);
   border: 1px solid rgba(var(--color-wood-rgb), 0.35);
