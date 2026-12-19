@@ -17230,6 +17230,9 @@ body.woocommerce-order-pay .woocommerce-privacy-policy-text a {
   margin: 0;
 }
 
+/* Apple Pay / Google Pay (WooPayments) : sans bouton affiché, pas de marge vide */
+.woocommerce .product-info-v2 .wcpay-express-checkout-wrapper:not(:has(.is-ready)) { margin: 0; }
+
 /* ---- REASSURANCE V2 - Bloc Premium ---- */
 .product-reassurance-v2 {
   display: grid;
