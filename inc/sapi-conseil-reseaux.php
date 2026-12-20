@@ -30,6 +30,13 @@
  *     Robin répond lui-même, rien ne part tout seul.
  *   - -10 % BIENVENUE10 conservé, dans le mail de Robin.
  *
+ * DEPUIS LE 20/12/2026, MÊME PARCOURS SUR LE SITE (« Projet personnalisé par
+ * mail ») : bouton « Affiner ma sélection » sous le carrousel de
+ * /mes-creations/?piece=…, carte « Tu hésites ? » dans la grille et les pages
+ * de catégorie. Mêmes écrans, même table, mêmes mails. Après l'email, le
+ * visiteur voit sa sélection et peut donner d'autres détails
+ * (`sapi_conseil_affiner`) : la même demande est mise à jour.
+ *
  * ⚠️ CETTE TABLE STOCKE DES EMAILS, à l'inverse de `wp_sapi_megafilter_sessions`
  * (décision du 27/08 : plus aucune adresse dans les sessions). Ici c'est
  * nécessaire, l'email doit partir PLUS TARD. La purge (`sapi_conseil_purger`)
@@ -39,7 +46,7 @@
 if (!defined('ABSPATH')) exit;
 
 define('SAPI_CONSEIL_TEMPLATE', 'page-conseil-robin.php');
-if (!defined('SAPI_CONSEIL_DB_VERSION')) define('SAPI_CONSEIL_DB_VERSION', '5');
+if (!defined('SAPI_CONSEIL_DB_VERSION')) define('SAPI_CONSEIL_DB_VERSION', '6');
 
 /** La page courante est-elle la landing « Conseil de Robin » ? */
 function sapi_is_landing_conseil() {
@@ -80,7 +87,11 @@ function sapi_conseil_landing_textes() {
       'taille'          => 'Quelle taille fait %s ?', // %s = « ton salon »
       'taille_escalier' => 'Quel type d\'escalier ?',
       'sortie'          => "Où vas-tu l'installer ?",
+      'hauteur'         => 'Quelle hauteur sous plafond ?',
+      'style'           => 'Quel style pour %s ?',
     ],
+    // « Donner plus de détails », après l'email. Hauteur : seulement au plafond.
+    'details' => ['hauteur', 'style'],
     // nom : la case · la : « Va pour … ! » · ta : « Quelle taille fait … ? » · f : féminin
     'pieces' => [
       'cuisine'        => ['nom' => 'Cuisine',        'la' => 'la cuisine',           'ta' => 'ta cuisine',           'f' => true],
@@ -109,9 +120,28 @@ function sapi_conseil_landing_textes() {
         'pas-de-sortie' => ['nom' => 'Sur prise',  'sous' => 'lampe, lampadaire'],
         'ne-sais-pas'   => ['nom' => 'Je ne sais pas'],
       ],
+      'hauteur' => [
+        'standard'    => ['nom' => 'Standard',    'sous' => 'moins de 2,50 m'],
+        'confortable' => ['nom' => 'Confortable', 'sous' => '2,50 à 3 m'],
+        'haute'       => ['nom' => 'Haute',       'sous' => 'plus de 3 m'],
+        'ne-sais-pas' => ['nom' => 'Je ne sais pas'],
+      ],
+      'style' => [
+        'moderne' => ['nom' => 'Moderne', 'sous' => 'tons clairs'],
+        'ancien'  => ['nom' => 'Ancien',  'sous' => 'pierre, bois, tons chauds'],
+        'neutre'  => ['nom' => 'Pas de préférence'],
+      ],
     ],
-    // Icônes de cette page (les pièces gardent celles du questionnaire).
+    /* Icônes de cette page (les pièces gardent celles du questionnaire).
+       « question-réponse » l'emporte sur « réponse » : `standard` existe pour
+       l'escalier ET pour la hauteur. */
     'icones' => [
+      'hauteur-standard'    => '<path d="M3 5h18M3 19h18"/><path d="M12 9v6M10 11l2-2 2 2M10 13l2 2 2-2"/>',
+      'hauteur-confortable' => '<path d="M3 4h18M3 20h18"/><path d="M12 7v10M10 9l2-2 2 2M10 15l2 2 2-2"/>',
+      'hauteur-haute'       => '<path d="M3 2h18M3 22h18"/><path d="M12 5v14M10 7l2-2 2 2M10 17l2 2 2-2"/>',
+      'style-moderne'       => '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h16M12 4v16"/>',
+      'style-ancien'        => '<path d="M4 21V10a8 8 0 0 1 16 0v11"/><path d="M8 21V11a4 4 0 0 1 8 0v10M2 21h20"/>',
+      'style-neutre'        => '<path d="M8.5 8.5a3.6 3.6 0 0 1 7 1.2c0 2.4-3.5 3.3-3.5 5.3"/><path d="M12 19h.01"/>',
       'petite'        => '<rect x="8.5" y="8.5" width="7" height="7" rx="1"/>',
       'moyenne'       => '<rect x="5.5" y="5.5" width="13" height="13" rx="1"/>',
       'grande'        => '<rect x="2" y="2" width="20" height="20" rx="1.5"/>',
@@ -176,7 +206,10 @@ function sapi_conseil_create_table() {
      `statut` : 'a_traiter' → 'envoi' (verrou pendant l'envoi) → 'envoye',
      ou 'repondu' (Robin a répondu depuis sa boîte), ou 'annule'.
      `corps` : texte brut éditable par Robin ; la ligne [photo] devient la
-     photo du luminaire `produit_id` à l'envoi. */
+     photo du luminaire `produit_id` à l'envoi.
+     `edite_le` : Robin a retouché le texte, plus aucun brouillon ne le remplace.
+     `affine_etat` : détails donnés après l'email. 'refait' (brouillon refait),
+     'garde' (texte de Robin gardé, à relire), 'apres_envoi' (mail déjà parti). */
   $sql = "CREATE TABLE $table (
     id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -201,6 +234,9 @@ function sapi_conseil_create_table() {
     verrou_le DATETIME NULL DEFAULT NULL,
     alternatives VARCHAR(60) NOT NULL DEFAULT '',
     photos TEXT NULL,
+    edite_le DATETIME NULL DEFAULT NULL,
+    affine_le DATETIME NULL DEFAULT NULL,
+    affine_etat VARCHAR(12) NOT NULL DEFAULT '',
     PRIMARY KEY  (id),
     KEY statut (statut),
     KEY envoi_prevu (envoi_prevu),
@@ -222,7 +258,7 @@ add_action('init', function () {
      table présente mais un ALTER raté laisserait l'étape 2 morte en silence
      (updates et SELECT sur des colonnes absentes renvoient faux sans bruit). */
   if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $table)) !== $table) return;
-  if (!$wpdb->get_var("SHOW COLUMNS FROM $table LIKE 'photos'")) return;
+  if (!$wpdb->get_var("SHOW COLUMNS FROM $table LIKE 'affine_etat'")) return;
   /* ⚠️ Les demandes nées AVANT l'étape 2 (recette de l'étape 1) n'ont pas de
      brouillon et leurs 24 h sont échues : sans ça, le premier cron les
      préparerait et les enverrait d'un coup, sans relecture. On les annule. */
@@ -443,6 +479,14 @@ function sapi_ajax_conseil_lead() {
   $session_id = isset($_POST['session_id']) ? sanitize_text_field(wp_unslash($_POST['session_id'])) : '';
   $session_id = mb_substr($session_id, 0, 36);
   $source_url = isset($_POST['source_url']) ? esc_url_raw(wp_unslash($_POST['source_url'])) : '';
+  /* D'où vient la demande. Vide = page /conseil/ des réseaux. */
+  $origines = [
+    'selection' => 'Bouton « Affiner ma sélection »',
+    'carte'     => 'Carte « Tu hésites ? » de Mes créations',
+    'categorie' => 'Carte « Tu hésites ? » d\'une catégorie',
+  ];
+  $origine = isset($_POST['origine']) ? sanitize_key(wp_unslash($_POST['origine'])) : '';
+  $origine = isset($origines[$origine]) ? $origine : '';
 
   /* Mode : un commentaire = Robin répond lui-même, rien ne part seul.
      (Étape 3 : une photo aura le même effet.) */
@@ -524,10 +568,11 @@ function sapi_ajax_conseil_lead() {
 
   // Mail à Robin
   $piece_label = $labels['piece'] ?? '';
-  $subject = ($mode === 'manuel' ? '[Conseil réseaux · à toi de répondre] ' : '[Conseil réseaux] ')
+  $canal   = $origine !== '' ? 'Conseil site' : 'Conseil réseaux';
+  $subject = ($mode === 'manuel' ? '[' . $canal . ' · à toi de répondre] ' : '[' . $canal . '] ')
     . ($prenom !== '' ? $prenom : $email) . ($piece_label !== '' ? ' · ' . $piece_label : '');
 
-  $body  = "Nouvelle demande depuis la page Conseil de Robin (réseaux sociaux).\n\n";
+  $body  = ($origine !== '' ? 'Nouvelle demande depuis le site. ' . $origines[$origine] . '.' : 'Nouvelle demande depuis la page Conseil de Robin (réseaux sociaux).') . "\n\n";
   $body .= "── Visiteur ──\n" . $prenom . ' <' . $email . ">\n\n";
   $body .= "── Projet ──\n" . (!empty($answers) ? sapi_megafilter_format_project_text($answers, $labels) : '(aucune réponse transmise)') . "\n\n";
   if ($precisions !== '') {
@@ -557,7 +602,7 @@ function sapi_ajax_conseil_lead() {
     'Content-Type: text/plain; charset=UTF-8',
     // Adresse seule : un prénom avec virgule casserait l'en-tête.
     'Reply-To: ' . $email,
-    'X-Sapi-Origine: Page « Conseil de Robin » (réseaux sociaux)',
+    'X-Sapi-Origine: ' . ($origine !== '' ? 'Projet par mail (site)' : 'Page « Conseil de Robin » (réseaux sociaux)'),
   ]);
   if (!$sent) {
     error_log('[sapi-conseil] wp_mail vers Robin échoué pour la demande ' . $demande_id);
@@ -588,12 +633,194 @@ function sapi_ajax_conseil_lead() {
     sapi_megafilter_marquer_contact_envoye($session_id);
   }
 
-  wp_send_json_success(['prenom' => $prenom]);
+  /* `ref` : de quoi compléter CETTE demande plus tard. Absente des réponses
+     silencieuses de l'anti-spam ci-dessus, volontairement. */
+  wp_send_json_success(['prenom' => $prenom, 'ref' => $demande_id ? sapi_conseil_ref($demande_id) : '']);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
+   Jeton frais : les pages du site sont en cache, leur nonce et leur time-trap
+   peuvent avoir plus de 24 h. La modale en demande un neuf à l'ouverture.
+   (La page /conseil/ n'est jamais en cache, elle n'en a pas besoin.)
+   ───────────────────────────────────────────────────────────────────────── */
+add_action('wp_ajax_sapi_conseil_jeton', 'sapi_ajax_conseil_jeton');
+add_action('wp_ajax_nopriv_sapi_conseil_jeton', 'sapi_ajax_conseil_jeton');
+function sapi_ajax_conseil_jeton() {
+  nocache_headers();
+  $tt = sapi_time_trap_new();
+  wp_send_json_success(['nonce' => wp_create_nonce('sapi-megafilter'), 'ts' => $tt['ts'], 'tsig' => $tt['sig']]);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Revenir sur sa demande : la référence, le lien des mails, les détails
+   ───────────────────────────────────────────────────────────────────────── */
+
+/** Référence publique d'une demande : numéro + signature, indevinable. */
+function sapi_conseil_ref($id) {
+  $id = (int) $id;
+  return $id . '-' . substr(hash_hmac('sha256', 'sapi-demande-' . $id, wp_salt('auth')), 0, 24);
+}
+
+/** La demande que désigne une référence, ou null. */
+function sapi_conseil_par_ref($ref) {
+  if (!is_string($ref) || !preg_match('/^(\d{1,12})-[a-f0-9]{24}$/', $ref, $m)) return null;
+  if (!hash_equals(sapi_conseil_ref((int) $m[1]), $ref)) return null;
+  return sapi_conseil_get((int) $m[1]);
+}
+
+/** Lien « Revoir ma sélection » des mails. Vide si la pièce n'est pas une des 7. */
+function sapi_conseil_lien_selection($row) {
+  $answers = json_decode((string) $row->answers, true) ?: [];
+  if (empty($answers['piece'])) return '';
+  return add_query_arg('demande', sapi_conseil_ref($row->id), home_url('/mes-creations/'));
+}
+
+/* Le lien ne porte que la référence : on envoie vers la sélection avec les
+   DERNIÈRES réponses, même si elles ont changé depuis le mail. La référence
+   passe dans le fragment (#), que le navigateur garde pour lui : elle ne part
+   ni dans les statistiques ni dans le cache. */
+add_action('template_redirect', function () {
+  if (empty($_GET['demande']) || !is_string($_GET['demande'])) return;
+  if (!function_exists('is_shop') || !is_shop()) return;
+  if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
+  nocache_headers();
+  $ref  = sanitize_text_field(wp_unslash($_GET['demande']));
+  $row  = sapi_conseil_par_ref($ref);
+  $base = home_url('/mes-creations/');
+  list($answers) = sapi_megafilter_sanitize_project($row ? (json_decode((string) $row->answers, true) ?: []) : []);
+  if (!$row || empty($answers['piece'])) {
+    wp_safe_redirect($base, 302);
+    exit;
+  }
+  $params = json_decode(sapi_immersion_signature($answers), true) ?: $answers; // ordre canonique
+  $params += ['utm_source' => 'conseil-reseaux', 'utm_medium' => 'email', 'utm_campaign' => 'conseil-robin'];
+  $suite = in_array($row->statut, ['envoye', 'repondu'], true) ? (($row->affine_etat ?? '') === 'apres_envoi' ? '.apres' : '.recu') : '';
+  wp_safe_redirect(add_query_arg($params, $base) . '#demande=' . $ref . $suite, 302);
+  exit;
+}, 1);
+
+/**
+ * « Donner plus de détails » / « Modifier mes réponses », après l'email.
+ * La MÊME demande est mise à jour, jamais une seconde :
+ *   - mail pas parti, texte pas retouché par Robin : brouillon refait ;
+ *   - texte retouché par Robin : gardé, et plus rien ne part seul ;
+ *   - mail déjà parti : rien ne repart, Robin est prévenu.
+ */
+add_action('wp_ajax_sapi_conseil_affiner', 'sapi_ajax_conseil_affiner');
+add_action('wp_ajax_nopriv_sapi_conseil_affiner', 'sapi_ajax_conseil_affiner');
+function sapi_ajax_conseil_affiner() {
+  if (!sapi_guide_check_rate_limit()) {
+    wp_send_json_error(['message' => 'rate_limit', 'fallback' => 'Trop de demandes pour le moment. Réessaie dans une heure.']);
+  }
+  $row = sapi_conseil_par_ref(isset($_POST['ref']) ? sanitize_text_field(wp_unslash($_POST['ref'])) : '');
+  $raw = isset($_POST['project']) ? json_decode(wp_unslash($_POST['project']), true) : null;
+  if (!$row || $row->email === '' || !is_array($raw)) {
+    wp_send_json_error(['message' => 'introuvable', 'fallback' => 'Je ne retrouve pas ta demande. Écris-moi à robin@atelier-sapi.fr.']);
+  }
+  list($answers, $labels) = sapi_megafilter_sanitize_project($raw['answers'] ?? [], $raw['labels'] ?? []);
+  $avant   = json_decode((string) $row->answers, true) ?: [];
+  $l_avant = json_decode((string) $row->labels, true) ?: [];
+  if (empty($answers['piece']) || $answers['piece'] !== ($avant['piece'] ?? '')) {
+    wp_send_json_error(['message' => 'piece', 'fallback' => 'Je ne retrouve pas ta demande. Écris-moi à robin@atelier-sapi.fr.']);
+  }
+  // Réponse inchangée : on garde le mot d'origine (il a pu être écrit à la main).
+  foreach ($answers as $k => $v) {
+    if (isset($avant[$k], $l_avant[$k]) && $avant[$k] === $v) $labels[$k] = $l_avant[$k];
+  }
+  $labels = sapi_conseil_landing_labels($answers, $labels);
+
+  /* Écrit seulement si la ligne est encore dans l'état lu : le cron peut
+     l'envoyer, Robin peut enregistrer son texte au même moment. Sinon on
+     relit et on décide à nouveau. */
+  global $wpdb;
+  $etat = '';
+  $fait = false;
+  for ($essai = 0; $essai < 3 && !$fait; $essai++) {
+    if ($essai) $row = sapi_conseil_get((int) $row->id);
+    $a_traiter = ($row->statut === 'a_traiter'); // sinon : envoyé, répondu ou annulé
+    if (sapi_immersion_signature($answers) === sapi_immersion_signature(json_decode((string) $row->answers, true) ?: [])) {
+      wp_send_json_success(['apres' => !$a_traiter]);
+    }
+    $data = [
+      'answers'   => wp_json_encode($answers),
+      'labels'    => wp_json_encode($labels),
+      'affine_le' => current_time('mysql'),
+    ];
+    if (!$a_traiter) {
+      $etat = 'apres_envoi';
+    } elseif ($row->edite_le) {
+      $etat = 'garde';
+      $data['mode'] = 'manuel'; // son texte parle peut-être des anciennes réponses
+    } else {
+      $etat = 'refait';
+      $data['brouillon_le'] = null;
+    }
+    $data['affine_etat'] = $etat;
+    $n = $wpdb->update(sapi_conseil_table(), $data, [
+      'id' => (int) $row->id, 'statut' => $row->statut, 'edite_le' => $row->edite_le, 'answers' => $row->answers,
+    ]);
+    if ($n === false) break;
+    $fait = $n > 0;
+  }
+  if (!$fait) {
+    error_log('[sapi-conseil] affinage non enregistré, demande ' . (int) $row->id . ' : ' . $wpdb->last_error);
+    wp_send_json_error(['message' => 'save_failed', 'fallback' => 'Petit souci de mon côté. Réessaie dans un instant.']);
+  }
+  $parti = ($etat === 'apres_envoi');
+
+  if ($etat === 'refait') {
+    wp_schedule_single_event(time(), 'sapi_conseil_preparer_event', [(int) $row->id]);
+  }
+  /* Robin est prévenu dès que c'est à lui d'agir. Demande « auto » dont le
+     brouillon est simplement refait : rien à faire, pas de mail. */
+  if ($etat !== 'refait' || $row->mode === 'manuel') {
+    $intro = [
+      'garde'       => "Cette personne a précisé son projet alors que tu avais déjà retouché ton mail. Ton texte est gardé et ne partira pas seul : relis-le, puis envoie-le.",
+      'apres_envoi' => $row->statut === 'annule'
+        ? "Cette personne a précisé son projet alors que tu avais annulé sa demande. Rien ne part tout seul : à toi de voir si tu lui réponds."
+        : "Cette personne a précisé son projet après l'envoi de ton conseil. Rien ne repart tout seul : à toi de voir si tu lui réécris.",
+      'refait'      => "Cette personne attend ta réponse (elle a laissé un mot ou une photo) et vient de préciser son projet. Réponds-lui avec les réponses ci-dessous, pas celles du premier mail.",
+    ][$etat];
+    $body  = $intro . "\n\n── Projet à jour ──\n" . sapi_megafilter_format_project_text($answers, $labels) . "\n\n";
+    $body .= admin_url('admin.php?page=sapi-conseil-reseaux&demande=' . (int) $row->id) . "\n";
+    $ok = wp_mail('robin@atelier-sapi.fr', '[Conseil] Projet affiné : ' . ($row->prenom !== '' ? $row->prenom : $row->email), $body, [
+      'Content-Type: text/plain; charset=UTF-8',
+      'Reply-To: ' . $row->email,
+      'X-Sapi-Origine: Projet affiné après la demande de conseil',
+    ]);
+    if (!$ok) error_log('[sapi-conseil] mail « projet affiné » non envoyé à Robin, demande ' . (int) $row->id);
+  }
+  wp_send_json_success(['apres' => $parti]);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Carte « Tu hésites ? » : grille de Mes créations et pages de catégorie.
+   Le clic est pris par sapi-modal-conseiller.js ([data-projet-mail]).
+   ───────────────────────────────────────────────────────────────────────── */
+
+/** Page de catégorie de luminaires (pas les accessoires ni la carte cadeau). */
+function sapi_categorie_avec_projet() {
+  return function_exists('is_product_category') && is_product_category() && !is_product_category(['accessoires', 'carte-cadeau']);
+}
+
+/** @param string $origine 'carte' (grille) ou 'categorie' (bandeau pleine largeur) */
+function sapi_render_carte_projet($origine = 'carte') { ?>
+  <div class="carte-projet<?php echo $origine === 'categorie' ? ' carte-projet--bandeau' : ''; ?>">
+    <span class="carte-projet__photo"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'medium', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'loading' => 'lazy']); // phpcs:ignore WordPress.Security.EscapeOutput ?></span>
+    <div class="carte-projet__textes">
+      <h3 class="carte-projet__titre">Tu hésites&nbsp;?</h3>
+      <p class="carte-projet__texte">Je te prépare un <strong>projet personnalisé</strong> pour ta pièce.</p>
+    </div>
+    <div class="carte-projet__action">
+      <button type="button" class="carte-projet__bouton" data-projet-mail="<?php echo esc_attr($origine); ?>">C'est parti</button>
+      <span class="carte-projet__note">3 questions, réponse par mail</span>
+    </div>
+  </div>
+<?php }
+
+/* ─────────────────────────────────────────────────────────────────────────
    Écrans de la modale propres à la landing
-   Appelé depuis sapi_render_conseiller_modal(), uniquement sur la landing.
+   Appelé depuis sapi_render_conseiller_modal(), partout où la modale existe.
    ───────────────────────────────────────────────────────────────────────── */
 function sapi_conseil_landing_entete($id, $mot) {
   /* Photo de Robin, un mot manuscrit, une ligne dessous : le même haut
@@ -605,7 +832,7 @@ function sapi_conseil_landing_entete($id, $mot) {
                 <span class="landing-tete__mot" data-landing-mot="<?php echo esc_attr($id); ?>"><?php echo esc_html($mot); ?></span>
                 <span class="landing-tete__sous" data-landing-sous="<?php echo esc_attr($id); ?>"></span>
                 <?php if ($id === 'question') : ?>
-                <span class="landing-tete__sous" data-landing-promesse><?php echo wp_kses(__('3 questions, et je t\'envoie ton <strong>projet personnalisé</strong> par mail.', 'theme-sapi-maison'), ['strong' => []]); ?></span>
+                <span class="landing-tete__sous" data-landing-promesse><?php echo wp_kses(__('<span>3 questions</span>, et je t\'envoie ton <strong>projet personnalisé</strong> par mail.', 'theme-sapi-maison'), ['strong' => [], 'span' => []]); ?></span>
                 <?php endif; ?>
               </span>
             </div>
@@ -694,10 +921,13 @@ function sapi_render_conseil_lead_screens() {
       <section class="modal__screen" data-screen="s-lead-merci" hidden>
         <div class="modal__body">
           <div class="modal__body-content landing-ecran">
-            <?php sapi_conseil_landing_entete('merci', 'À très vite'); ?>
-            <h2 class="h2 landing-titre"><?php esc_html_e('Merci', 'theme-sapi-maison'); ?></h2>
-            <p class="landing-merci"><?php esc_html_e('Tu viens de recevoir un mail de confirmation. Je regarde ton projet et je t\'envoie mon conseil sous 3 jours.', 'theme-sapi-maison'); ?></p>
-            <button type="button" class="lead-form__submit" data-action="lead-exit"><?php esc_html_e('Voir les créations', 'theme-sapi-maison'); ?></button>
+            <?php sapi_conseil_landing_entete('merci', 'C\'est envoyé !'); ?>
+            <h2 class="h2 landing-titre">En attendant&nbsp;?</h2>
+            <div class="landing-suite">
+              <button type="button" class="lead-form__submit" data-action="lead-exit" data-merci-voir><?php esc_html_e('Voir ma sélection', 'theme-sapi-maison'); ?></button>
+              <button type="button" class="landing-fantome" data-action="projet-details" data-merci-details><?php esc_html_e('Donner plus de détails', 'theme-sapi-maison'); ?></button>
+              <span class="landing-suite__note" data-merci-note></span>
+            </div>
           </div>
         </div>
       </section>

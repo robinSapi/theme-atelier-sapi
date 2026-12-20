@@ -528,13 +528,15 @@ function sapi_maison_enqueue_assets() {
      rien de ce qui sert la boutique : pills, GA4 de /mes-creations/,
      immersion. `$sapi_landing` les écarte ci-dessous. */
   $sapi_landing = function_exists('sapi_is_landing_conseil') && sapi_is_landing_conseil();
-  if (class_exists('WooCommerce') && (is_shop() || is_product() || $sapi_landing)) {
+  /* Pages de catégorie (20/12) : la modale seule, pour la carte « Tu hésites ? ». */
+  $sapi_categorie = function_exists('sapi_categorie_avec_projet') && sapi_categorie_avec_projet();
+  if (class_exists('WooCommerce') && (is_shop() || is_product() || $sapi_landing || $sapi_categorie)) {
     require_once get_template_directory() . '/inc/guide-data.php';
 
     // Pills catégorie sur /mes-creations/ (Chantier 3) — filtrage AJAX-less
     // de la grille basse par data-categories.
     $mes_creations_pills_js_path = get_template_directory() . '/assets/sapi-mes-creations-pills.js';
-    if (!$sapi_landing && file_exists($mes_creations_pills_js_path)) {
+    if (!$sapi_landing && !$sapi_categorie && file_exists($mes_creations_pills_js_path)) {
       wp_enqueue_script(
         'sapi-mes-creations-pills',
         get_template_directory_uri() . '/assets/sapi-mes-creations-pills.js',
@@ -546,7 +548,7 @@ function sapi_maison_enqueue_assets() {
 
     // Tracking GA4 sur /mes-creations/ (Chantier 4) — 5 events via dataLayer.push
     $mes_creations_ga4_js_path = get_template_directory() . '/assets/sapi-mes-creations-ga4.js';
-    if (!$sapi_landing && file_exists($mes_creations_ga4_js_path)) {
+    if (!$sapi_landing && !$sapi_categorie && file_exists($mes_creations_ga4_js_path)) {
       wp_enqueue_script(
         'sapi-mes-creations-ga4',
         get_template_directory_uri() . '/assets/sapi-mes-creations-ga4.js',
@@ -568,7 +570,7 @@ function sapi_maison_enqueue_assets() {
     // over-photo). Chargé partout sur la boutique : il s'auto-désactive si
     // le body n'est pas en mode immersion (pas de ?piece= valide).
     $immersion_js_path = get_template_directory() . '/assets/sapi-mescreations-immersion.js';
-    if (!$sapi_landing && file_exists($immersion_js_path)) {
+    if (!$sapi_landing && !$sapi_categorie && file_exists($immersion_js_path)) {
       wp_enqueue_script(
         'sapi-mescreations-immersion',
         get_template_directory_uri() . '/assets/sapi-mescreations-immersion.js',
@@ -649,7 +651,8 @@ function sapi_maison_enqueue_assets() {
            prénom + email au lieu de la sélection, et toute sortie mène à
            /mes-creations/. */
         'landing'             => $sapi_landing,
-        'landingTextes'       => $sapi_landing ? sapi_conseil_landing_textes() : null,
+        // Aussi sur le site : parcours « Projet personnalisé par mail » (20/12).
+        'landingTextes'       => sapi_conseil_landing_textes(),
         'exitUrl'             => home_url('/mes-creations/'),
       ]);
       // Tâche 4b — conseils génériques par pièce (bulle initiale du chat),
@@ -4002,7 +4005,8 @@ function sapi_megafilter_labels_from_slugs(array $filters) {
 function sapi_render_conseiller_modal() {
   if (!class_exists('WooCommerce')) return;
   $is_landing = function_exists('sapi_is_landing_conseil') && sapi_is_landing_conseil();
-  if (!(is_shop() || is_product() || $is_landing)) return;
+  $is_categorie = function_exists('sapi_categorie_avec_projet') && sapi_categorie_avec_projet();
+  if (!(is_shop() || is_product() || $is_landing || $is_categorie)) return;
 
   $pencil_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
   $arrow_svg  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
@@ -4342,7 +4346,7 @@ function sapi_render_conseiller_modal() {
         </div>
       </section>
 
-      <?php if ($is_landing) sapi_render_conseil_lead_screens(); ?>
+      <?php sapi_render_conseil_lead_screens(); ?>
 
     </div><!-- /.conseiller-card--modal -->
   </div>
@@ -7714,9 +7718,11 @@ function sapi_megafilter_admin_compute_stats($filters) {
   $chat_q = "SELECT COUNT(*) FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . ' ai_chat_used = 1';
   $chat_used = (int) ($args ? $wpdb->get_var($wpdb->prepare($chat_q, $args)) : $wpdb->get_var($chat_q));
 
-  /* Sans la page Conseil : chaque email qu'elle récolte marque aussi la session
-     « contact envoyé », et il a son propre chiffre dans son bloc. */
-  $contacts_q = "SELECT COUNT(*) FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . " contact_submitted = 1 AND entry_point <> 'reseaux'";
+  /* Sans les demandes de conseil par mail (page Conseil et site) : chaque email
+     récolté marque aussi la session « contact envoyé », et il a son propre
+     chiffre dans son bloc. */
+  $hors_projet = sapi_conseiller_schema_pret() ? " AND parcours <> 'projet'" : '';
+  $contacts_q = "SELECT COUNT(*) FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . " contact_submitted = 1 AND entry_point <> 'reseaux'" . $hors_projet;
   $contacts = (int) ($args ? $wpdb->get_var($wpdb->prepare($contacts_q, $args)) : $wpdb->get_var($contacts_q));
 
   /* Delta % vs période précédente (sauf si period = 'all'). Comme le total
@@ -7761,7 +7767,7 @@ function sapi_megafilter_admin_compute_stats($filters) {
   $top_hors = $args ? $wpdb->get_results($wpdb->prepare($hors_q, $args)) : $wpdb->get_results($hors_q);
 
   // Breakdown contacts par kind (uniquement parmi les soumis)
-  $contact_break_q = "SELECT contact_kind, COUNT(*) AS c FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . " contact_submitted = 1 AND entry_point <> 'reseaux' GROUP BY contact_kind";
+  $contact_break_q = "SELECT contact_kind, COUNT(*) AS c FROM $table $where_sql " . ($where_sql ? 'AND' : 'WHERE') . " contact_submitted = 1 AND entry_point <> 'reseaux'" . $hors_projet . " GROUP BY contact_kind";
   $contact_breakdown = $args ? $wpdb->get_results($wpdb->prepare($contact_break_q, $args)) : $wpdb->get_results($contact_break_q);
 
   return [
@@ -8073,7 +8079,7 @@ function sapi_megafilter_admin_page() {
                   <?php else : ?><span class="dash">—</span><?php endif; ?>
                 </td>
                 <td>
-                  <?php if ($r->contact_submitted && $r->entry_point === 'reseaux') : ?>
+                  <?php if ($r->contact_submitted && ($r->entry_point === 'reseaux' || ($r->parcours ?? '') === 'projet')) : ?>
                     <span class="pill pill--small" style="background:<?php echo esc_attr($provenances['reseaux'][1]); ?>;">Email</span>
                   <?php elseif ($r->contact_submitted) :
                     $kind_class = $contact_kind_pill[$r->contact_kind] ?? 'pill--simple';

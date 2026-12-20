@@ -48,6 +48,12 @@ function sapi_conseil_email_message($corps) {
   return $html;
 }
 
+/** Bouton de mail : plein orange, ou contour. */
+function sapi_conseil_email_bouton($url, $texte, $plein = true) {
+  $style = $plein ? 'background-color:#E35B24;color:#FFFFFF;border:2px solid #E35B24;' : 'background-color:#FEFDFB;color:#B8451A;border:2px solid #E35B24;';
+  return '<a href="' . esc_url($url) . '" target="_blank" style="display:inline-block;' . $style . "padding:12px 30px;font-family:'Montserrat',Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;border-radius:50px;text-decoration:none;\">" . esc_html($texte) . '</a>';
+}
+
 /**
  * Mail complet. `$row` : ligne de wp_sapi_conseil_demandes.
  */
@@ -63,6 +69,7 @@ function sapi_conseil_email_html($row) {
     $p = sapi_conseil_email_produit($aid);
     if ($p) $autres[] = $p;
   }
+  $revoir = sapi_conseil_lien_selection($row);
   $avatar = home_url('/wp-content/uploads/2026/03/Robin-face-avec-Alice-lhelice.jpg');
   $logo   = 'https://atelier-sapi.fr/wp-content/uploads/2024/12/logo_sapi.png';
   $site   = home_url('/');
@@ -190,6 +197,16 @@ function sapi_conseil_email_html($row) {
           </tr>
 <?php endif; ?>
 
+<?php if ($revoir !== '') : ?>
+          <!-- Toute la sélection -->
+          <tr>
+            <td align="center" style="padding:<?php echo $autres ? '0' : '8px'; ?> 24px 32px;">
+              <p style="margin:0 0 14px;<?php echo $f; ?>font-size:15px;color:#323232;line-height:24px;">Et toute ta sélection est toujours là :</p>
+              <?php echo sapi_conseil_email_bouton($revoir, 'Revoir ma sélection', false); // phpcs:ignore ?>
+            </td>
+          </tr>
+<?php endif; ?>
+
           <!-- Code -->
           <tr>
             <td style="background-color:#FAF6F0;padding:28px 32px;">
@@ -252,7 +269,7 @@ function sapi_conseil_email_html($row) {
    24/11) : la personne a une trace immédiate, et le -10 % arrive au moment
    où elle est la plus intéressée. Le mail de Robin, plus tard, le rappelle.
    ───────────────────────────────────────────────────────────────────────── */
-function sapi_conseil_accuse_html($prenom) {
+function sapi_conseil_accuse_html($prenom, $revoir = '') {
   $f  = "font-family:'Montserrat',Arial,Helvetica,sans-serif;";
   $sp = "font-family:'Square Peg',Georgia,serif;";
   $bonjour = $prenom !== '' ? 'Merci ' . $prenom . ' !' : 'Merci !';
@@ -266,15 +283,21 @@ function sapi_conseil_accuse_html($prenom) {
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800&family=Square+Peg&display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background-color:#F5EDE4;<?php echo $f; ?>">
-  <div style="display:none;max-height:0;overflow:hidden;">Robin va lire ton projet et t'envoie son conseil sous 3 jours.</div>
+  <div style="display:none;max-height:0;overflow:hidden;">Je regarde ton projet et je t'envoie mon conseil sous 3 jours.</div>
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5EDE4;"><tr><td align="center" style="padding:16px 0;">
     <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px;background-color:#FEFDFB;">
       <tr><td align="center" style="padding:32px 24px 16px;"><img src="https://atelier-sapi.fr/wp-content/uploads/2024/12/logo_sapi.png" alt="Atelier Sâpi" width="130" style="display:block;max-width:130px;height:auto;"></td></tr>
       <tr><td align="center" style="padding:16px 24px 6px;"><h1 style="margin:0;<?php echo $sp; ?>font-size:44px;font-weight:400;color:#937D68;line-height:50px;">Demande bien reçue</h1></td></tr>
       <tr><td align="center" style="padding:8px 36px 26px;">
         <p style="margin:0 0 10px;<?php echo $f; ?>font-size:16px;font-weight:600;color:#323232;"><?php echo esc_html($bonjour); ?></p>
-        <p style="margin:0;<?php echo $f; ?>font-size:15px;color:#323232;line-height:26px;">Robin va lire ton projet et t'envoie son conseil sous 3 jours, par mail, à cette adresse.</p>
+        <p style="margin:0;<?php echo $f; ?>font-size:15px;color:#323232;line-height:26px;">Je regarde ton projet et je t'envoie mon conseil sous 3 jours, à cette adresse.</p>
       </td></tr>
+<?php if ($revoir !== '') : ?>
+      <tr><td align="center" style="padding:0 32px 30px;">
+        <p style="margin:0 0 14px;<?php echo $f; ?>font-size:15px;color:#323232;line-height:24px;">Ta sélection t'attend sur le site. Tu peux encore préciser ton projet, j'en tiendrai compte.</p>
+        <?php echo sapi_conseil_email_bouton($revoir, 'Revoir ma sélection'); // phpcs:ignore ?>
+      </td></tr>
+<?php endif; ?>
       <tr><td style="background-color:#FAF6F0;padding:28px 32px;">
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:2px dashed #937D68;background-color:#FBF6EA;border-radius:12px;"><tr><td align="center" style="padding:20px 16px;">
           <p style="margin:0;<?php echo $f; ?>font-size:12px;font-weight:600;color:#937D68;text-transform:uppercase;letter-spacing:2px;">Pour te remercier d'avoir répondu</p>
@@ -299,8 +322,8 @@ function sapi_conseil_envoyer_accuse($id) {
   if (!$row || $row->email === '') return false;
   $ok = wp_mail(
     $row->email,
-    'Demande bien reçue, Robin regarde ton projet',
-    sapi_conseil_accuse_html((string) $row->prenom),
+    'Demande bien reçue, je regarde ton projet',
+    sapi_conseil_accuse_html((string) $row->prenom, sapi_conseil_lien_selection($row)),
     [
       'Content-Type: text/html; charset=UTF-8',
       'From: Robin - Atelier Sâpi <robin@atelier-sapi.fr>',

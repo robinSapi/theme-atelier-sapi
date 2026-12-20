@@ -433,16 +433,13 @@ get_header();
           // Le texte est mis à jour en live par sapi-help-pill.js selon sapiProject.
           if ($product->is_type('variable') && !$is_accessoire && !$is_carte_cadeau) {
             $render_help_pill = function () {
-              /* `data-action="open-modal"` : GARDÉ volontairement bien qu'aucun clic ne
-                 passe par lui (l'écouteur est dans sapi-help-pill.js). C'est le seul
-                 crochet qui permettra de réparer le retour du focus au clavier
-                 (questions_ouvertes §2.4). `data-modal-state` en revanche n'était lu
-                 par personne : la pill code son état en dur. Retiré. */
+              /* Depuis le 20/12 le clic déplie l'aide rapide juste dessous
+                 (deux questions, sans modale ni email) : sapi-help-pill.js. */
               /* 25/11/2026 : enveloppe = support des deux états (.is-ideal fond
                  blanc + coche verte / .is-reco fond sombre + bouton « Appliquer »,
                  frère de la pastille : un bouton ne peut pas en contenir un autre). */
               echo '<span class="conseiller-pill-wrap" data-help-pill-wrap>';
-              echo '<button type="button" class="conseiller-pill-secondary" id="robin-product-pill" data-action="open-modal" data-help-pill>';
+              echo '<button type="button" class="conseiller-pill-secondary" id="robin-product-pill" data-help-pill aria-expanded="false" aria-controls="sapi-aide-rapide">';
               echo '<span class="conseiller-pill-secondary__avatar">' . sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'thumbnail', ['alt' => '', 'class' => 'conseiller-pill-secondary__img', 'loading' => 'lazy']) . '</span>';
               /* Le texte normal est AUSSI porté par un attribut : le JS le
                  restaure depuis là, jamais depuis le contenu affiché. Lire le
@@ -456,6 +453,7 @@ get_header();
               echo '</button>';
               echo '<button type="button" class="conseiller-pill-apply" data-help-pill-apply hidden>' . esc_html__('Appliquer', 'theme-sapi-maison') . '</button>';
               echo '</span>';
+              echo '<div class="aide-rapide" id="sapi-aide-rapide" data-aide-rapide data-produit="' . esc_attr(get_the_title()) . '" hidden></div>';
             };
             add_action('woocommerce_before_single_variation', $render_help_pill, 5);
           }

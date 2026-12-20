@@ -150,8 +150,12 @@ if (function_exists('sapi_maison_breadcrumbs')) {
         </a>
       <?php
 
-        // CTA simple après le 4ème produit — mène vers le méga-filtre /mes-creations/
-        if ($product_count === 4) :
+        // Après le 4e luminaire (ou le dernier s'il y en a moins) : projet par mail.
+        if (sapi_categorie_avec_projet() && $product_count === min(4, count($ordered_ids))) {
+          sapi_render_carte_projet('categorie');
+        }
+        // Accessoires, carte cadeau : simple lien vers /mes-creations/.
+        if ($product_count === 4 && !sapi_categorie_avec_projet()) :
         ?>
           <div class="category-affiner-cta">
             <a href="<?php echo esc_url(home_url('/mes-creations/')); ?>" class="category-affiner-cta__link">

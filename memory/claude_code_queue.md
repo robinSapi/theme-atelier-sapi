@@ -4,13 +4,24 @@
 
 ---
 
+## [LIVRÉ — 2026-12-20] Projet personnalisé par mail, sur tout le site (étape 1)
+**Par :** Cowork · non commité. Maquette validée par Robin (« Projet personnalisé par mail »). Règle : conseil par pièce seulement sur le site, le reste passe par l'email.
+- `assets/sapi-mescreations-immersion.js`, `archive-product.php` : phrase plus rapide, carrousel ouvert seul, « Affiner ma sélection » dessous. « Découvrir ma sélection » et « Décrire mon projet » supprimés.
+- `assets/sapi-modal-conseiller.js` : état `projet`. `PAGE_CONSEIL` = la page /conseil/ ; `LANDING` = parcours par mail en cours, remis à chaque ouverture.
+- Carte « Tu hésites ? » : `sapi_render_carte_projet()`, grille (à la place de « Service client réactif ») et catégories.
+- `inc/sapi-conseil-reseaux*.php` : table v6 (`edite_le`, `affine_le`, `affine_etat`), `sapi_conseil_jeton` (pages en cache), `sapi_conseil_affiner` (même demande complétée), lien `?demande=` des mails, escalier converti en taille comme sur la page.
+- `assets/sapi-help-pill.js` : aide rapide sur place, sans modale. `sapi-project.js` : `window.sapiDemande`.
+- Robin Conseiller : parcours `projet`, provenance `categorie`.
+- Étape 2, après vérification en ligne par Robin : retirer l'ancien questionnaire, le chat IA et les champs libres.
+
+---
+
 ## [LIVRÉ — 2026-12-19] Offre −10 % : sortie de la popup cookies, posée sur la fiche produit
-**Par :** Cowork · non commité. Maquette validée par Robin (« Offre −10 % hors popup »).
+**Par :** Cowork · en prod le 19/12/2026 (master 9fb4ceb6). Maquette validée par Robin (« Offre −10 % hors popup »).
 - `inc/sapi-offre-bienvenue.php` + `assets/sapi-offre-bienvenue.js` (nouveaux) : carte repliée sous « Ajouter au panier », sauf carte cadeau. Inscription Brevo #6, `SOURCE=ficheproduit`. Cookies `sapi_pending_coupon` (remise) et `sapi_offre_prise` (carte masquée).
 - `front-page.php` : ligne −10 % dans le bloc newsletter, mêmes cookies au succès.
 - `functions.php` : le coupon refusé par le panier (article exclu) ne fait plus perdre la remise, elle est retentée à l'ajout suivant.
-- Snippets « Sapi Cookie Popup » (cookies seuls) et « Sapi Trafic » (offre vue / ouverte / email laissé) : à jour sur TEST seulement.
-- ⚠️ Prod, dans cet ordre : thème, puis snippets 20 et 37, puis vider le cache (une page en cache garderait l'ancienne popup, dont l'envoi d'email ne répond plus).
+- Snippets « Sapi Cookie Popup » (cookies seuls) et « Sapi Trafic » (offre vue / ouverte / email laissé) : à jour sur test et en prod le 19/12/2026, cache vidé.
 - Reste : libellés « écran −10 % » et valeur `open` dans l'onglet Web du hub.
 
 ---

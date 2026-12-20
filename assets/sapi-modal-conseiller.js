@@ -72,7 +72,15 @@
      montre PAS la sélection : elle demande l'email (écran s-lead), et Robin
      envoie son conseil par mail. Toute sortie (croix, après le merci) mène à
      /mes-creations/. Textes et partie serveur : inc/sapi-conseil-reseaux.php. */
-  var LANDING  = !!config.landing;
+  /* DEPUIS LE 20/12 LE MÊME PARCOURS S'OUVRE AUSSI SUR LE SITE (« Projet
+     personnalisé par mail », état `projet` de `sapi:open-modal`). Deux notions
+     à ne pas confondre :
+       • PAGE_CONSEIL : on est sur la page /conseil/ (la modale EST la page :
+         ouverture seule, pas d'Échap, sortie = redirection) ;
+       • LANDING : la modale est EN CE MOMENT dans le parcours « par mail ».
+         Vrai en permanence sur /conseil/, remis à chaque ouverture ailleurs. */
+  var PAGE_CONSEIL = !!config.landing;
+  var LANDING  = PAGE_CONSEIL;
   var EXIT_URL = config.exitUrl || '/mes-creations/';
   var LANDING_T = config.landingTextes || { questions: [], titres: {}, pieces: {}, choix: {}, icones: {} };
 
@@ -115,6 +123,11 @@
     precisions: {},       // { stepId: { texte, slug } }
     mesures: {},          // { taille: 18, hauteur: 2.7 }
     photos: [],           // landing : [{ blob, url }] déjà réduites, 3 au plus
+    origine: '',          // parcours par mail : 'selection' | 'carte' | 'categorie'
+    questions: null,      // parcours par mail : questions de CETTE ouverture (null = toutes)
+    suite: '',            // après l'email : 'details' | 'tout' (on complète la même demande)
+    ref: '',              // référence de la demande, rendue par le serveur
+    depuisMerci: false,   // détails ouverts depuis l'écran « C'est envoyé ! »
     chat: {
       conversation: [],   // [{role:'user'|'assistant', content:'...'}]
       sessionId: null,
@@ -163,6 +176,7 @@
      Volontairement à l'échelle de la PAGE, pas de l'ouverture de modale : la
      ligne en base est la même d'une ouverture à l'autre, l'information doit
      donc l'être aussi. */
+  var REPONSES_AIDE = {}; // aide rapide de la fiche produit, voir `sapi:aide-rapide`
   var REPONSES_DE_CETTE_SESSION = {};
   function noterReponse(stepId) {
     if (stepId) REPONSES_DE_CETTE_SESSION[stepId] = true;
@@ -214,10 +228,11 @@
   var TRACE = { parcours: '', vues: [], derniere: '', fin: '' };
   function noterQuestionVue(stepId) {
     if (!stepId || TRACE.fin === 'fini') return;
+    if (state.suite) return; // détails donnés après l'email : le parcours est déjà fini
     /* Corriger une réponse depuis le récap n'est pas remplir un
        questionnaire : le projet était déjà complet. */
     if (state.retourApresEdition && state.answers[stepId]) return;
-    var parcours = LANDING ? 'conseil' : (state.shortMode ? 'court' : 'complet');
+    var parcours = LANDING ? (PAGE_CONSEIL ? 'conseil' : 'projet') : (state.shortMode ? 'court' : 'complet');
     if (TRACE.parcours !== parcours) { TRACE.parcours = parcours; TRACE.vues = []; TRACE.fin = ''; }
     if (TRACE.vues.indexOf(stepId) === -1) TRACE.vues.push(stepId);
     TRACE.derniere = stepId;
@@ -326,7 +341,8 @@
 
       /* Landing réseaux : une page à part, reconnue par sa propre config et
          non par l'adresse (son slug est choisi par Robin dans l'admin). */
-      if (LANDING) return 'reseaux';
+      if (PAGE_CONSEIL) return 'reseaux';
+      if (body && body.classList.contains('tax-product_cat')) return 'categorie';
 
       /* Les trois sélecteurs de pièce annoncent leur page dans l'adresse.
          C'est la seule façon de le savoir : ils REDIRIGENT vers
@@ -412,6 +428,9 @@
           payload.answers = (!LANDING && window.sapiProject && window.sapiProject.cleanInvisibleAnswers)
             ? window.sapiProject.cleanInvisibleAnswers(project.answers, STEPS)
             : project.answers;
+          /* Aide rapide sans pièce connue : le nettoyage retire la taille (une
+             taille « sans pièce » n'est pas visible), or elle a été donnée. */
+          payload.answers = Object.assign({}, REPONSES_AIDE, payload.answers);
         }
         if (project.advice_text && CONSEIL_DE_CETTE_SESSION) {
           payload.advice_text = project.advice_text;
@@ -571,7 +590,8 @@
        sans style, l'essence n'est pas orientée ; sans hauteur, les suspensions
        verticales ne sont proposées que pour un escalier. */
     if (LANDING) {
-      visible = visible.filter(function (id) { return LANDING_T.questions.indexOf(id) !== -1; });
+      var posees = state.questions || LANDING_T.questions;
+      visible = visible.filter(function (id) { return posees.indexOf(id) !== -1; });
     }
     return visible;
   }
@@ -966,6 +986,8 @@
   function landingMot(stepId) {
     var piece = landingPiece();
     if (stepId === 'piece') return 'Salut, moi c’est Robin';
+    if (state.suite === 'details' && estPremiereQuestion()) return 'Encore mieux !';
+    if (stepId === 'hauteur' || stepId === 'style') return 'C’est noté !';
     if (!piece) return 'C’est noté !'; // pièce écrite par le visiteur
     if (stepId === 'sortie') {
       var t = state.answers.taille;
@@ -998,6 +1020,11 @@
     }
     return b;
   }
+  /* Première question de CETTE ouverture : la pièce, ou la taille quand on
+     vient de « Ma sélection » (la pièce est déjà connue). */
+  function estPremiereQuestion() {
+    return getVisibleStepIds(state.answers)[0] === state.currentQuestion;
+  }
   function landingIcone(cle) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (LANDING_T.icones[cle] || '') + '</svg>';
   }
@@ -1010,7 +1037,7 @@
     cases.hidden = ouvrir;
     champ.hidden = !ouvrir;
     champ.parentNode.hidden = !ouvrir; // sinon le bloc vide laisse un trou au-dessus de « Retour »
-    if (retour) retour.hidden = !ouvrir && state.currentQuestion === 'piece';
+    if (retour) retour.hidden = !ouvrir && estPremiereQuestion() && !state.depuisMerci;
     if (ouvrir) {
       var ta = champ.querySelector('textarea');
       /* Le texte déjà tapé reste dans le champ, même après un « Retour ». */
@@ -1027,26 +1054,42 @@
 
     var visibles = getVisibleStepIds(state.answers);
     var premiere = stepId === 'piece';
+    var accueil = visibles[0] === stepId && !state.suite;
+    /* Pièce pas encore choisie : taille et emplacement suivront, on annonce 3. */
+    var total = premiere ? 3 : visibles.length;
     landingTexte('mot', 'question', landingMot(stepId));
-    landingTexte('sous', 'question', premiere ? '' : 'Question ' + (visibles.indexOf(stepId) + 1) + ' sur ' + visibles.length);
+    landingTexte('sous', 'question', accueil || (state.suite === 'details' && visibles.length < 2) ? ''
+      : (state.suite === 'details' ? 'Détail ' : 'Question ') + (visibles.indexOf(stepId) + 1) + ' sur ' + total);
     var promesse = els.modal.querySelector('[data-landing-promesse]');
-    if (promesse) promesse.hidden = !premiere;
+    if (promesse) {
+      promesse.hidden = !accueil;
+      var nb = promesse.querySelector('span');
+      if (nb) nb.textContent = total + ' questions';
+    }
     var titre = els.modal.querySelector('[data-landing-titre]');
     var piece = landingPiece();
     if (titre) titre.textContent = insecable((LANDING_T.titres[stepId] || step.question).replace('%s', piece ? piece.ta : 'ta pièce'));
 
     cases.innerHTML = '';
     cases.classList.toggle('landing-cases--grandes', !premiere);
-    (step.choices || []).forEach(function (c) {
+    var erreur = cases.parentNode.querySelector('.contact-form__error'); // échec d'un envoi précédent
+    if (erreur) erreur.remove();
+    var choix = (step.choices || []).slice();
+    /* « Je ne sais pas » existe ici pour la hauteur, pas dans le questionnaire
+       commun : la réponse reste alors vide, le moteur s'en passe. */
+    if (stepId === 'hauteur') choix.push({ slug: 'ne-sais-pas', label: 'Je ne sais pas' });
+    choix.forEach(function (c, i) {
       var t = premiere ? (LANDING_T.pieces[c.slug] || {}) : ((LANDING_T.choix[stepId] || {})[c.slug] || {});
-      cases.appendChild(landingCase(
+      var b = landingCase(
         c.slug,
         (premiere ? t.nom : landingNom(stepId, c.slug)) || c.label,
         t.sous || '',
-        premiere ? (ICONS[c.icon] || '') : landingIcone(c.slug),
-        c.slug === 'ne-sais-pas',
+        premiere ? (ICONS[c.icon] || '') : landingIcone(LANDING_T.icones[stepId + '-' + c.slug] ? stepId + '-' + c.slug : c.slug),
+        c.slug === 'ne-sais-pas' || c.slug === 'neutre',
         state.answers[stepId] === c.slug
-      ));
+      );
+      if (!premiere && i === choix.length - 1 && choix.length % 2) b.classList.add('landing-case--large');
+      cases.appendChild(b);
     });
     if (premiere) {
       cases.appendChild(landingCase('', 'Préciser ma réponse', '', landingIcone('preciser'), true, state.answers.piece === 'autre'));
@@ -1066,10 +1109,15 @@
   }
   function landingTropTot() { return Date.now() - (state.landingDepuis || 0) < 300; }
   function landingRetour() {
-    if (state.screen === 's-question' && state.currentQuestion === 'piece') { landingPrecision(false); return; }
+    if (state.screen === 's-question' && estPremiereQuestion()) {
+      var champ = els.modal.querySelector('[data-screen="s-question"] [data-precision]');
+      if (state.depuisMerci && !(champ && !champ.hidden)) { state.suite = ''; state.questions = null; showLandingEcran('s-lead-merci'); return; }
+      landingPrecision(false);
+      return;
+    }
     var visibles = getVisibleStepIds(state.answers);
     var i = state.screen === 's-lead' ? visibles.length : visibles.indexOf(state.currentQuestion);
-    showLandingQuestion(visibles[Math.max(0, i - 1)] || 'piece');
+    showLandingQuestion(visibles[Math.max(0, i - 1)] || visibles[0] || 'piece');
   }
 
   function showQuestion(stepId) {
@@ -1204,6 +1252,7 @@
     } else if (LANDING) {
       /* Landing réseaux : PAS de sélection à l'écran. Robin enverra son
          conseil par mail ; on demande l'email. */
+      if (state.suite) { envoyerAffinage(); return; } // l'email est déjà donné
       persisterProjet(false);
       noterValidation();
       showLeadScreen();
@@ -3065,6 +3114,17 @@
     // utilise la bonne liste de visibles (sinon des steps non-court restent en answers).
     state.shortMode = (initialScreen === 'product');
 
+    LANDING = PAGE_CONSEIL || initialScreen === 'projet';
+    state.origine = (opts && opts.origine) || '';
+    state.questions = null;
+    state.suite = '';
+    state.ref = '';
+    state.depuisMerci = false;
+    state.leadEnvoye = false;
+    state.landingFini = false;
+    state.affinageEnCours = false;
+    state.envoyees = '';
+
     /* Landing : on repart de zéro. Un ancien projet mémorisé enverrait le
        visiteur directement sur le récap S3 (qui mène à la sélection), alors
        que cette page doit toujours finir sur le formulaire. */
@@ -3074,6 +3134,9 @@
       state.precisions = {};
       state.mesures = {};
       viderPhotos();
+      remettreFormulaireEmail();
+      preparerProjet(opts || {});
+      demanderJeton();
     } else {
       hydrateFromProject();
     }
@@ -3093,6 +3156,7 @@
     state.chat.conversation = [];
 
     state.open = true;
+    state.ouverture = (state.ouverture || 0) + 1;
     els.modal.hidden = false;
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
@@ -3123,7 +3187,7 @@
       /* L'appelant affiche son propre écran juste après ce retour. */
     } else if (LANDING) {
       /* Landing réseaux : directement la première question (Robin, 17/12). */
-      showLandingQuestion('piece');
+      showLandingQuestion(getVisibleStepIds(state.answers)[0] || 'piece');
     } else if (initialScreen === 'product') {
       var visible = getVisibleStepIds(state.answers); // filtré short mode
       var allAnswered = visible.length > 0 && visible.every(function (id) { return !!state.answers[id]; });
@@ -3156,8 +3220,31 @@
     }, 50);
   }
 
+  /* Pièce déjà connue (« Ma sélection ») ou détails après l'email : on part des
+     réponses transmises, et on ne pose que les questions qui manquent. */
+  function preparerProjet(opts) {
+    var connues = opts.answers || (opts.piece ? { piece: opts.piece } : null);
+    if (!connues || !connues.piece || !LANDING_T.pieces[connues.piece]) return;
+    Object.keys(connues).forEach(function (k) {
+      state.answers[k] = connues[k];
+      state.labels[k] = getChoiceLabel(k, connues[k]) || connues[k];
+    });
+    cleanInvisibleAnswers();
+    state.questions = LANDING_T.questions.filter(function (id) { return id !== 'piece'; });
+    if (opts.suite && opts.ref) {
+      state.suite = opts.suite;
+      state.ref = opts.ref;
+      state.questions = opts.suite === 'details' ? LANDING_T.details : state.questions.concat(LANDING_T.details);
+    }
+  }
+
   function closeModal() {
     if (!els.modal) return;
+    /* Envoi en cours : on attend la réponse (quelques secondes). Fermée avant,
+       un échec passerait inaperçu et la demande serait perdue. */
+    if (LANDING && ((els.leadForm && els.leadForm.__envoi) || state.affinageEnCours)) return;
+    if (LANDING) envoyerDetailsEnPartant();
+    var sortieProjet = LANDING && (state.leadEnvoye || PAGE_CONSEIL);
     state.open = false;
     // Round 2 — 3.1 : reset shortMode pour ne pas leak l'état "fiche produit"
     // dans une réouverture suivante (sinon modifyProductAnswers reste en mode
@@ -3196,13 +3283,15 @@
       window.sapiProject.resumeNotifications();
     }
     dispatchConseillerClosed();
-    /* Landing : la page derrière la modale est vide. Fermer, c'est sortir
-       vers les créations. Le snapshot final est déjà parti (sendBeacon). */
-    if (LANDING) {
-      pushLandingEvent('conseil_reseaux_sortie', { ecran: state.screen || '' });
-      /* Court délai : laisse à GTM le temps d'envoyer l'événement avant que
-         la page ne change. */
-      setTimeout(function () { window.location.href = EXIT_URL; }, 250);
+    if (LANDING) pushLandingEvent('sortie', { ecran: state.screen || '' });
+    LANDING = PAGE_CONSEIL;
+    /* Email donné : la croix mène au même endroit que « Voir ma sélection »
+       quand la page derrière montre encore l'ancienne sélection. Sur /conseil/,
+       la page derrière est vide : fermer, c'est toujours sortir.
+       Court délai : laisse à GTM le temps d'envoyer l'événement. */
+    if (sortieProjet && (PAGE_CONSEIL || immersionIsOnPage())) {
+      var versSelection = state.leadEnvoye;
+      setTimeout(function () { if (versSelection) voirMaSelection(); else window.location.href = EXIT_URL; }, 250);
     }
   }
 
@@ -3211,6 +3300,7 @@
      n'est pas chargé. */
   function pushLandingEvent(name, extra) {
     if (!LANDING) return;
+    name = (PAGE_CONSEIL ? 'conseil_reseaux_' : 'projet_mail_') + name;
     try {
       window.dataLayer = window.dataLayer || [];
       var ev = { event: name };
@@ -3319,7 +3409,8 @@
        Une réponse « Je ne sais pas » n'apprend rien, on la saute. */
     var piece = landingPiece();
     var rappel = [];
-    getVisibleStepIds(state.answers).forEach(function (id) {
+    // La pièce est rappelée même quand on ne l'a pas demandée (« Ma sélection »).
+    ['piece'].concat(getVisibleStepIds(state.answers).filter(function (id) { return id !== 'piece'; })).forEach(function (id) {
       var slug = state.answers[id];
       if (id === 'piece') rappel.push(piece ? piece.nom : (state.labels.piece || ''));
       else if (slug && slug !== 'ne-sais-pas') rappel.push(landingNom(id, slug).toLowerCase());
@@ -3329,10 +3420,177 @@
     showLandingEcran('s-lead');
     if (!state.landingFini) { // une seule fois, même après des « Retour »
       state.landingFini = true;
-      pushLandingEvent('conseil_reseaux_questions_finies', { piece: state.answers.piece || '' });
+      pushLandingEvent('questions_finies', { piece: state.answers.piece || '' });
     }
     /* Pas de focus automatique sur l'email : sur mobile il ouvrirait le
        clavier par-dessus le texte que le visiteur doit lire d'abord. */
+  }
+
+  /* ═══ PARCOURS « PROJET PAR MAIL » SUR LE SITE (20/12) ═══════════════ */
+
+  /* Les pages du site sont en cache : le nonce et le time-trap écrits dans le
+     HTML peuvent être périmés, et le serveur jette une demande périmée EN
+     SILENCE (il répond « merci »). On en demande donc des neufs à l'ouverture,
+     et rien ne part sans eux. */
+  var jeton = null;
+  var JETON_AGE_MIN = 3500; // le serveur refuse un envoi à moins de 3 s du jeton
+  function demanderJeton() {
+    if (PAGE_CONSEIL) { jeton = Promise.resolve(0); return jeton; } // page jamais en cache
+    var fd = new FormData();
+    fd.append('action', 'sapi_conseil_jeton');
+    var demande = sapiSafeFetch(config.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) {
+      if (!r || !r.success || !r.data || !r.data.nonce) throw new Error('jeton');
+      config.nonce = r.data.nonce;
+      config.ts = r.data.ts;
+      config.tsig = r.data.tsig;
+      return Date.now();
+    });
+    jeton = demande;
+    demande.catch(function () { if (jeton === demande) jeton = null; }); // redemandé à l'envoi
+    return demande;
+  }
+  function avecJeton() {
+    return (jeton || demanderJeton()).then(function (recu) {
+      var reste = recu ? JETON_AGE_MIN - (Date.now() - recu) : 0;
+      if (reste > 0) return new Promise(function (ok) { setTimeout(ok, reste); });
+    });
+  }
+
+  // Une ouverture ne reprend ni l'envoi en cours ni le mot de la précédente.
+  function remettreFormulaireEmail() {
+    var form = els.leadForm;
+    if (!form) return;
+    form.reset();
+    form.__envoi = false;
+    form.querySelectorAll('.contact-form__error').forEach(function (e) { e.remove(); });
+    var btn = form.querySelector('[data-lead-submit]');
+    if (btn) { btn.disabled = false; if (form.__libelle) btn.innerHTML = form.__libelle; }
+    var mot = form.querySelector('[data-lead-mot]');
+    var ouvrir = form.querySelector('[data-action="lead-mot-ouvrir"]');
+    if (mot) mot.hidden = true;
+    if (ouvrir) ouvrir.hidden = false;
+  }
+
+  // Seulement les réponses du questionnaire commun (ni « autre », ni « je ne sais pas » sur la hauteur).
+  function reponsesValides() {
+    var a = {};
+    Object.keys(state.answers).forEach(function (k) {
+      var step = getStep(k);
+      if (step && (step.choices || []).some(function (c) { return c.slug === state.answers[k]; })) a[k] = state.answers[k];
+    });
+    return a;
+  }
+
+  /* Sans référence, rien n'est mémorisé : le serveur n'a pas enregistré de
+     demande (anti-spam), et la page ne doit pas promettre un mail. */
+  function memoriserDemande(reponses, demande) {
+    if (!reponses.piece || !demande.ref || !window.sapiDemande) return;
+    demande.answers = reponses;
+    window.sapiDemande.set(reponses.piece, demande);
+    document.dispatchEvent(new CustomEvent('sapi:demande-memorisee'));
+  }
+
+  /* Détails donnés à moitié depuis l'écran « C'est envoyé ! », puis croix ou
+     « Voir ma sélection » : la sélection en tient compte, donc la demande
+     aussi. `keepalive` : l'envoi survit au changement de page.
+     (« Modifier mes réponses » fermé en route n'envoie rien : la sélection
+     affichée ne change pas non plus.) */
+  function envoyerDetailsEnPartant() {
+    if (!state.leadEnvoye || !state.ref) return;
+    var a = reponsesValides();
+    var sig = JSON.stringify(a);
+    if (!state.envoyees || sig === state.envoyees) return;
+    state.envoyees = sig;
+    memoriserDemande(a, { ref: state.ref, affine: 1 });
+    var fd = new FormData();
+    fd.append('action', 'sapi_conseil_affiner');
+    fd.append('ref', state.ref);
+    fd.append('project', JSON.stringify({ answers: a, labels: state.labels }));
+    fetch(config.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin', keepalive: true }).catch(function () { /* page déjà quittée */ });
+  }
+
+  /* La sélection adaptée aux réponses : /mes-creations/ lit tous les critères
+     dans l'adresse. `sapi_selection_directe` : arriver sur le carrousel, sans
+     rejouer la phrase. Sans pièce connue, on montre tout le catalogue. */
+  function voirMaSelection() {
+    envoyerDetailsEnPartant();
+    var a = reponsesValides();
+    if (!a.piece || !window.sapiProject || !window.sapiProject.ecrireProjetDansUrl) { window.location.href = EXIT_URL; return; }
+    try { window.sessionStorage.setItem('sapi_selection_directe', a.piece); } catch (e) { /* swallow */ }
+    var url = new URL(EXIT_URL, window.location.origin);
+    window.sapiProject.ecrireProjetDansUrl(url, a);
+    window.location.assign(url.toString());
+  }
+
+  // « C'est envoyé ! » : le bouton des détails n'a de sens que s'il reste des questions.
+  function showMerci() {
+    var a = reponsesValides();
+    // L'adresse est rappelée : une faute de frappe se voit ici ou jamais.
+    landingTexte('sous', 'merci', 'Mon conseil arrive par mail sous 3 jours, à ' + state.email);
+    var voir = els.modal.querySelector('[data-merci-voir]');
+    var details = els.modal.querySelector('[data-merci-details]');
+    var note = els.modal.querySelector('[data-merci-note]');
+    if (voir) voir.textContent = a.piece ? 'Voir ma sélection' : 'Voir les créations';
+    var n = (a.piece && state.ref)
+      ? computeRawVisibleSteps(state.answers).filter(function (id) { return LANDING_T.details.indexOf(id) !== -1; }).length : 0;
+    if (details) details.hidden = !n;
+    if (note) {
+      note.hidden = !n;
+      note.textContent = (n > 1 ? n + ' questions' : '1 question') + ' de plus, pour un conseil encore plus précis.';
+    }
+    showLandingEcran('s-lead-merci');
+  }
+
+  function ouvrirDetails() {
+    state.suite = 'details';
+    state.questions = LANDING_T.details;
+    state.depuisMerci = true;
+    state.questionHistory = [];
+    var premiere = getVisibleStepIds(state.answers)[0];
+    if (premiere) showLandingQuestion(premiere);
+  }
+
+  /* Détails donnés après l'email : la même demande est complétée, puis on
+     montre la sélection à jour. En cas d'échec on reste sur la question. */
+  function envoyerAffinage() {
+    if (state.affinageEnCours) return;
+    state.affinageEnCours = true;
+    var ouverture = state.ouverture;
+    var reponses = reponsesValides();
+    var ref = state.ref;
+    var cases = els.modal.querySelector('[data-landing-cases]');
+    var vieille = cases.parentNode.querySelector('.contact-form__error');
+    if (vieille) vieille.remove();
+    cases.classList.add('is-envoi');
+    function echec(txt) {
+      cases.classList.remove('is-envoi');
+      if (state.ouverture !== ouverture) return;
+      state.affinageEnCours = false;
+      var err = document.createElement('p');
+      err.className = 'contact-form__error';
+      err.setAttribute('role', 'alert');
+      err.textContent = txt;
+      cases.insertAdjacentElement('afterend', err);
+    }
+    var fd = new FormData();
+    fd.append('action', 'sapi_conseil_affiner');
+    fd.append('ref', ref);
+    fd.append('project', JSON.stringify({ answers: reponses, labels: state.labels }));
+    sapiSafeFetch(config.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (resp) {
+      if (!resp || !resp.success) { echec((resp && resp.data && resp.data.fallback) || 'Petit souci de mon côté. Réessaie dans un instant.'); return; }
+      cases.classList.remove('is-envoi');
+      var apres = resp.data && resp.data.apres ? 1 : 0; // le mail de conseil était déjà parti
+      memoriserDemande(reponses, { ref: ref, affine: 1, recu: apres, apres: apres });
+      if (!state.open || state.ouverture !== ouverture) return;
+      state.affinageEnCours = false;
+      state.leadEnvoye = true;
+      state.envoyees = JSON.stringify(reponses);
+      noterValidation();
+      persisterProjet(false);
+      SessionTracker.snapshot();
+      pushLandingEvent('details', { piece: reponses.piece || '' });
+      voirMaSelection();
+    }).catch(function () { echec('Petit souci de connexion. Touche à nouveau ta réponse pour réessayer.'); });
   }
 
   function submitLeadForm(form) {
@@ -3375,9 +3633,7 @@
 
     var fd = new FormData();
     fd.append('action', 'sapi_conseil_lead');
-    fd.append('nonce', config.nonce || '');
-    fd.append('sapi_ts', config.ts || '');
-    fd.append('sapi_tsig', config.tsig || '');
+    fd.append('origine', state.origine);
     fd.append('email', emailVal);
     fd.append('commentaire', motVal);
     /* Les réponses écrites partent à part : le serveur les range avec le
@@ -3392,19 +3648,27 @@
     /* Avec des photos, l'envoi prend quelques secondes sur mobile : le bouton
        dit ce qui se passe et où on en est, au lieu de rester figé. */
     var libelleBouton = submitBtn ? submitBtn.innerHTML : '';
+    form.__libelle = libelleBouton;
+    var ouverture = state.ouverture; // fermée puis rouverte pendant l'envoi : voir la réponse
+    var envoyees = reponsesValides();
     function etatBouton(txt) {
       if (submitBtn) submitBtn.textContent = txt;
     }
     etatBouton(state.photos.length ? 'Envoi des photos…' : 'Envoi…');
 
     function relacher(txt) {
+      if (state.ouverture !== ouverture) return; // ce formulaire n'est plus celui de cet envoi
       form.__envoi = false;
       if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = libelleBouton; }
       afficherErreur(txt);
     }
 
     /* XMLHttpRequest et pas fetch : seul lui donne l'avancement de l'envoi. */
-    new Promise(function (resolve, reject) {
+    avecJeton().then(function () {
+      fd.append('nonce', config.nonce || '');
+      fd.append('sapi_ts', config.ts || '');
+      fd.append('sapi_tsig', config.tsig || '');
+      return new Promise(function (resolve, reject) {
       var xhr = new XMLHttpRequest();
       xhr.open('POST', config.ajaxUrl);
       xhr.withCredentials = true;
@@ -3422,14 +3686,22 @@
       xhr.ontimeout = function () { reject(new Error('timeout')); };
       xhr.timeout = 90000;
       xhr.send(fd);
+      });
     })
       .then(function (resp) {
         if (resp && resp.success) {
           // Email donné : le visiteur retrouvera son projet sur le site.
+          var ref = (resp.data && resp.data.ref) || '';
+          memoriserDemande(envoyees, { ref: ref });
+          form.__envoi = false;
+          if (!state.open || state.ouverture !== ouverture) return;
           state.leadEnvoye = true;
+          state.ref = ref;
+          state.email = emailVal;
+          state.envoyees = JSON.stringify(envoyees);
           persisterProjet(false);
-          showLandingEcran('s-lead-merci');
-          pushLandingEvent('conseil_reseaux_email', { piece: state.answers.piece || '', avec_mot: motVal ? 1 : 0, nb_photos: state.photos.length });
+          showMerci();
+          pushLandingEvent('email', { piece: state.answers.piece || '', avec_mot: motVal ? 1 : 0, nb_photos: state.photos.length });
           return;
         }
         relacher((resp && resp.data && resp.data.fallback) ||
@@ -3446,8 +3718,10 @@
   // du resume → « ne se recharge pas tout le temps »).
   function dispatchConseillerClosed() {
     var answers = {};
+    /* Parcours par mail : sans réponses, pour que /mes-creations/ ne rejoue pas
+       sa chorégraphie. Après l'email, c'est voirMaSelection() qui recharge. */
     try {
-      if (window.sapiProject && typeof window.sapiProject.get === 'function') {
+      if (!LANDING && window.sapiProject && typeof window.sapiProject.get === 'function') {
         answers = window.sapiProject.get().answers || {};
       }
     } catch (e) { /* swallow */ }
@@ -3494,6 +3768,10 @@
       // Round 2 — 2.1 : garde-fou. state='product' sans config.product (pas
       // sur fiche produit) déclencherait applyProductSelection avec
       // productId:0 silencieux. Mieux vaut abort et logger.
+      if (st === 'projet') {
+        openModal('projet', e.detail);
+        return;
+      }
       if (st === 'product' && !PRODUCT_CTX) {
         // eslint-disable-next-line no-console
         console.warn('[sapi-modal] open-modal state=product reçu sans config.product, abort.');
@@ -3536,10 +3814,39 @@
     // ESC pour fermer — désactivé pendant l'animation morph (state.transition)
     document.addEventListener('keydown', function (e) {
       /* Landing : Échap ne doit pas éjecter le visiteur de la page. */
-      if (e.key === 'Escape' && state.open && !state.transition && !LANDING) {
+      if (e.key === 'Escape' && state.open && !state.transition && !PAGE_CONSEIL) {
         e.preventDefault();
         closeModal();
       }
+    });
+
+    // Cartes « Tu hésites ? » (grille de Mes créations, pages de catégorie).
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-projet-mail]');
+      if (!b) return;
+      lastTrigger = b;
+      openModal('projet', { origine: b.getAttribute('data-projet-mail') });
+    });
+
+    /* Bouton arrière sur Safari : la page revient telle quelle, modale
+       « C'est envoyé ! » ouverte. On repart d'une page propre. */
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted && state.open && LANDING && state.leadEnvoye) window.location.reload();
+    });
+
+    /* Aide rapide de la fiche produit (sapi-help-pill.js) : elle ne passe pas
+       par la modale, mais reste comptée comme le parcours « fiche produit ». */
+    document.addEventListener('sapi:aide-rapide', function (e) {
+      var d = (e && e.detail) || {};
+      SessionTracker.start();
+      SessionTracker.reprendre();
+      if (d.question) { state.shortMode = true; noterQuestionVue(d.question); state.shortMode = false; }
+      if (d.fini) {
+        REPONSES_AIDE = d.answers || {};
+        Object.keys(REPONSES_AIDE).forEach(noterReponse);
+        noterFinParcours('fini');
+      }
+      SessionTracker.snapshot();
     });
 
     if (!els.modal) return;
@@ -3551,7 +3858,7 @@
       // Click sur l'overlay (en dehors du dialog) → ferme
       if (e.target === els.modal) {
         /* Landing : un clic à côté (desktop) ne fait pas quitter la page. */
-        if (!LANDING) closeModal();
+        if (!PAGE_CONSEIL) closeModal();
         return;
       }
 
@@ -3643,8 +3950,11 @@
           break;
         }
         case 'lead-exit':
-          // Landing réseaux : après le merci → /mes-creations/
-          closeModal();
+          // Après l'email : la sélection adaptée aux réponses.
+          voirMaSelection();
+          break;
+        case 'projet-details':
+          if (!landingTropTot()) ouvrirDetails();
           break;
         case 'apply':
           /* CTA « Voir la sélection » du chat.
@@ -3869,8 +4179,8 @@
     bindEvents();
 
     /* Landing réseaux : la modale EST la page, elle s'ouvre seule. */
-    if (LANDING) {
-      pushLandingEvent('conseil_reseaux_arrivee');
+    if (PAGE_CONSEIL) {
+      pushLandingEvent('arrivee');
       setTimeout(function () { openModal('s0'); }, 50);
     }
 

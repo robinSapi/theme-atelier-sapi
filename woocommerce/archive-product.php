@@ -194,15 +194,8 @@ if ($imm_piece) {
       <span class="mescreations-immersion__phrase-content"></span>
     </p>
 
-    <!-- Bouton PRINCIPAL de l'écran d'accueil : descend jusqu'à la sélection.
-         Il remplace l'ancien indice « Découvre ta sélection », qui était un
-         petit texte gris en bas d'écran et que Robin trouvait trop discret.
-         Fond blanc plein : c'est l'action principale, elle doit primer sur le
-         bouton translucide (qui a migré au-dessus du carrousel). -->
-    <button type="button" class="mescreations-immersion__reveal-btn" data-immersion-reveal-btn hidden>
-      <?php esc_html_e('Découvrir ma sélection', 'theme-sapi-maison'); ?>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
+    <!-- Plus de bouton « Découvrir ma sélection » (20/12) : le carrousel
+         s'ouvre seul, juste après la phrase (sapi-mescreations-immersion.js). -->
   </div>
 
   <!-- Sélection : apparaît au scroll (flou photo), pièce-level rendue CÔTÉ
@@ -270,47 +263,33 @@ if ($imm_piece) {
 
   </div>
 
-  <!-- Ouvre la modale Conseiller (questionnaire complet → sélection plus fine).
-       ⚠️ FRÈRE DE LA ZONE SÉLECTION, PLUS SON ENFANT (29/08). Il y a vécu deux
-       vies : d'abord sous la phrase de Robin, puis DANS la zone sélection —
-       ce déplacement corrigeait un défaut mobile réel, le bloc texte sortant
-       de l'écran au défilement emportait le bouton avec lui.
-       Il en sort aujourd'hui pour pouvoir remonter SUR DESKTOP à l'emplacement
-       du bouton « Découvrir ma sélection », devenu invisible une fois la
-       sélection révélée. Une feuille de style ne sait pas déplacer un élément
-       d'un conteneur à un autre : il fallait qu'il devienne voisin des deux.
-       ⚠️ SA POSITION DANS LE DOM EST CELLE DU MOBILE — après la sélection.
-       C'est desktop qui le remonte, par `order`. Écrit dans ce sens pour que
-       l'ordre de tabulation reste juste là où l'écran est le plus contraint,
-       et pour ne rien changer au parcours clavier existant.
-       Ce qu'il perd en sortant de la zone sélection, et qui lui est redonné
-       explicitement, ligne par ligne — aucun de ces trois points n'est
-       facultatif, et aucun ne se voit avant d'être en écran :
-         1. l'opacité au défilement (CSS, `--reveal`, comme la zone) ;
-         2. la cliquabilité (sapi-mescreations-immersion.js, même seuil) ;
-         3. un `z-index`, DESKTOP SEULEMENT. Il ne passait pas devant le bloc
-            texte par son ancien parent (les deux zones sont à 2) mais par
-            l'ordre du DOM. En remontant il se glisse sous ce bloc : sans le
-            `z-index: 4`, le voile sombre de la phrase salit son fond blanc et
-            le fantôme du bouton « Découvrir ma sélection » lui vole ses clics.
-            ⚠️ EN MOBILE IL RESTE SOUS LE BLOC TEXTE, et ça ne se voit que
-            parce que ce bloc est translaté hors écran au défilement. Le jour
-            où ce `-100%` est adouci, le bouton meurt sans un mot. Si ça
-            arrive : `pointer-events: none` sur `__inner` en mobile, plus rien
-            n'y est cliquable une fois le bouton blanc sorti de l'écran.
-       Et ce qu'il fallait rendre au mobile : le groupe centré dont il faisait
-       partie, reconstitué par deux marges auto (voir style.css). -->
-  <?php /* `data-modal-state` retiré : lu par personne. Le clic passe par
-           l'écouteur de sapi-mescreations-immersion.js, qui code l'état en dur. */ ?>
-  <button type="button" class="mescreations-immersion__describe" data-immersion-describe data-action="open-modal">
-    <?php esc_html_e('Décrire mon projet en détail', 'theme-sapi-maison'); ?>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-  </button>
+  <!-- « Projet personnalisé par mail » (20/12), sous le carrousel sur tous les
+       écrans. Deux états, choisis par le JS : l'invitation, puis, une fois
+       l'email donné pour CETTE pièce, « Mon conseil arrive par mail ».
+       La page est en cache : le serveur ne sait pas qui a déjà envoyé.
+       ⚠️ VOISIN de la zone sélection, pas son enfant : le bouton reste visible
+       quand le carrousel rétrécit sur un écran court. Opacité : --reveal,
+       comme la zone. Cliquabilité : sapi-mescreations-immersion.js. -->
+  <div class="mescreations-immersion__projet" data-immersion-projet>
+    <div class="mescreations-immersion__projet-etat" data-projet-etat="inviter">
+      <button type="button" class="mescreations-immersion__affiner" data-immersion-affiner>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <?php esc_html_e('Affiner ma sélection', 'theme-sapi-maison'); ?>
+      </button>
+      <p class="mescreations-immersion__projet-ligne"><?php esc_html_e('Et reçois mes conseils personnalisés par mail.', 'theme-sapi-maison'); ?></p>
+    </div>
+    <div class="mescreations-immersion__projet-etat" data-projet-etat="envoye" hidden>
+      <p class="mescreations-immersion__projet-recu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span data-projet-texte></span>
+      </p>
+      <button type="button" class="mescreations-immersion__projet-lien" data-immersion-details></button>
+    </div>
+  </div>
 
   <div class="mescreations-immersion__scrollhint" data-immersion-scrollhint aria-hidden="true">
     <!-- Indice 1 : la FLÈCHE SEULE (décision Robin). Le texte « Découvre ta
-         sélection » a migré dans le bouton blanc du bloc de Robin ; le garder
-         ici ferait doublon. Il reste la suggestion du geste de scroll, pour
+         sélection » est parti avec son bouton (20/12). Il reste la suggestion du geste de scroll, pour
          qui ne lit pas les boutons. Le libellé accessible est porté par
          aria-label, puisqu'il n'y a plus de texte visible. -->
     <span class="mescreations-immersion__hint mescreations-immersion__hint--reveal mescreations-immersion__hint--arrow-only" role="button" tabindex="0" aria-label="<?php esc_attr_e('Découvrir ma sélection', 'theme-sapi-maison'); ?>">
@@ -505,19 +484,17 @@ $picker_icons = sapi_guide_get_icons();
         'text' => 'Les bois proviennent de forêts gérées durablement (PEFC). Production locale, emballages recyclables, zéro gaspillage. Beauté et responsabilité vont de pair.',
       ],
       [
-        'icon' => '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
-        'title' => 'Service client réactif',
-        'text' => 'Une question ? Robin est là pour vous accompagner personnellement, du choix à l\'installation. Réponse rapide garantie.',
-      ],
-      [
         'icon' => '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
         'title' => 'Fabriqué avec amour à Lyon',
         'text' => 'Vous recevez bien plus qu\'un objet : vous recevez une histoire, un bout de son atelier, une pièce qui porte son attention aux détails.',
         'highlight' => true,
       ],
     ];
-    $sapi_card_zones = [[3, 6], [8, 11], [13, 16], [18, 21], [23, 26]];
-    $sapi_text_cards = [];
+    $sapi_card_zones = [[5, 6], [8, 11], [13, 16], [23, 26]];
+    /* Place fixe, après les 3 premiers luminaires : la carte « Tu hésites ? »
+       (20/12). Elle remplace « Service client réactif », qui disait la même
+       chose sans rien proposer. */
+    $sapi_text_cards = [3 => 'projet'];
     foreach ($sapi_card_zones as $i => $zone) {
       if (isset($sapi_card_contents[$i])) {
         $pos = wp_rand($zone[0], $zone[1]);
@@ -700,6 +677,10 @@ $picker_icons = sapi_guide_get_icons();
         $sapi_product_counter++;
         if (isset($sapi_text_cards[$sapi_product_counter])) :
           $card = $sapi_text_cards[$sapi_product_counter];
+          if ($card === 'projet') {
+            sapi_render_carte_projet('carte');
+            continue;
+          }
           $card_class = 'product-text-card';
           if (!empty($card['highlight'])) $card_class .= ' product-text-card--highlight';
         ?>

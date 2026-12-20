@@ -7,7 +7,7 @@
  * Pour chaque demande :
  *   1. Un brouillon est préparé (moteur du Conseiller pour le luminaire,
  *      IA pour le « En effet… »), juste après l'envoi du formulaire.
- *   2. Robin le relit dans Robin Conseiller › Demandes réseaux, le modifie,
+ *   2. Robin le relit dans Robin Conseiller › Demandes de conseil, le modifie,
  *      l'envoie, ou le laisse partir.
  *   3. Sans mot du visiteur (`mode = auto`) : le cron l'envoie seul 24 h
  *      après la demande. Avec un mot (`mode = manuel`) : rien ne part seul ;
@@ -41,12 +41,19 @@ function sapi_conseil_maj($id, array $data) {
    1. Brouillon
    ───────────────────────────────────────────────────────────────────────── */
 
-/** Luminaires du moteur du Conseiller pour ce projet, classés. */
+/** Luminaires du moteur du Conseiller pour ce projet, classés. Même conversion
+    « type d'escalier → taille » que sapi_immersion_build_context() : sans elle,
+    le mail conseillait un autre modèle que la sélection affichée sur le site. */
 function sapi_conseil_produits_pour(array $answers) {
   $guide = get_template_directory() . '/inc/guide-data.php';
   if (file_exists($guide)) require_once $guide;
   if (!function_exists('sapi_guide_get_categories') || !function_exists('sapi_guide_query_products')) {
     return [[], []];
+  }
+  if (($answers['piece'] ?? '') === 'escalier' && !empty($answers['taille_escalier'])) {
+    $map = function_exists('sapi_conseiller_get_rules') ? (sapi_conseiller_get_rules()['escalier_map'] ?? []) : [];
+    $map = $map ?: ['standard' => 'moyenne', 'ouvert' => 'grande'];
+    $answers['taille'] = $map[$answers['taille_escalier']] ?? 'moyenne';
   }
   $cats = sapi_guide_get_categories($answers);
   $res  = sapi_guide_query_products($answers, $cats);
@@ -185,8 +192,15 @@ function sapi_conseil_preparer_brouillon($id) {
     $data['envoi_prevu'] = date('Y-m-d H:i:s', $prevu);
   }
 
-  sapi_conseil_maj($id, $data);
-  return true;
+  /* Écrit seulement si rien n'a bougé pendant l'appel à l'IA (plusieurs
+     secondes) : réponses affinées par le visiteur, ou texte enregistré par
+     Robin entre-temps. Sinon `brouillon_le` reste vide et l'événement de
+     l'affinage, ou le cron, refait le brouillon avec les bonnes réponses. */
+  global $wpdb;
+  $n = $wpdb->update(sapi_conseil_table(), $data, [
+    'id' => (int) $id, 'statut' => 'a_traiter', 'answers' => $row->answers, 'edite_le' => null,
+  ]);
+  return (bool) $n;
 }
 /* L'événement ne prépare QUE si rien n'existe encore : passé en retard (peu
    de visites), il écraserait sinon un brouillon déjà corrigé par Robin. */
@@ -230,12 +244,13 @@ function sapi_conseil_envoyer($id) {
   if (!$row) return 'Demande introuvable.';
   if ($row->statut !== 'a_traiter') return 'Cette demande n\'est plus à traiter.';
   if ($row->email === '') return 'Email effacé (demande purgée).';
+  if (!$row->brouillon_le) return 'Le projet vient d\'être affiné, le brouillon est en train d\'être refait.';
   if (trim((string) $row->corps) === '') return 'Le brouillon est vide.';
   if (strpos($row->corps, SAPI_CONSEIL_MARQUEUR) !== false) return 'Il reste un « ' . SAPI_CONSEIL_MARQUEUR . ' » dans le texte.';
 
   global $wpdb;
   $verrou = $wpdb->query($wpdb->prepare(
-    'UPDATE ' . sapi_conseil_table() . " SET statut = 'envoi', verrou_le = %s WHERE id = %d AND statut = 'a_traiter'",
+    'UPDATE ' . sapi_conseil_table() . " SET statut = 'envoi', verrou_le = %s WHERE id = %d AND statut = 'a_traiter' AND brouillon_le IS NOT NULL",
     current_time('mysql'), (int) $id
   ));
   if ($verrou !== 1) return 'Envoi déjà en cours.';
@@ -259,7 +274,15 @@ function sapi_conseil_envoyer($id) {
   );
 
   if (!$ok) {
-    sapi_conseil_maj($id, ['statut' => 'a_traiter']);
+    $retour = ['statut' => 'a_traiter'];
+    /* Affiné pendant l'envoi raté : l'ancien texte ne doit pas repartir seul. */
+    $relu = sapi_conseil_get($id);
+    if ($relu && $relu->answers !== $row->answers) {
+      $retour += $relu->edite_le
+        ? ['affine_etat' => 'garde', 'mode' => 'manuel']
+        : ['affine_etat' => 'refait', 'brouillon_le' => null];
+    }
+    sapi_conseil_maj($id, $retour);
     error_log('[sapi-conseil] wp_mail visiteur échoué, demande ' . (int) $id);
     return 'L\'envoi a échoué (voir WP Mail SMTP › Journal).';
   }
@@ -323,20 +346,20 @@ add_action('sapi_conseil_cron', function () {
         . admin_url('admin.php?page=sapi-conseil-reseaux&demande=' . (int) $r->id) . "\n";
     }
     $body .= "\nSi tu as déjà répondu depuis ta boîte mail, clique « Marquer comme répondu » pour ne plus recevoir ce rappel.\n";
-    if (wp_mail('robin@atelier-sapi.fr', '[Conseil réseaux] ' . count($rows) . ' demande(s) à traiter', $body, ['X-Sapi-Origine: Rappel automatique des demandes réseaux (48 h)'])) {
+    if (wp_mail('robin@atelier-sapi.fr', '[Conseil] ' . count($rows) . ' demande(s) à traiter', $body, ['X-Sapi-Origine: Rappel automatique des demandes réseaux (48 h)'])) {
       foreach ($rows as $r) sapi_conseil_maj((int) $r->id, ['relance_le' => $now]);
     }
   }
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
-   4. Admin : Robin Conseiller › Demandes réseaux
+   4. Admin : Robin Conseiller › Demandes de conseil
    ───────────────────────────────────────────────────────────────────────── */
 add_action('admin_menu', function () {
   add_submenu_page(
     'sapi-conseiller-sessions',
-    'Demandes réseaux',
-    'Demandes réseaux',
+    'Demandes de conseil',
+    'Demandes de conseil',
     'manage_woocommerce',
     'sapi-conseil-reseaux',
     'sapi_conseil_admin_page'
@@ -354,13 +377,25 @@ function sapi_conseil_statut_label($row) {
   return $row->mode === 'auto' ? 'Part seul le ' . $row->envoi_prevu : 'À toi de répondre';
 }
 
+/** Étiquette « le projet a été affiné après l'email ». HTML échappé, ou ''. */
+function sapi_conseil_etiquette_affine($row) {
+  $e = [
+    'refait'      => ['Projet affiné : mail refait', '#2E7D32'],
+    'garde'       => ['Projet affiné : ton texte est gardé, à relire', '#C75B12'],
+    'apres_envoi' => ['Projet affiné après l\'envoi : lui réécrire ?', '#C75B12'],
+  ][$row->affine_etat ?? ''] ?? null;
+  if (!$e) return '';
+  if ($row->statut === 'annule') $e[0] = 'Projet affiné alors que tu avais annulé : lui répondre ?';
+  return '<span style="display:inline-block;margin-top:4px;padding:3px 10px;border-radius:12px;background:' . $e[1] . ';color:#fff;font-size:12px;font-weight:600;">' . esc_html($e[0]) . '</span>';
+}
+
 function sapi_conseil_admin_page() {
   if (!current_user_can('manage_woocommerce')) return;
   global $wpdb;
   $t  = sapi_conseil_table();
   $id = isset($_GET['demande']) ? (int) $_GET['demande'] : 0;
 
-  echo '<div class="wrap"><h1>Demandes réseaux</h1>';
+  echo '<div class="wrap"><h1>Demandes de conseil</h1>';
   if (!empty($_GET['msg'])) {
     $ok = isset($_GET['ok']) && $_GET['ok'] === '1';
     echo '<div class="notice ' . ($ok ? 'notice-success' : 'notice-error') . ' is-dismissible"><p>' . esc_html(wp_unslash($_GET['msg'])) . '</p></div>';
@@ -374,7 +409,7 @@ function sapi_conseil_admin_page() {
       $url = admin_url('admin.php?page=sapi-conseil-reseaux&demande=' . (int) $r->id);
       echo '<tr><td>' . esc_html($r->created_at) . '</td><td>' . esc_html($r->prenom !== '' ? $r->prenom : ($r->email === '' ? '(effacé)' : $r->email)) . '</td><td>' . esc_html($r->piece)
         . '</td><td>' . trim((trim((string) $r->commentaire) !== '' ? 'Mot ' : '') . ((int) $r->nb_photos > 0 ? (int) $r->nb_photos . ' photo(s)' : '')) . '</td><td>' . esc_html(sapi_conseil_statut_label($r))
-        . '</td><td><a href="' . esc_url($url) . '">Ouvrir</a></td></tr>';
+        . (($tag = sapi_conseil_etiquette_affine($r)) !== '' ? '<br>' . $tag : '') . '</td><td><a href="' . esc_url($url) . '">Ouvrir</a></td></tr>';
     }
     echo '</tbody></table></div>';
     return;
@@ -397,6 +432,15 @@ function sapi_conseil_admin_page() {
   echo '<p><a href="' . esc_url(admin_url('admin.php?page=sapi-conseil-reseaux')) . '">← Toutes les demandes</a></p>';
   echo '<h2>' . esc_html($row->prenom) . ' &lt;' . esc_html($row->email) . '&gt;</h2>';
   echo '<p><strong>Statut :</strong> ' . esc_html(sapi_conseil_statut_label($row)) . ' · demandé le ' . esc_html($row->created_at) . '</p>';
+  $tag = sapi_conseil_etiquette_affine($row);
+  if ($tag !== '') {
+    echo '<p>' . $tag . ' le ' . esc_html((string) $row->affine_le) . '</p>';
+    if ($row->affine_etat === 'apres_envoi') {
+      echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">' . wp_nonce_field('sapi_conseil_' . $id, '_wpnonce', true, false)
+        . '<input type="hidden" name="action" value="sapi_conseil_admin"><input type="hidden" name="demande" value="' . (int) $id . '">'
+        . '<button class="button" name="op" value="vu">C\'est vu, retirer l\'étiquette</button></form>';
+    }
+  }
   echo '<h3>Projet</h3><pre style="white-space:pre-wrap;background:#fff;padding:12px;border:1px solid #ddd;">'
     . esc_html($answers ? sapi_megafilter_format_project_text($answers, $labels) : '(aucune réponse)') . '</pre>';
   if (trim((string) $row->commentaire) !== '') {
@@ -419,7 +463,7 @@ function sapi_conseil_admin_page() {
 
   echo '<h3>Mail</h3>';
   echo '<form method="post" action="' . $action . '">' . $nonce;
-  echo '<input type="hidden" name="action" value="sapi_conseil_admin"><input type="hidden" name="demande" value="' . (int) $id . '">';
+  echo '<input type="hidden" name="action" value="sapi_conseil_admin"><input type="hidden" name="demande" value="' . (int) $id . '"><input type="hidden" name="lu" value="' . esc_attr(md5((string) $row->answers)) . '">';
   echo '<p><label>Objet<br><input type="text" name="sujet" class="large-text" value="' . esc_attr($row->sujet) . '"' . ($editable ? '' : ' readonly') . '></label></p>';
   echo '<p><label>Ton message (il apparaît dans le bloc « Le mot de Robin » ; le luminaire, les alternatives, le code et ta signature sont ajoutés autour. Remplace chaque « ' . esc_html(SAPI_CONSEIL_MARQUEUR) . ' … ] » avant d\'envoyer)<br>';
   echo '<textarea name="corps" rows="18" class="large-text" style="font-size:14px;line-height:1.5;"' . ($editable ? '' : ' readonly') . '>' . esc_textarea($row->corps) . '</textarea></label></p>';
@@ -450,22 +494,47 @@ add_action('admin_post_sapi_conseil_admin', function () {
   $ok  = false;
   $msg = 'Rien fait.';
 
-  if (!$row || $row->statut !== 'a_traiter') {
+  if ($row && $op === 'vu') {
+    $ok  = sapi_conseil_maj($id, ['affine_etat' => '']) !== false;
+    $msg = $ok ? 'Étiquette retirée.' : 'Échec.';
+  } elseif (!$row || $row->statut !== 'a_traiter') {
     $msg = 'Cette demande n\'est plus modifiable.';
   } else {
     if (in_array($op, ['enregistrer', 'envoyer'], true)) {
-      sapi_conseil_maj($id, [
-        'sujet' => mb_substr(sanitize_text_field(wp_unslash($_POST['sujet'] ?? '')), 0, 200),
-        'corps' => sanitize_textarea_field(wp_unslash($_POST['corps'] ?? '')),
-      ]);
-      $ok = true; $msg = 'Brouillon enregistré.';
+      $sujet = mb_substr(sanitize_text_field(wp_unslash($_POST['sujet'] ?? '')), 0, 200);
+      $corps = sanitize_textarea_field(wp_unslash($_POST['corps'] ?? ''));
+      $norme = function ($t) { return trim(str_replace("\r", '', (string) $t)); };
+      $maj   = ['sujet' => $sujet, 'corps' => $corps];
+      /* Le visiteur a affiné son projet pendant que Robin écrivait : on garde
+         son texte, mais on ne l'envoie pas sans qu'il ait vu les réponses. */
+      $depasse = isset($_POST['lu']) && sanitize_text_field(wp_unslash($_POST['lu'])) !== md5((string) $row->answers);
+      $change  = $depasse || $norme($corps) !== $norme($row->corps) || $norme($sujet) !== $norme($row->sujet);
+      if ($change) {
+        $maj['edite_le'] = current_time('mysql');
+        if (!$row->brouillon_le) $maj['brouillon_le'] = current_time('mysql');
+      }
+      if ($depasse) {
+        $maj['affine_etat'] = 'garde';
+        $maj['mode']        = 'manuel';
+      } elseif (($row->affine_etat ?? '') === 'garde') {
+        $maj['affine_etat'] = ''; // relu
+      }
+      $ok  = sapi_conseil_maj($id, $maj) !== false;
+      $msg = $ok ? 'Brouillon enregistré.' : 'Le brouillon n\'a pas pu être enregistré.';
+      if ($depasse) {
+        $op = '';
+        $ok = false;
+        $msg = 'Cette personne a précisé son projet pendant que tu écrivais. Ton texte est gardé : relis-le avec ses nouvelles réponses, puis envoie-le.';
+      } elseif (!$ok) {
+        $op = '';
+      }
     }
     if ($op === 'envoyer') {
       $r = sapi_conseil_envoyer($id);
       $ok  = ($r === true);
       $msg = $ok ? 'Mail envoyé.' : $r;
     } elseif ($op === 'regenerer') {
-      sapi_conseil_maj($id, ['brouillon_le' => null]);
+      sapi_conseil_maj($id, ['brouillon_le' => null, 'edite_le' => null, 'affine_etat' => '']);
       $ok  = sapi_conseil_preparer_brouillon($id);
       $msg = $ok ? 'Nouveau brouillon prêt. Relis-le : s\'il part seul, ce sera au plus tôt dans 2 h.' : 'Échec du brouillon.';
     } elseif ($op === 'repondu' || $op === 'annuler') {

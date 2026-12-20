@@ -659,6 +659,35 @@
     return null;
   }
 
+  /* ─────────────────────────────────────────────
+     Demandes de conseil envoyées par mail (20/12), une par pièce :
+     { ref, answers, ts, affine, recu, apres }. Séparées du projet : celui-ci est
+     remplacé à chaque nouvelle réponse et expire plus vite. Lu par
+     /mes-creations/ pour montrer « Mon conseil arrive par mail ».
+     ───────────────────────────────────────────── */
+  var CLE_DEMANDES = 'sapi_demandes';
+  var DEMANDE_JOURS = 30;
+  function lireDemandes() {
+    var d = null;
+    try { d = JSON.parse(window.localStorage.getItem(CLE_DEMANDES) || '{}'); } catch (e) { /* swallow */ }
+    if (!d || typeof d !== 'object') return {};
+    Object.keys(d).forEach(function (k) {
+      if (!d[k] || !d[k].ts || Date.now() - d[k].ts > DEMANDE_JOURS * 864e5) delete d[k];
+    });
+    return d;
+  }
+  window.sapiDemande = {
+    get: function (piece) { return (piece && lireDemandes()[piece]) || null; },
+    set: function (piece, demande) {
+      var d = lireDemandes();
+      var avant = d[piece];
+      // Même demande complétée : l'heure d'envoi d'origine reste.
+      demande.ts = (avant && avant.ref && avant.ref === demande.ref) ? avant.ts : Date.now();
+      d[piece] = demande;
+      try { window.localStorage.setItem(CLE_DEMANDES, JSON.stringify(d)); } catch (e) { /* swallow */ }
+    }
+  };
+
   // API publique
   window.sapiProject = {
     clesProjet: clesProjet,

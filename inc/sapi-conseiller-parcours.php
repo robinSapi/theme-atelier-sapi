@@ -37,6 +37,7 @@ function sapi_conseiller_provenances() {
     'mes_creations'   => ['Mes créations', '#E35B24'],
     'home_picker'     => ['Accueil', '#2E7D32'],
     'product_pill'    => ['Fiche produit', '#1565C0'],
+    'categorie'       => ['Catégorie', '#00838F'],
     'conseils_picker' => ['Conseils éclairés', '#558B2F'],
     // Plus écrite depuis le 28/08 : gardée pour que les anciennes lignes restent lisibles.
     'freetext'        => ['Texte libre (ancien)', '#7B1FA2'],
@@ -77,7 +78,7 @@ function sapi_conseiller_lire_parcours(array $data) {
 
   if (isset($data['parcours'], $data['questions_vues'], $data['derniere_question'])
       && is_string($data['questions_vues'])
-      && in_array($data['parcours'], ['conseil', 'complet', 'court'], true)
+      && in_array($data['parcours'], ['conseil', 'projet', 'complet', 'court'], true)
       && in_array($data['derniere_question'], $questions, true)) {
     $vues = array_values(array_unique(array_intersect(explode(',', $data['questions_vues']), $questions)));
     if (!in_array($data['derniere_question'], $vues, true)) $vues[] = $data['derniere_question'];
@@ -123,7 +124,7 @@ function sapi_conseiller_calculer_parcours($where_sql, array $args) {
   };
 
   $vide = ['ouverts' => 0, 'finis' => 0, 'chat' => 0, 'etapes' => []];
-  $out  = ['conseil' => $vide, 'complet' => $vide, 'court' => $vide];
+  $out  = ['conseil' => $vide, 'projet' => $vide, 'complet' => $vide, 'court' => $vide];
 
   $lignes = $lire("SELECT parcours, questions_vues, derniere_question, parcours_fin, contact_submitted, COUNT(*) AS c
     FROM $table $et parcours <> ''
@@ -132,9 +133,9 @@ function sapi_conseiller_calculer_parcours($where_sql, array $args) {
     if (!isset($out[$l->parcours])) continue;
     $p = &$out[$l->parcours];
     $c = (int) $l->c;
-    /* Page Conseil : fini = email RÉELLEMENT reçu, posé par le serveur.
+    /* Page Conseil et projet par mail : fini = email RÉELLEMENT reçu, posé par le serveur.
        Le navigateur ne peut pas le savoir (l'anti-spam répond « succès »). */
-    $fini = $l->parcours === 'conseil' ? (int) $l->contact_submitted === 1 : $l->parcours_fin === 'fini';
+    $fini = in_array($l->parcours, ['conseil', 'projet'], true) ? (int) $l->contact_submitted === 1 : $l->parcours_fin === 'fini';
     /* Passé à l'IA en cours de route : ni fini ni parti. Hors du calcul,
        mais annoncé sous le bloc. */
     if (!$fini && $l->parcours_fin === 'chat') { $p['chat'] += $c; unset($p); continue; }
@@ -190,8 +191,9 @@ function sapi_conseiller_bloc_tete($nom, $sous, $couleur, $grand, $texte) { ?>
 function sapi_conseiller_bloc_parcours($cle, array $p) {
   $blocs = [
     'conseil' => ['Page Conseil', "Pièce, taille, emplacement, puis l'email", 'reseaux', 'email'],
+    'projet'  => ['Projet par mail, sur le site', "« Affiner ma sélection » et cartes « Tu hésites ? »", 'mes_creations', 'email'],
     'complet' => ['Questionnaire complet', 'Ouvert pour affiner sa sélection', 'mes_creations', 'fini'],
-    'court'   => ['Fiche produit', 'Version courte : pièce, taille et style', 'product_pill', 'fini'],
+    'court'   => ['Fiche produit', 'Aide rapide : taille et style', 'product_pill', 'fini'],
   ];
   $notes = $cle === 'complet' ? ['eclairage' => 'si grande pièce', 'hauteur' => 'si plafond'] : [];
   list($nom, $sous, $prov, $mot) = $blocs[$cle];
@@ -273,6 +275,7 @@ function sapi_conseiller_render_parcours($period) {
   <div class="parcours-grille">
     <?php
     sapi_conseiller_bloc_parcours('conseil', $p['conseil']);
+    sapi_conseiller_bloc_parcours('projet', $p['projet']);
     sapi_conseiller_bloc_parcours('complet', $p['complet']);
     sapi_conseiller_bloc_selecteur($p['selecteur']);
     sapi_conseiller_bloc_parcours('court', $p['court']);
@@ -302,7 +305,7 @@ function sapi_conseiller_filtres() {
     'sortie'  => ['Sortie', ($q['sortie'] ?? []) + $vide],
     'style'   => ['Style', ($q['style'] ?? []) + $vide],
     'chat'    => ['Chat', ['1' => 'Oui', '0' => 'Non']],
-    'contact' => ['Contact', ['email' => 'Email (page Conseil)', 'simple' => 'Simple', 'sur-mesure' => 'Sur-mesure', 'pro' => 'Pro', 'autre' => 'Autre', 'abandon' => 'Abandon', SAPI_FILTRE_VIDE => 'Aucun']],
+    'contact' => ['Contact', ['email' => 'Email (projet par mail)', 'simple' => 'Simple', 'sur-mesure' => 'Sur-mesure', 'pro' => 'Pro', 'autre' => 'Autre', 'abandon' => 'Abandon', SAPI_FILTRE_VIDE => 'Aucun']],
   ];
 }
 
@@ -371,8 +374,8 @@ function sapi_conseiller_where_tableau(array $choix) {
           $args[] = $v;
         }
       } elseif ($col === 'contact') {
-        if ($v === 'email')                $ou[] = "(contact_submitted = 1 AND entry_point = 'reseaux')";
-        elseif ($v === 'autre')            $ou[] = "(contact_submitted = 1 AND contact_kind = '' AND entry_point <> 'reseaux')";
+        if ($v === 'email')                $ou[] = "(contact_submitted = 1 AND (entry_point = 'reseaux' OR parcours = 'projet'))";
+        elseif ($v === 'autre')            $ou[] = "(contact_submitted = 1 AND contact_kind = '' AND entry_point <> 'reseaux' AND parcours <> 'projet')";
         elseif ($v === 'abandon')         $ou[] = '(contact_submitted = 0 AND contact_triggered = 1)';
         elseif ($v === SAPI_FILTRE_VIDE)   $ou[] = '(contact_submitted = 0 AND contact_triggered = 0)';
         else { $ou[] = '(contact_submitted = 1 AND contact_kind = %s)'; $args[] = $v; }
