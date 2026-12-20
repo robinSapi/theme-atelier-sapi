@@ -94,7 +94,7 @@ function sapi_conseil_decrire_produit($p) {
 function sapi_conseil_raison_ia(array $answers, array $labels, array $choisi, array $notes) {
   if (!function_exists('sapi_megafilter_call_claude')) return '';
 
-  $system  = function_exists('sapi_megafilter_load_v2_prompts') ? sapi_megafilter_load_v2_prompts(false) : '';
+  $system  = function_exists('sapi_megafilter_load_v2_prompts') ? sapi_megafilter_load_v2_prompts() : '';
   $system .= "Tu écris À LA PLACE DE ROBIN, artisan qui dessine et fabrique des luminaires en bois à la découpe laser dans son atelier près de Lyon. ";
   $system .= "Il répond par mail à une personne qui a rempli son questionnaire. La phrase qui précède ton texte est déjà écrite : « Je pense que le meilleur luminaire pour ta pièce, c'est [modèle]. »\n\n";
   $system .= "Écris la suite : 2 à 3 phrases qui commencent par « En effet », et qui expliquent concrètement pourquoi CE modèle convient à CE projet (taille, lumière, essence de bois, emplacement).\n\n";

@@ -1646,8 +1646,6 @@ button:hover,
 }
 
 /* ─── Desktop ─── */
-@media (min-width: 601px) {
-}
 
 /* ─── Responsive mobile ─── */
 @media (max-width: 600px) {
@@ -1699,8 +1697,6 @@ button:hover,
 /* Body modale en mode reco — pas de scroll, pas de padding (photo plein bord) */
 
 /* Modale agrandie — transition cinématique */
-@media (max-width: 600px) {
-}
 
 /* Overlay sombre en mode reco */
 
@@ -1775,9 +1771,6 @@ button:hover,
   color: var(--color-wood, #937D68);
 }
 
-@media (max-width: 600px) {
-}
-
 /* ─── Card Robin dans grille catégorie ─── */
 
 /* ─── Bandeau projet dans formulaire contact ─── */
@@ -1845,16 +1838,8 @@ button:hover,
 
 
 /* --- Responsive Tablet --- */
-@media (max-width: 900px) {
-
-
-}
 
 /* --- Responsive Mobile --- */
-@media (max-width: 600px) {
-
-
-}
 
 /* ========================================
    PAGES - Shop & WooCommerce
@@ -2150,16 +2135,6 @@ ul.products li.product {
 }
 
 /* Recap card — visible only when filters are active */
-
-
-@media (max-width: 900px) {
-
-}
-
-@media (max-width: 480px) {
-
-
-}
 
 /* EXCEPTION: Carousel slides have fixed width */
 .products-carousel-track > li.products-carousel-slide,
@@ -7268,22 +7243,7 @@ li.carousel-editorial-slide,
 
 /* Formulaire contact inline — Contacter Robin */
 
-
-@media (max-width: 900px) {
-
-
-}
-
-@media (max-width: 600px) {
-
-
-}
-
 /* Conseils — Bouton refresh */
-
-
-@media (hover: hover) {
-}
 
 /* Tips Section */
 .advice-tips-section {
@@ -10905,91 +10865,6 @@ button.room-card {
   }
 }
 
-/* Round 4 — Séparateur "ou" entre les pièces et le champ texte libre
-   (pattern identique au S0 modale). */
-.room-picker-or {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-}
-.room-picker-or::before,
-.room-picker-or::after {
-  content: '';
-  -webkit-flex: 1;
-  flex: 1;
-  height: 1px;
-  background: rgba(139, 115, 85, 0.25);
-}
-.room-picker-or__text {
-  margin: 0 14px;
-  padding: 4px 12px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-  background: var(--color-white);
-  border-radius: 50px;
-  border: 1px solid rgba(139, 115, 85, 0.25);
-}
-
-/* Round 4 — Champ texte libre sous les pièces (room picker homepage) */
-.room-picker-freetext {
-  position: relative;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-}
-.room-picker-freetext__input {
-  width: 100%;
-  padding: 13px 52px 13px 20px;
-  border: 1.5px solid var(--color-line);
-  border-radius: 50px;
-  background: var(--color-white);
-  font-family: var(--font-body);
-  font-size: 14.5px;
-  color: var(--color-wood-dark);
-  -webkit-transition: border-color 0.2s ease;
-  transition: border-color 0.2s ease;
-  box-sizing: border-box;
-}
-.room-picker-freetext__input:focus {
-  outline: none;
-  border-color: var(--color-wood);
-}
-.room-picker-freetext__submit {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  -webkit-transform: translateY(-50%);
-  transform: translateY(-50%);
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--color-orange);
-  border: none;
-  color: var(--color-white);
-  cursor: pointer;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  flex-shrink: 0;
-  -webkit-transition: background 0.18s ease;
-  transition: background 0.18s ease;
-}
-.room-picker-freetext__submit:hover { background: var(--color-orange-hover); }
-.room-picker-freetext__submit svg { width: 16px; height: 16px; display: block; }
-
 /* CTA Card */
 /* (refonte #9) bloc .bento-cta* / .cta-title retiré — CTA = .hero-cta + .creations-cta */
 
@@ -11476,28 +11351,9 @@ button.room-card {
     font-size: 20px;
   }
 
-  /* Mobile — rapprocher le séparateur OU des cartes pour un rythme
-     vertical plus serré (le gap parent à 18px crée un trou visuel ici). */
-  .room-picker-or {
-    margin-top: -6px;
-  }
-
   /* Mobile — placeholder "Décris ton projet en quelques mots…" tronqué
      à cause du padding-right (espace bouton orange). On réduit la police
      et les paddings de l'input pour que le texte tienne. */
-  .room-picker-freetext__input {
-    font-size: 12px;
-    padding: 12px 44px 12px 14px;
-  }
-  .room-picker-freetext__submit {
-    width: 34px;
-    height: 34px;
-    right: 5px;
-  }
-  .room-picker-freetext__submit svg {
-    width: 14px;
-    height: 14px;
-  }
 
   .menu-overlay-inner,
   .newsletter-kinetic {
@@ -22677,9 +22533,7 @@ body.woocommerce-cart div.woocommerce-wrapper {
 }
 .conseiller-card--conseil .conseiller-badge,
 .conseiller-card--conseil .room-picker-title,
-.conseiller-card--conseil .room-picker-cards,
-.conseiller-card--conseil .room-picker-or,
-.conseiller-card--conseil .room-picker-freetext {
+.conseiller-card--conseil .room-picker-cards {
   margin: 0;
 }
 .conseiller-card--conseil .room-picker-cards {
@@ -22694,24 +22548,16 @@ body.woocommerce-cart div.woocommerce-wrapper {
    l'interaction (translateY + badge orange). Hauteur verrouillée pour
    accepter n'importe quel texte sans changer de gabarit. */
 
-/* L'attribut [hidden] doit garder son effet display:none malgré
-   notre display:flex plus spécifique ci-dessous. */
-.conseiller-card--mon-projet[hidden] {
-  display: none;
-}
-
 /* Fade-in à l'entrée des cards Conseil / Mon projet (proposition #4) —
    classe .is-entering posée par JS au moment du toggle hidden → false,
    puis retirée à la frame suivante → transition opacity 0→1 + scale
    subtile pour signaler l'apparition. */
-.conseiller-card--conseil,
-.conseiller-card--mon-projet {
+.conseiller-card--conseil {
   opacity: 1;
   -webkit-transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease;
   transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease;
 }
-.conseiller-card--conseil.is-entering,
-.conseiller-card--mon-projet.is-entering {
+.conseiller-card--conseil.is-entering {
   opacity: 0;
   -webkit-transform: scale(0.985);
   transform: scale(0.985);
@@ -22831,56 +22677,8 @@ body.woocommerce-cart div.woocommerce-wrapper {
   }
 }
 
-.conseiller-card--mon-projet {
-  position: relative; /* F2a-sexies : pour positionner .conseiller-mon-projet__edit */
-  padding: 26px;
-  text-align: center;
-  min-height: 280px;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  width: 100%;
-  background: var(--color-warm);
-  font-family: var(--font-body);
-  font-size: inherit;
-  color: inherit;
-  /* F2a-sexies-bis : la card entière reste cliquable (ouvre s0 sur la 1re
-     question non répondue). Les chips et le lien Modifier captent leur
-     propre clic via délégation, donc cliquer dessus ne déclenche pas
-     l'ouverture s0 doublement. */
-  cursor: pointer;
-  -webkit-transition: -webkit-transform 0.2s ease, box-shadow 0.25s ease;
-  transition: transform 0.2s ease, box-shadow 0.25s ease;
-}
-
-.conseiller-card--mon-projet:hover {
-  -webkit-transform: translateY(-2px);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(147, 125, 104, 0.18);
-}
-
-/* Inner devient flex column pour permettre le centrage vertical de la citation.
-   align-items: center pour que la pill badge garde sa taille naturelle (sans
-   ce reset, elle serait étirée pleine largeur par le default flex stretch). */
-.conseiller-card--mon-projet .conseiller-card__inner {
-  -webkit-flex: 1;
-  flex: 1;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  -webkit-align-items: center;
-  align-items: center;
-}
-
 /* Citation : largeur pleine (jusqu'au max-width 820px de la règle de base)
    + centrée verticalement dans la card via margin auto top+bottom */
-.conseiller-card--mon-projet .conseiller-mon-projet__text {
-  width: 100%;
-  margin-top: auto;
-  margin-bottom: auto;
-}
 
 
 .conseiller-mon-projet__text {
@@ -22967,27 +22765,6 @@ body.woocommerce-cart div.woocommerce-wrapper {
 /* F2a-bis : Loading state de la phrase IA supprimé — la card "Mon projet"
    lit synchronement advice_text ou texte générique, plus de pulse au load. */
 
-/* F2a-quater : pendant l'animation morph "modale → card" et tant que l'IA
-   n'a pas répondu, la card affiche 3 dots pulsants à la place de la
-   citation, et la signature est masquée. Quand l'IA arrive, le JS retire
-   la classe et déclenche le typewriter normalement. */
-.conseiller-card--mon-projet.is-awaiting-advice .conseiller-mon-projet__text-content::before {
-  content: '';
-}
-/* Container des dots : block centré, on neutralise le quote::before */
-.conseiller-card--mon-projet.is-awaiting-advice .conseiller-mon-projet__text-content {
-  display: block;
-  text-align: center;
-}
-.conseiller-card--mon-projet.is-awaiting-advice .conseiller-mon-projet__text-content::after {
-  content: none; /* plus de '· · ·' : on a 3 vrais ronds .conseiller-awaiting-dot */
-}
-.conseiller-card--mon-projet.is-awaiting-advice .conseiller-signature {
-  /* display: none (au lieu d'opacity: 0) pour libérer l'espace inline et
-     laisser les dots se centrer proprement dans le bloc text. */
-  display: none;
-}
-
 /* F2a-sexies : lien "Modifier" coin haut-droit de la card "Mon projet"
    (visible uniquement quand le projet est complet — toggled par JS). */
 .conseiller-mon-projet__edit {
@@ -23044,75 +22821,12 @@ body.woocommerce-cart div.woocommerce-wrapper {
   text-align: center;
 }
 
-/* Override .choice DANS la chip-question : layout horizontal compact —
-   icône à gauche du label (pas de dim affiché, retiré côté JS).
-   Le modale garde son layout vertical natif (.choice base CSS).
-   Le grid .choices garde la responsivité native via .choices--2col /
-   .choices--4col (set par le JS renderInlineQuestion selon nb de choix). */
-.conseiller-mon-projet__inline-question .choices {
-  /* width: max-content fait rétracter le container à la largeur de ses
-     colonnes 1fr = N × le plus large bouton. Le groupe ne prend que la
-     place strictement nécessaire et se centre via margin auto. Si jamais
-     ça dépasse le parent, max-width: 100% clamp et 1fr revient en relatif. */
-  width: -webkit-max-content;
-  width: -moz-max-content;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 24px;
-}
-.conseiller-mon-projet__inline-question .choice {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: row;
-  flex-direction: row;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  -webkit-flex-wrap: nowrap;
-  flex-wrap: nowrap;
-  gap: 10px;
-  padding: 12px 14px;
-  min-height: 0;
-  min-width: 0;
-  text-align: center;
-}
-/* Icône réduite (32×32 avec SVG 18px) pour libérer de la place au texte */
-.conseiller-mon-projet__inline-question .choice__icon {
-  width: 32px;
-  height: 32px;
-  margin: 0;
-  -webkit-flex-shrink: 0;
-  flex-shrink: 0;
-}
-.conseiller-mon-projet__inline-question .choice__icon svg {
-  width: 18px;
-  height: 18px;
-}
-.conseiller-mon-projet__inline-question .choice__label {
-  text-align: center;
-}
-
 /* Mobile (≤768px) : forcer grid 2 colonnes (au lieu de 4) pour que les
    boutons aient assez de largeur. 2×2 = 4 choix sur 2 lignes, plus compact
    verticalement que 1 par ligne mais lisible. Override .choices--4col.
    Width 100% (au lieu de max-content desktop) clampé à 360px : force le
    container à respecter la largeur du parent → cols 1fr ajustées, le texte
    wrappe à l'intérieur sans déborder. */
-@media (max-width: 768px) {
-  .conseiller-mon-projet__inline-question .choices {
-    width: 100%;
-    max-width: 360px;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    padding: 16px;
-  }
-  /* Label réduit pour tenir mieux dans la largeur réduite des boutons */
-  .conseiller-mon-projet__inline-question .choice__label {
-    font-size: 12px;
-  }
-}
 .inline-question__answers {
   display: -webkit-flex;
   display: flex;
@@ -23254,9 +22968,6 @@ body.woocommerce-cart div.woocommerce-wrapper {
 
   .conseiller-card--conseil {
     padding: 36px 20px 40px;
-  }
-  .conseiller-card--mon-projet {
-    padding: 36px 22px 34px;
   }
 }
 
@@ -23475,30 +23186,6 @@ body.woocommerce-cart div.woocommerce-wrapper {
 }
 .badge svg { width: 11px; height: 11px; flex-shrink: 0; }
 
-/* Progress bar — sticky en bas du __body (s1 uniquement) */
-.progress {
-  position: -webkit-sticky;
-  position: sticky;
-  bottom: 0;
-  width: 100%;
-  max-width: 320px;
-  height: 4px;
-  background: rgba(139, 115, 85, 0.15);
-  border-radius: 2px;
-  overflow: hidden;
-  margin: 8px auto 0;
-  -webkit-align-self: center;
-  align-self: center;
-  z-index: 5;
-}
-.progress__bar {
-  height: 100%;
-  background: var(--color-orange);
-  border-radius: 2px;
-  -webkit-transition: width 0.3s ease;
-  transition: width 0.3s ease;
-}
-
 /* Titres */
 .h1 {
   font-family: 'Square Peg', cursive;
@@ -23533,197 +23220,11 @@ body.woocommerce-cart div.woocommerce-wrapper {
   text-align: center;
   max-width: 460px;
 }
-
-/* Choix (s0, s1) */
-.choices {
-  display: -ms-grid;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  width: 100%;
-  max-width: 480px;
-}
-.choices--2col { grid-template-columns: repeat(2, 1fr); max-width: 360px; }
-.choices--4col { grid-template-columns: repeat(4, 1fr); }
-.choice {
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  padding: 18px 12px 15px;
-  min-height: 116px;
-  cursor: pointer;
-  -webkit-transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-  font-family: inherit;
-  color: inherit;
-  text-align: center;
-  text-transform: none; /* override règle button global text-transform: uppercase */
-  box-shadow: var(--shadow-card);
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-}
-.choice:hover {
-  -webkit-transform: translateY(-2px);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
-  border-color: var(--color-wood);
-}
 /* Phase 4 — hover des cartes de choix en accent orange (comme la home), scopé modale */
-@media (hover:hover){
-  .conseiller-card--modal .choice:hover{border-color:var(--color-orange)}
-  .conseiller-card--modal .choice:hover .choice__icon{background:rgba(227,91,36,.12);color:var(--color-orange)}
-}
-.choice__icon {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto 8px;
-  background: var(--color-warm);
-  border-radius: 12px;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  color: var(--color-wood);
-}
-.choice__icon svg { width: 24px; height: 24px; }
-.choice__label {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-wood-dark);
-  line-height: 1.3;
-}
-
-/* État sélectionné — appliqué par JS quand state.answers[stepId] === choice.slug.
-   Utilisé notamment pour le feedback "ta réponse est prise" quand on ouvre
-   la modale sur la question répondue depuis la chip-question de la card. */
-.choice.is-selected {
-  border-color: var(--color-wood-dark);
-  background: var(--color-warm);
-  box-shadow: var(--shadow-card-hover);
-}
-.choice.is-selected .choice__icon {
-  background: var(--color-wood-dark);
-  color: #fff;
-}
-.choice.is-selected .choice__label {
-  color: var(--color-wood-dark);
-}
-
-/* Phase 4 — option neutre (« Je ne sais pas » / « Pas de préférence ») :
-   carte à part, pleine largeur sous la grille, compacte (horizontale, moins haute). */
-.conseiller-card--modal .choices .choice[data-choice="ne-sais-pas"],
-.conseiller-card--modal .choices .choice[data-choice="neutre"] {
-  grid-column: 1 / -1;
-  -webkit-flex-direction: row;
-  flex-direction: row;
-  min-height: 0;
-  padding: 10px 16px;
-  gap: 10px;
-}
-.conseiller-card--modal .choices .choice[data-choice="ne-sais-pas"] .choice__icon,
-.conseiller-card--modal .choices .choice[data-choice="neutre"] .choice__icon {
-  width: 30px;
-  height: 30px;
-  margin: 0;
-}
-.conseiller-card--modal .choices .choice[data-choice="ne-sais-pas"] .choice__icon svg,
-.conseiller-card--modal .choices .choice[data-choice="neutre"] .choice__icon svg { width: 18px; height: 18px; }
 /* Desktop : les 3 vraies réponses des questions taille/sortie occupent la
    ligne (la grille .choices--4col = toujours « 3 réponses + 1 option neutre »),
    l'option neutre passant en pleine largeur dessous via grid-column:1/-1.
    (Pas de :has() — coûteux en perf sur les pages à fort remaniement DOM.) */
-@media (min-width: 601px) {
-  .conseiller-card--modal .choices--4col { grid-template-columns: repeat(3, 1fr); }
-}
-
-/* Texte libre input */
-.text-input-wrap {
-  position: relative;
-  width: 100%;
-  max-width: 440px;
-}
-.text-input {
-  width: 100%;
-  padding: 13px 52px 13px 18px;
-  border: 1.5px solid var(--color-line);
-  border-radius: 50px;
-  font-family: inherit;
-  font-size: 14px;
-  background: #fff;
-  color: var(--color-wood-dark);
-}
-.text-input:focus { outline: none; border-color: var(--color-wood); }
-.text-submit {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  -webkit-transform: translateY(-50%);
-  transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
-  padding: 0; /* override règle button global padding: 10px 25px */
-  border-radius: 50%;
-  background: var(--color-orange);
-  border: none;
-  color: #fff;
-  cursor: pointer;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.text-submit svg {
-  width: 14px;
-  height: 14px;
-  display: block; /* évite l'inline gap navigateur sur svg */
-}
-
-/* Séparateur "ou" */
-.separator-or {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 440px;
-  margin: 4px 0;
-}
-.separator-or::before,
-.separator-or::after {
-  content: '';
-  -webkit-flex: 1;
-  flex: 1;
-  height: 1px;
-  background: rgba(139, 115, 85, 0.25);
-}
-.separator-or__text {
-  margin: 0 14px;
-  padding: 4px 12px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-  background: var(--color-warm);
-  border-radius: 50px;
-  border: 1px solid rgba(139, 115, 85, 0.25);
-}
 
 /* Chips récap */
 .chips {
@@ -23752,113 +23253,6 @@ body.woocommerce-cart div.woocommerce-wrapper {
   letter-spacing: 0.02em;
 }
 .chips--project { gap: 8px; max-width: 500px; }
-.chip--project {
-  padding: 9px 14px 9px 10px;
-  font-size: 13px;
-  gap: 9px;
-  background: #FBF8F2;
-  border-color: rgba(139, 115, 85, 0.3);
-  box-shadow: 0 1px 3px rgba(147,125,104,0.08);
-  line-height: 1.25;
-}
-
-/* Round 4 — chip cliquable sur S3 (button édition d'une réponse).
-   Override styles button global (padding/text-transform/color) +
-   cursor pointer + hover state. */
-button.chip--project {
-  font-family: inherit;
-  text-transform: none;
-  letter-spacing: 0.02em;
-  /* ⚠️ Les navigateurs centrent le contenu d'un <button> par défaut. Ça ne se
-     voyait que sur la pastille « Éclairage » : son libellé (« Ce sera la
-     principale source d'éclairage ») est le seul assez long pour passer à la
-     ligne, et ses deux lignes se centraient au milieu de pastilles par
-     ailleurs alignées à gauche. Relevé par Robin en recette. */
-  text-align: left;
-  cursor: pointer;
-  -webkit-transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
-  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
-}
-button.chip--project:hover,
-button.chip--project:focus-visible {
-  -webkit-transform: translateY(-1px);
-  transform: translateY(-1px);
-  border-color: var(--color-wood);
-  box-shadow: 0 4px 10px rgba(147,125,104,0.15);
-  outline: none;
-}
-.chip__icon {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: var(--color-warm);
-  color: var(--color-wood);
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  -webkit-flex-shrink: 0;
-  flex-shrink: 0;
-}
-.chip__icon svg { width: 14px; height: 14px; }
-.chip__label {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-wood);
-  margin-right: 5px;
-}
-.chip__value {
-  font-weight: 700;
-  color: var(--color-wood-dark);
-}
-
-/* Pastille « empilée » : mot-clé AU-DESSUS de la valeur.
-   ⚠️ Réservée au récap de la fiche produit, où le mot-clé « Taille de la
-   pièce » est long : côte à côte, la pastille ferait à elle seule plus de la
-   moitié d'un écran d'iPhone. L'écran « Voici ton projet » garde la forme
-   côte à côte, il n'est pas concerné.
-   Le mot-clé DOIT rester affiché : c'est ce qui distingue la taille de la
-   PIÈCE (ici) de la taille du LUMINAIRE (dans l'encart juste en dessous).
-   Deux autres endroits de la modale l'ont laissé tomber et affichent « Grand »
-   tout seul, ce qui ne veut rien dire. */
-.chip--stacked .chip__label {
-  display: block;
-  margin-right: 0;
-  margin-bottom: 1px;
-  line-height: 1.1;
-}
-.chip--stacked {
-  padding-top: 7px;
-  padding-bottom: 7px;
-  -webkit-align-items: center;
-  align-items: center;
-}
-
-/* ⚠️ CADRAGE DU RÉCAP FICHE PRODUIT — ne pas retirer.
-   `.modal__body-content` est en `align-items: center` : chaque bloc prend sa
-   largeur de contenu et se centre. Sur l'écran S3, `.recap-group__chips` est
-   enveloppée dans `.recap-groups`, qui porte la contrainte de largeur. Ici on
-   réutilise la classe SANS son enveloppe : sans ces règles, le bloc de
-   pastilles s'étale sur toute la largeur dès qu'elles passent à la ligne,
-   pendant que le titre « TON PROJET » reste centré — et le titre se retrouve
-   à 138 px de la première pastille qu'il est censé coiffer.
-   Les trois blocs partagent la largeur de `.recap-card` (380 px) pour que
-   titres, pastilles et encart s'alignent sur le même bord gauche. */
-[data-screen="s-product-recap"] .chips-label,
-[data-screen="s-product-recap"] [data-product-recap-project] {
-  width: 100%;
-  max-width: 380px;
-  text-align: left;
-}
-[data-screen="s-product-recap"] [data-product-recap-project] {
-  -webkit-justify-content: flex-start;
-  justify-content: flex-start;
-}
 /* ── Les trois respirations de l'écran ────────────────────────────────────
    Il n'y a pas UN écart uniforme mais trois moments : ce que tu as dit, ce que
    Robin en fait, et ce que tu peux faire. L'écart de bloc générique (10 px en
@@ -23867,13 +23261,6 @@ button.chip--project:focus-visible {
    Financées par la sortie des deux phrases de conseil, passées DANS la carte :
    elles ne coûtent plus deux écarts de bloc. Le contenu tient avec de la marge,
    la place existe. */
-/* Le surtitre est dans la carte depuis le 25/11 : plus de marge au-dessus. */
-[data-screen="s-product-recap"] [data-product-recap-reco-label] {
-  margin-top: 0;
-}
-[data-screen="s-product-recap"] .actions-3 {
-  margin-top: 18px;
-}
 
 /* ── Densité mobile du récap produit ──────────────────────────────────────
    Recette Robin sur iPhone SE : l'écran déborde et oblige à faire défiler.
@@ -23896,55 +23283,8 @@ button.chip--project:focus-visible {
    rattrapable au défilement. Le premier élément à disparaître serait le titre
    « TON PROJET ». Le vrai correctif est un `justify-content: flex-start` scopé
    sur cet écran en mobile — noté dans questions_ouvertes.md. */
-@media (max-width: 600px) {
-  [data-screen="s-product-recap"] .modal__body-content { gap: 10px; }
-  [data-screen="s-product-recap"] .recap-card {
-    grid-template-columns: auto 1fr;
-    gap: 4px 12px;
-  }
-  /* Le raccourci rabote aussi l'horizontal (10→8 à gauche, 14→12 à droite). */
-  [data-screen="s-product-recap"] .chip--stacked {
-    padding: 5px 12px 5px 8px;
-    gap: 7px;
-  }
-}
 
 /* Récap projet groupé par thème (s3) */
-.recap-groups {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  gap: 14px;
-  width: 100%;
-  max-width: 500px;
-}
-.recap-group {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  gap: 8px;
-}
-.recap-group__title {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-  opacity: 0.75;
-  padding-left: 4px;
-  border-left: 3px solid var(--color-orange);
-  padding-top: 2px;
-  padding-bottom: 2px;
-}
-.recap-group__chips {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .chips-label {
   font-size: 10.5px;
   font-weight: 700;
@@ -23955,15 +23295,6 @@ button.chip--project:focus-visible {
 }
 
 /* Actions */
-.actions-3 {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  max-width: 360px;
-}
 .action-btn {
   display: -webkit-flex;
   display: flex;
@@ -23985,32 +23316,11 @@ button.chip--project:focus-visible {
   border: none;
 }
 .action-btn:hover { -webkit-transform: translateY(-1px); transform: translateY(-1px); }
-.action-btn--primary {
-  background: var(--color-orange);
-  color: #fff;
-}
-.action-btn--primary:hover { background: var(--color-orange-hover); }
 /* Sortie secondaire du chat (« En parler à Robin ») : présente mais discrète,
    elle ne doit pas concurrencer la sélection. Sans fond, juste un liseré. */
-.action-btn--ghost {
-  background: transparent;
-  color: var(--color-wood-dark);
-  border: 1px solid var(--color-line);
-}
-.action-btn--ghost:hover { background: rgba(147, 125, 104, .08); }
 .action-btn[hidden] { display: none; }
 /* Les deux sorties du chat côte à côte. Elles s'empilent d'elles-mêmes quand
    la place manque — donc en mobile, sans media query. */
-.modal__foot--duo {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
-  gap: 8px;
-}
-.modal__foot--duo .action-btn { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
 .action-btn--secondary {
   background: #fff;
   color: var(--color-wood-dark);
@@ -24018,141 +23328,6 @@ button.chip--project:focus-visible {
   box-shadow: var(--shadow-card);
 }
 .action-btn svg { width: 14px; height: 14px; }
-
-/* Footer link */
-.footer-link {
-  background: none;
-  border: none;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-wood-mid);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.footer-link:hover { color: var(--color-orange); }
-
-/* Chat (s2-chat) — déviation justifiée : les classes .conseiller-chat-*
-   sont conservées car générées dynamiquement par sapi-modal-conseiller.js
-   (addRobinBubble / addUserBubble). Le squelette extérieur __head/__body/
-   __foot du mockup-11 est appliqué via le markup PHP. */
-.chat-bubbles {
-  width: 100%;
-  max-width: 460px;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  gap: 8px;
-}
-.chat-bubble {
-  padding: 11px 15px;
-  border-radius: 14px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  max-width: 85%;
-}
-.chat-bubble--robin {
-  background: #fff;
-  border: 1px solid var(--color-line);
-  color: var(--color-wood-dark);
-  -webkit-align-self: flex-start;
-  align-self: flex-start;
-  border-bottom-left-radius: 4px;
-}
-.chat-bubble--visitor {
-  background: var(--color-wood-dark);
-  color: #fff;
-  -webkit-align-self: flex-end;
-  align-self: flex-end;
-  border-bottom-right-radius: 4px;
-}
-
-/* Phase 4 — écran chat : zone des bulles encadrée qui remplit l'espace,
-   champ de saisie poussé en bas du body. */
-.conseiller-card--modal [data-screen="s2-chat"] .chat-bubbles {
-  -webkit-flex: 1;
-  flex: 1;
-  width: 100%;
-  max-width: 480px;
-  overflow-y: auto;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.5);
-  padding: 16px;
-  margin-bottom: 12px;
-}
-.conseiller-card--modal [data-screen="s2-chat"] .text-input-wrap {
-  max-width: 480px;
-}
-
-/* Phase 4 — écran récap projet (s3) : récap en haut, disclaimer + boutons en bas. */
-.conseiller-card--modal [data-screen="s3"] .recap-hint {
-  margin-top: auto;
-  margin-bottom: 4px;
-  font-size: 11.5px;
-  font-style: italic;
-  color: var(--color-wood-mid);
-  text-align: center;
-}
-
-/* Round 4 — Classes dynamiques générées par sapi-modal-conseiller.js
-   (filters appliqués sous bulle Robin, dots animés "réflexion"). Non
-   couvertes par le mockup-11 (cas dynamiques). Documentées comme
-   déviation justifiée. */
-.chat-bubble-filters {
-  -webkit-align-self: flex-start;
-  align-self: flex-start;
-  max-width: 85%;
-  margin-top: -4px;
-  padding: 8px 14px;
-  background: rgba(147, 125, 104, 0.08);
-  border-left: 3px solid var(--color-wood);
-  border-radius: 4px 12px 12px 4px;
-  font-size: 12px;
-  color: var(--color-wood-dark);
-}
-.chat-bubble-filters__label {
-  display: block;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-size: 10px;
-  color: var(--color-wood);
-  margin-bottom: 3px;
-}
-.chat-bubble-filters__chips {
-  font-weight: 500;
-}
-
-.chat-bubble-thinking {
-  display: -webkit-inline-flex;
-  display: inline-flex;
-  -webkit-align-items: center;
-  align-items: center;
-  gap: 5px;
-  padding: 14px 18px !important;
-}
-.chat-bubble-thinking__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-wood);
-  opacity: 0.4;
-  -webkit-animation: conseiller-thinking-pulse 1.2s infinite ease-in-out;
-  animation: conseiller-thinking-pulse 1.2s infinite ease-in-out;
-}
-.chat-bubble-thinking__dot:nth-child(2) {
-  -webkit-animation-delay: 0.2s;
-  animation-delay: 0.2s;
-}
-.chat-bubble-thinking__dot:nth-child(3) {
-  -webkit-animation-delay: 0.4s;
-  animation-delay: 0.4s;
-}
 @-webkit-keyframes conseiller-thinking-pulse {
   0%, 60%, 100% { opacity: 0.4; -webkit-transform: scale(1); transform: scale(1); }
   30%           { opacity: 1;   -webkit-transform: scale(1.2); transform: scale(1.2); }
@@ -24245,58 +23420,6 @@ button.chip--project:focus-visible {
   margin: 6px auto 0;
   max-width: 360px;
 }
-
-/* Recap fiche produit (s-product-recap) */
-.recap-card {
-  width: 100%;
-  max-width: 380px;
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: -ms-grid;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 16px;
-  box-shadow: var(--shadow-card);
-}
-.recap-card__item-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-}
-.recap-card__item-value {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--color-wood-dark);
-}
-/* L'explication d'une ligne : pleine largeur, juste sous la valeur qu'elle
-   commente. `1 / -1` traverse la grille quel que soit le nombre de colonnes —
-   deux en mobile comme en desktop. Alignée à gauche, contrairement aux
-   anciennes phrases flottantes qui étaient centrées : elle appartient
-   visiblement à la ligne au-dessus. */
-.recap-card__note {
-  grid-column: 1 / -1;
-  /* Aucune marge : c'est l'écart de ligne de la grille qui espace, et il le
-     fait uniformément, y compris quand une note est masquée. Une marge
-     propre aurait demandé de savoir quelle note est la dernière VISIBLE —
-     `:last-child` est structurel, pas visuel. */
-  margin: 0;
-  font-style: italic;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--color-wood-mid);
-  text-align: left;
-}
-/* Round 4 — Si le label est hidden (essence/taille non applicable), cache
-   aussi la valeur qui suit immédiatement, sinon une cellule grid vide
-   s'affiche. Sélecteur adjacent + qui matche `value` directement après un
-   `label[hidden]`. Évite de toucher au JS. */
-.recap-card__item-label[hidden] + .recap-card__item-value {
-  display: none;
-}
 /* ⚠️ PLUS AUCUN PORTEUR depuis le 26/08 : les deux phrases de conseil du récap
    produit sont passées DANS la carte (`.recap-card__note`), sous la ligne
    qu'elles expliquent. Classe conservée telle quelle — elle décrit le style
@@ -24374,89 +23497,6 @@ button.chip--project:focus-visible {
   }
   .h2 { font-size: 15.5px; }
   .h1 { font-size: 28px; }
-  .choices { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .choices--4col { grid-template-columns: repeat(2, 1fr); }
-
-  /* ── Boutons de choix compacts, calqués sur le room-picker mobile ───────
-     Demande de Robin : « sur mobile les boutons sont trop gros, s'inspirer du
-     nouveau room-picker version mobile ». Mêmes valeurs que lui : icône 34px
-     (svg 18), libellé 11,5px aligné à gauche, rembourrage 0.55/0.7rem. La
-     hauteur d'un bouton passe d'environ 116px à ~50px.
-
-     ⚠️ GRILLE ET NON FLEX EN LIGNE, contrairement au room-picker. Ces boutons
-     ont un TROISIÈME enfant que les cartes de pièce n'ont pas : `.choice__dim`,
-     la précision entre parenthèses (« moins de 10 m² »…). En flex-ligne, elle
-     se retrouverait à côté du libellé au lieu d'être dessous. Ici l'icône
-     occupe la colonne 1 sur toute la hauteur, libellé et précision s'empilent
-     en colonne 2 — et quand il n'y a pas de précision, la mise en page reste
-     juste sans règle supplémentaire.
-
-     ⚠️ TOUT EST PRÉFIXÉ `.conseiller-card--modal`, ET C'EST OBLIGATOIRE.
-     `.choice` sert à DEUX composants : les questions de la modale (ici) et la
-     chip-question posée sur la card « Mon projet », qui a sa propre mise en
-     page horizontale (cf. `.conseiller-mon-projet__inline-question .choice`).
-     Sans préfixe, la plupart des règles seraient bien écrasées par celles de
-     la chip (spécificité 0,2,0 contre 0,1,0) — mais pas toutes : le rayon de
-     l'icône, l'interlettrage et l'interligne du libellé ne sont PAS
-     redéclarés par la chip, ils auraient donc fui dessus. Une fuite discrète,
-     et sur un composant qui n'a rien demandé. */
-  .conseiller-card--modal .choices .choice {
-    display: -ms-grid;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    -webkit-column-gap: 0.55rem;
-    column-gap: 0.55rem;
-    -webkit-align-items: center;
-    align-items: center;
-    padding: 0.55rem 0.7rem;
-    min-height: 0;
-    text-align: left;
-  }
-  .conseiller-card--modal .choices .choice__icon {
-    grid-row: 1 / -1;
-    width: 34px;
-    height: 34px;
-    margin: 0;
-    border-radius: 9px;
-    -webkit-flex-shrink: 0;
-    flex-shrink: 0;
-  }
-  .conseiller-card--modal .choices .choice__icon svg { width: 18px; height: 18px; }
-  .conseiller-card--modal .choices .choice__label {
-    font-size: 11.5px;
-    letter-spacing: 0.04em;
-    line-height: 1.2;
-    text-align: left;
-  }
-  .conseiller-card--modal .choices .choice__dim {
-    font-size: 10.5px;
-    line-height: 1.2;
-    text-align: left;
-    color: var(--color-wood-mid);
-    text-transform: none;
-    letter-spacing: 0;
-  }
-  .recap-card { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px; }
-
-  /* ── 3. LE CADRE CLAIR AUTOUR DU CHAT DISPARAÎT ────────────────────────
-     C'est la troisième boîte que Robin a repérée sur sa capture. Sur 390px de
-     large elle ne dessine rien : elle prend 16px de rembourrage de chaque
-     côté, une bordure et 12px de marge basse, pour encadrer un contenu qui
-     occupe déjà toute la largeur.
-     ⚠️ Retirer `overflow-y: auto` ici change QUI défile : le débordement
-     retombe sur `.modal__body`, ce qui est justement l'hypothèse du JS
-     (`scrollChatToBottom`). Voir le correctif JS associé — les deux vont
-     ensemble, et c'est ce qui répare la dernière bulle coupée. */
-  [data-screen="s2-chat"] .chat-bubbles {
-    border: 0;
-    background: none;
-    padding: 0;
-    margin-bottom: 8px;
-    overflow-y: visible;
-  }
-  /* La bulle prend toute la largeur : 85 % d'une colonne déjà étroite ne
-     laissait que ~23 caractères par ligne. */
-  .chat-bubble { max-width: 100%; padding: 9px 12px; }
 
   /* ── 4. Boutons d'action compactés ⇦ le libellé le plus long
      (« VOIR LA SÉLECTION POUR MON PROJET ») repasse sur UNE ligne. Le gain se
@@ -24474,19 +23514,10 @@ button.chip--project:focus-visible {
   .conseiller-card--modal .conseiller-sig--v1 .conseiller-sig__avatar { width: 28px; height: 28px; }
   .conseiller-card--modal .conseiller-sig--v1 .conseiller-sig__hook { font-size: 19px; }
 
-  /* ── Champ de saisie : on gagne sur le rembourrage, JAMAIS sur la police
-     (16px = contrainte iOS, voir le début du fichier). */
-  .text-input { padding: 10px 46px 10px 14px; }
-  .text-submit { width: 32px; height: 32px; }
-
   /* ── Finitions par écran ─────────────────────────────────────────────── */
-  .recap-groups { gap: 8px; }
-  .recap-group { gap: 5px; }
   .contact-form { gap: 8px; }
   .contact-form textarea { min-height: 72px; }
   .contact-disclaimer { margin-top: 2px; }
-  .separator-or { margin: 0; }
-  .separator-or__text { padding: 2px 10px; }
 
   /* Mobile — croix renforcée visuellement (sur cream, le SVG transparent
      wood-mid était quasi-invisible). Fond blanc subtil + couleur wood-dark
@@ -25006,10 +24037,6 @@ button.chip--project:focus-visible {
   }
   .mes-creations-selection__card {
     padding: 34px 10px 30px;
-  }
-  /* Dashed border interne plus proche du bord en mobile */
-  .conseiller-card--mon-projet.mes-creations-selection__card::before {
-    inset: 8px;
   }
   /* Slot grille mobile :
      - left 20px pour un vrai gap avant la 1re card (visuellement aéré)
@@ -27940,10 +26967,6 @@ body.sapi-landing-conseil {
   -webkit-animation: none;
   animation: none;
 }
-.conseiller-modal.is-landing .separator-or,
-.conseiller-modal.is-landing [data-s0-form] {
-  display: none !important;
-}
 /* 16px minimum : en dessous, Safari iOS zoome toute la page au focus d'un
    champ. Le formulaire du Conseiller (13.5px) n'est presque jamais rempli
    sur téléphone ; celui-ci l'est presque toujours. */
@@ -27982,22 +27005,11 @@ body.sapi-landing-conseil {
 .conseiller-card--modal .h2 { color: var(--cons-texte); text-shadow: 0 0 24px rgba(251, 215, 160, .3); }
 .conseiller-card--modal .subtitle,
 .conseiller-card--modal .quote,
-.conseiller-card--modal .recap-hint,
 .conseiller-card--modal .contact-reassure,
-.conseiller-card--modal .contact-disclaimer,
-.conseiller-card--modal [data-s0-reassure] { color: var(--cons-texte-doux) !important; }
-.conseiller-card--modal .chips-label,
-.conseiller-card--modal .recap-group__title { color: var(--cons-texte-doux); opacity: 1; }
-.conseiller-card--modal .footer-link { color: var(--cons-texte-doux); }
-.conseiller-card--modal .footer-link:hover { color: var(--cons-texte); }
+.conseiller-card--modal .contact-disclaimer { color: var(--cons-texte-doux) !important; }
+.conseiller-card--modal .chips-label { color: var(--cons-texte-doux); opacity: 1; }
 .conseiller-card--modal .modal__close { color: var(--cons-texte-doux); }
 .conseiller-card--modal .modal__close:hover { background: rgba(251, 227, 184, .12); color: var(--cons-texte); }
-.conseiller-card--modal .separator-or::before,
-.conseiller-card--modal .separator-or::after { background: var(--cons-filet); }
-.conseiller-card--modal .separator-or__text { background: transparent; color: var(--cons-texte-doux); border-color: var(--cons-filet); }
-.conseiller-card--modal .progress { background: rgba(251, 227, 184, .2); }
-/* Bulle du visiteur : le bois sombre se perdait sur le fond, un filet la détache. */
-.conseiller-card--modal .chat-bubble--visitor { box-shadow: 0 0 0 1px var(--cons-filet); }
 
 /* Landing réseaux : la page derrière la modale prend la même nuit. */
 body.sapi-landing-conseil,
@@ -28018,28 +27030,14 @@ body.sapi-landing-conseil,
 .mescreations-picker-hero .room-picker-title { color: var(--cons-texte); }
 .home-projet .room-picker-sub,
 .advice-room-picker .room-picker-sub,
-.mescreations-picker-hero .room-picker-sub,
-.home-projet .room-picker-or__text,
-.advice-room-picker .room-picker-or__text,
-.mescreations-picker-hero .room-picker-or__text { color: var(--cons-texte-doux); }
-.home-projet .room-picker-or__text,
-.advice-room-picker .room-picker-or__text,
-.mescreations-picker-hero .room-picker-or__text { background: transparent; border-color: var(--cons-filet); }
-.home-projet .room-picker-or::before, .home-projet .room-picker-or::after,
-.advice-room-picker .room-picker-or::before, .advice-room-picker .room-picker-or::after,
-.mescreations-picker-hero .room-picker-or::before, .mescreations-picker-hero .room-picker-or::after { background: var(--cons-filet); }
+.mescreations-picker-hero .room-picker-sub { color: var(--cons-texte-doux); }
 
 .home-projet .room-picker-sub a, .advice-room-picker .room-picker-sub a,
 .mescreations-picker-hero .room-picker-sub a { color: var(--cons-texte); text-decoration: underline; }
 /* La ligne de reprise (« tu cherchais pour ton salon ») est une pilule
    blanche : c'est un composant, elle garde ses couleurs. */
 .advice-room-picker .room-picker-cards { opacity: 1; }
-.conseiller-card--modal .action-btn--ghost { color: var(--cons-texte); border-color: rgba(251, 227, 184, .35); }
-.conseiller-card--modal .action-btn--ghost:hover { background: rgba(251, 227, 184, .1); }
 .conseiller-card--modal .contact-form__error { background: rgba(255, 255, 255, .92); color: #c44a1d; }
-.conseiller-card--modal [data-screen="s2-chat"] .chat-bubbles { background: rgba(0, 0, 0, .15); border-color: var(--cons-filet); }
-.conseiller-card--modal .chat-bubble-filters { background: rgba(251, 227, 184, .08); border-left-color: var(--cons-texte-doux); color: var(--cons-texte); }
-.conseiller-card--modal .chat-bubble-filters__label { color: var(--cons-texte-doux); }
 body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte); }
 @media (max-width: 600px) {
   .conseiller-card--modal .modal__close { background: rgba(251, 227, 184, .12); border-color: var(--cons-filet); box-shadow: none; color: var(--cons-texte); }
@@ -28049,12 +27047,6 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
    `grid-row: 1 / -1` ne couvre que la grille explicite, or ces rangées sont
    implicites : l'icône n'occupait que la rangée 1 et la précision se plaçait
    en colonne 1. On place chaque enfant explicitement. */
-@media (max-width: 600px) {
-  .conseiller-card--modal .choices .choice__icon { grid-column: 1; grid-row: 1 / span 2; }
-  .conseiller-card--modal .choices .choice__label { grid-column: 2; grid-row: 1; justify-self: start; }
-  .conseiller-card--modal .choices .choice__dim { grid-column: 2; grid-row: 2; justify-self: start; }
-  .conseiller-card--modal .choices .choice:not(:has(.choice__dim)) .choice__label { grid-row: 1 / span 2; }
-}
 
 /* ═══ Landing réseaux : écran email (maquette V4 « Écran email », 24/11) ═══ */
 .lead-form { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
@@ -28099,18 +27091,6 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
    (choix B de la maquette du 24/11). Un bouton par ligne : plus facile à
    toucher, la précision (« intime »…) se lit. Une question à 6 choix
    défile dans la modale, c'est accepté. */
-@media (max-width: 600px) {
-  .conseiller-card--modal .choices,
-  .conseiller-card--modal .choices.choices--4col,
-  .conseiller-card--modal .choices.choices--2col { grid-template-columns: 1fr; gap: 10px; }
-  .conseiller-card--modal .choices .choice {
-    padding: 14px 18px; min-height: 68px; column-gap: 14px; border-radius: 14px;
-  }
-  .conseiller-card--modal .choices .choice__icon { width: 44px; height: 44px; border-radius: 11px; }
-  .conseiller-card--modal .choices .choice__icon svg { width: 22px; height: 22px; }
-  .conseiller-card--modal .choices .choice__label { font-size: 15px; letter-spacing: .04em; }
-  .conseiller-card--modal .choices .choice__dim { font-size: 13px; margin-top: 2px; }
-}
 
 /* ─────────────────────────────────────────────────────────────
    CONSEILLER — RÉPONSES LIBRES ET SLIDERS (24/11)
@@ -28118,54 +27098,20 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
    bouton pointillé « Préciser ma réponse » et son champ.
    Même vocabulaire que l'écran email (pointillés crème sur bois).
    ───────────────────────────────────────────────────────────── */
-.question-extras { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; }
-.question-extras[hidden],
-.question-extras [hidden] { display: none !important; }
-
-.q-slider {
-  box-sizing: border-box; width: 100%; padding: 20px 18px 18px; border-radius: 16px;
-  background: rgba(255, 255, 255, .06); border: 1px solid rgba(251, 227, 184, .2); text-align: center;
-}
-.q-slider__val { font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--cons-texte); }
 .q-slider__cat {
   display: inline-block; margin-top: 6px; padding: 4px 14px; border-radius: 30px;
   background: var(--cons-texte); color: var(--color-wood-dark);
   font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
 }
 .q-slider__cat:empty { display: none; }
-.q-slider__range {
-  --pct: 50%;
-  display: block; width: 100%; height: 28px; margin: 18px 0 0; padding: 0;
-  -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
-}
-.q-slider__range:focus { outline: none; }
-.q-slider__range::-webkit-slider-runnable-track {
-  height: 4px; border-radius: 2px;
-  background: linear-gradient(to right, var(--color-orange) var(--pct), rgba(251, 227, 184, .25) var(--pct));
-}
-.q-slider__range::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(251, 227, 184, .25); }
-.q-slider__range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--color-orange); }
-.q-slider__range::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -12px; border: 0; border-radius: 50%;
-  background: #fff; box-shadow: 0 0 0 4px rgba(227, 91, 36, .35), 0 2px 6px rgba(0, 0, 0, .4);
-}
-.q-slider__range::-moz-range-thumb {
-  width: 28px; height: 28px; border: 0; border-radius: 50%;
-  background: #fff; box-shadow: 0 0 0 4px rgba(227, 91, 36, .35), 0 2px 6px rgba(0, 0, 0, .4);
-}
-.q-slider__range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--color-orange), 0 2px 6px rgba(0, 0, 0, .4); }
-.q-slider__range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--color-orange), 0 2px 6px rgba(0, 0, 0, .4); }
 .q-slider__reperes { position: relative; height: 16px; margin-top: 6px; font-size: 11px; color: var(--cons-texte-doux); }
 .q-slider__reperes span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .q-slider__reperes span:first-child { transform: none; left: 0 !important; }
 .q-slider__reperes span:last-child { transform: none; left: auto !important; right: 0; }
-.q-slider__valider,
 .q-precision__valider {
   border: 0; border-radius: 40px; background: var(--color-orange); color: #fff; cursor: pointer;
   font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
 }
-.q-slider__valider { margin-top: 18px; padding: 13px 34px; }
-.q-slider__valider:hover,
 .q-precision__valider:hover { background: var(--color-orange-hover); }
 
 .q-nsp {
@@ -28174,13 +27120,6 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
   font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
 }
 .q-nsp:hover, .q-nsp.is-selected { border-color: rgba(251, 227, 184, .8); color: var(--cons-texte); }
-
-.q-preciser {
-  width: 100%; padding: 13px 16px; border-radius: 12px; cursor: pointer;
-  background: transparent; border: 1.5px dashed rgba(251, 227, 184, .45); color: var(--cons-texte-doux);
-  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none;
-}
-.q-preciser:hover { border-color: rgba(251, 227, 184, .8); color: var(--cons-texte); }
 .q-precision { display: flex; flex-direction: column; gap: 8px; }
 .q-precision textarea {
   width: 100%; box-sizing: border-box; min-height: 78px; padding: 12px 14px; resize: vertical;
@@ -28202,18 +27141,9 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
    bloc garde sa hauteur : il reste centré quand il tient, et c'est
    `.modal__body` qui défile, depuis le haut, quand il ne tient pas. */
 .conseiller-card--modal .modal__body-content { flex: 1 0 auto; }
-/* Sauf le chat : son cadre de bulles défile lui-même au-dessus du champ de
-   saisie, ce qui suppose un bloc borné à la hauteur de l'écran. */
-.conseiller-card--modal [data-screen="s2-chat"] .modal__body-content { flex: 1 1 0%; min-height: 0; }
 
 /* Mobile : au-delà de 4 choix (les 7 pièces), cartes plus basses pour que
    la liste tienne mieux sans défiler. */
-@media (max-width: 600px) {
-  .conseiller-card--modal .choices:has(> .choice:nth-child(5)) { gap: 8px; }
-  .conseiller-card--modal .choices:has(> .choice:nth-child(5)) .choice { min-height: 54px; padding: 9px 16px; }
-  .conseiller-card--modal .choices:has(> .choice:nth-child(5)) .choice__icon { width: 36px; height: 36px; }
-  .conseiller-card--modal .choices:has(> .choice:nth-child(5)) .choice__icon svg { width: 19px; height: 19px; }
-}
 
 /* ═══ Landing réseaux : refonte du 17/12 (maquette « Page Conseil : premier
    écran »). Même haut d'écran partout (photo, mot, une ligne), un titre, des
@@ -28380,84 +27310,8 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   CONSEILLER, ÉCRAN DE FIN SUR LA FICHE PRODUIT + PASTILLE (25/11/2026)
-   Maquette mockups/conseiller-fin-et-pastille.html.
-   Le projet en une phrase discrète, la recommandation en vedette,
-   un seul gros bouton ; « Recommencer » passe en lien dans le pied.
-   ═══════════════════════════════════════════════════════════════════ */
-[data-screen="s-product-recap"] .recap-projet {
-  margin: 0;
-  max-width: 440px;
-  font-size: 13.5px;
-  line-height: 1.6;
-  text-align: center;
-  color: var(--cons-texte-doux, #E6D6C0);
-}
-.recap-projet__lead { opacity: .8; }
-.recap-projet__rep {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  color: var(--cons-texte, #FBF6EA);
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.recap-projet__rep:hover { text-decoration-style: solid; }
-
-[data-screen="s-product-recap"] .recap-card {
-  max-width: 440px;
-  padding: 20px 22px 16px;
-  grid-template-columns: auto 1fr;
-  gap: 6px 14px;
-  border-radius: 16px;
-  text-align: left;
-}
-.recap-card__eyebrow,
-.recap-card__title { grid-column: 1 / -1; margin: 0; }
-.recap-card__eyebrow {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-}
-.recap-card__title {
-  margin-bottom: 6px;
-  font-size: 17px;
-  line-height: 1.45;
-  font-weight: 500;
-  color: var(--color-dark);
-}
-.recap-card__title b { font-weight: 800; }
-/* Une ligne par raison, séparées par un filet */
-[data-screen="s-product-recap"] .recap-card__item-label,
-[data-screen="s-product-recap"] .recap-card__item-value {
-  padding-top: 12px;
-  border-top: 1px solid var(--color-line);
-  align-self: baseline;
-}
-[data-screen="s-product-recap"] .recap-card__item-value { font-size: 14px; color: var(--color-dark); }
-[data-screen="s-product-recap"] .recap-card__note { font-style: normal; font-size: 13px; color: #5d5a56; }
-
 /* Un seul gros bouton ; « Sélection appliquée » quand c'est déjà le cas */
 /* Mobile : on garde le réglage serré de la carte (iPhone SE), plus petit titre */
-@media (max-width: 600px) {
-  [data-screen="s-product-recap"] .recap-card { padding: 10px 12px; gap: 4px 12px; }
-  .recap-card__title { font-size: 15px; margin-bottom: 2px; }
-  [data-screen="s-product-recap"] .recap-card__item-label,
-  [data-screen="s-product-recap"] .recap-card__item-value { padding-top: 8px; }
-}
-
-[data-screen="s-product-recap"] .action-btn--primary.is-done {
-  background: rgba(255, 255, 255, .12);
-  color: var(--cons-texte, #FBF6EA);
-  box-shadow: none;
-}
-.modal__foot--recap { gap: 28px; flex-wrap: wrap; }
 
 /* Pastille de la fiche : deux états posés sur l'enveloppe (sapi-help-pill.js) */
 .conseiller-pill-wrap { display: inline-flex; align-items: center; gap: 6px; border-radius: 60px; transition: background .25s, box-shadow .25s; }
@@ -28692,64 +27546,10 @@ html.sapi-amp-picker-open { overflow: hidden; }
 /* Cartes centrées : une carte seule (Cage d'escalier) ou deux cartes (style)
    ne collent plus à gauche d'une grille à 3 colonnes. L'option neutre
    (« Je ne sais pas », « Pas de préférence ») garde sa ligne entière. */
-@media (min-width: 601px) {
-  .conseiller-card--modal .choices {
-    display: flex; flex-wrap: wrap; justify-content: center; margin-left: auto; margin-right: auto;
-  }
-  .conseiller-card--modal .choices .choice { flex: 0 0 calc((100% - 20px) / 3); box-sizing: border-box; }
-  .conseiller-card--modal .choices.choices--2col .choice { flex-basis: calc((100% - 10px) / 2); }
-  .conseiller-card--modal .choices .choice[data-choice="ne-sais-pas"],
-  .conseiller-card--modal .choices .choice[data-choice="neutre"] { flex-basis: 100%; }
-}
-
-/* Outils sous les cartes : petits boutons pointillés centrés, côte à côte
-   (« Surface exacte », « Préciser ma réponse »), au lieu d'un grand cadre. */
-.q-outils { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
-.question-extras .q-preciser {
-  width: auto; display: inline-flex; align-items: center; gap: 7px;
-  padding: 9px 16px; border-radius: 40px; font-size: 12.5px;
-}
-.question-extras .q-preciser::before {
-  content: ""; width: 14px; height: 14px; flex: none; background: currentColor; opacity: .85;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.question-extras .q-preciser[data-action="slider-ouvrir"]::before {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 12h18'/%3E%3Ccircle cx='9' cy='12' r='3'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 12h18'/%3E%3Ccircle cx='9' cy='12' r='3'/%3E%3C/svg%3E");
-}
-.question-extras .q-slider { max-width: 480px; margin: 0 auto; }
-.question-extras .q-precision { max-width: 480px; width: 100%; margin: 0 auto; }
 
 /* Écran email : trois boutons pointillés (prénom, mot, photo). */
 .lead-form__extras { flex-wrap: wrap; }
 .lead-form__extras .lead-form__ajout { flex: 1 1 130px; }
-.q-outils:not(:has(> :not([hidden]))) { display: none; }
-
-/* Taille / hauteur : boutons + slider dans un même cadre (maquette du 30/11,
-   sans valeurs sous le curseur à la demande de Robin). */
-.question-extras .q-slider { max-width: 520px; padding: 16px 16px 16px; }
-.q-seg { display: flex; gap: 10px; }
-.q-seg__btn {
-  flex: 1 1 0; min-width: 0; padding: 12px 6px; border-radius: 12px; cursor: pointer;
-  background: #fff; border: 2px solid transparent; box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
-  font: inherit; text-transform: none; letter-spacing: 0;
-}
-.q-seg__btn.is-selected { background: var(--cons-texte); border-color: var(--color-orange); }
-.q-seg__label { display: block; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--color-wood-dark); }
-.q-seg__dim { display: block; margin-top: 2px; font-size: 11.5px; color: #6B5A4A; }
-.q-slider .q-slider__val { margin-top: 18px; font-size: 24px; }
-.q-slider__ou { font-size: 13px; font-weight: 500; color: var(--cons-texte-doux); }
-.q-slider .q-slider__range { margin-top: 8px; }
-.q-slider__valider:disabled { opacity: .45; cursor: default; }
-@media (max-width: 600px) {
-  .question-extras .q-slider { padding: 14px 12px; }
-  .q-seg { gap: 8px; }
-  .q-seg__btn { padding: 11px 3px; }
-  .q-seg__label { font-size: 11px; letter-spacing: .02em; }
-  .q-seg__dim { font-size: 10.5px; }
-}
-.question-extras .q-preciser--nsp::before { display: none; }
 
 
 /* ========================================

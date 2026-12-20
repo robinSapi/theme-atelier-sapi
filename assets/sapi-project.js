@@ -238,8 +238,7 @@
     }
 
     // Si les answers ont vraiment changé, on invalide l'advice_text précédent
-    // (il référence l'ancien projet). setAdviceText() écrit en direct via
-    // writeRaw — il ne passe pas par update() — donc pas de risque de boucle.
+    // (il référence l'ancien projet).
     var afterAnswersJson = JSON.stringify(p.answers || {});
     if (beforeAnswersJson !== afterAnswersJson) {
       p.advice_text = null;
@@ -308,24 +307,6 @@
       p.contact_subject = (typeof payload.contact_subject === 'string') ? payload.contact_subject : '';
       p.contact_message = (typeof payload.contact_message === 'string') ? payload.contact_message : '';
     }
-    p.updated_at = now;
-    var ok = writeRaw(p);
-    if (ok) notify();
-    return ok;
-  }
-
-  /**
-   * Définit le texte conseil IA (advice_text). Passer null pour l'effacer.
-   * Utilisé par la modale à la sortie d'un parcours abouti (F2a-bis).
-   */
-  function setAdviceText(text) {
-    var p = readRaw();
-    var now = Math.floor(Date.now() / 1000);
-    if (!p) {
-      p = { answers: {}, labels: {}, created_at: now, updated_at: now, session_id: null, advice_text: null };
-    }
-    if (!p.labels) p.labels = {};
-    p.advice_text = (typeof text === 'string' && text) ? text : null;
     p.updated_at = now;
     var ok = writeRaw(p);
     if (ok) notify();
@@ -702,7 +683,6 @@
     set: set,
     update: update,
     clear: clear,
-    setAdviceText: setAdviceText,
     setContactState: setContactState,
     subscribe: subscribe,
     pauseNotifications: pauseNotifications,

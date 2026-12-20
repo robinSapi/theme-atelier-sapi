@@ -192,7 +192,7 @@ function sapi_conseiller_bloc_parcours($cle, array $p) {
   $blocs = [
     'conseil' => ['Page Conseil', "Pièce, taille, emplacement, puis l'email", 'reseaux', 'email'],
     'projet'  => ['Projet par mail, sur le site', "« Affiner ma sélection » et cartes « Tu hésites ? »", 'mes_creations', 'email'],
-    'complet' => ['Questionnaire complet', 'Ouvert pour affiner sa sélection', 'mes_creations', 'fini'],
+    'complet' => ['Ancien questionnaire', 'Retiré du site le 20/12/2026', 'mes_creations', 'fini'],
     'court'   => ['Fiche produit', 'Aide rapide : taille et style', 'product_pill', 'fini'],
   ];
   $notes = $cle === 'complet' ? ['eclairage' => 'si grande pièce', 'hauteur' => 'si plafond'] : [];
@@ -232,7 +232,7 @@ function sapi_conseiller_bloc_parcours($cle, array $p) {
 function sapi_conseiller_bloc_selecteur(array $s) {
   $total  = array_sum($s);
   $lignes = [
-    'affine'    => 'Affinent avec le questionnaire',
+    'affine'    => 'Affinent leur sélection',
     'selection' => 'Regardent juste leur sélection',
     'ia'        => "Décrivent leur projet à l'IA",
     'contact'   => 'Ouvrent le formulaire de contact',
@@ -243,7 +243,7 @@ function sapi_conseiller_bloc_selecteur(array $s) {
     <?php sapi_conseiller_bloc_tete('Sélecteur de pièce', 'Un seul clic sur une pièce, puis la sélection', '#2E7D32', (string) $total, $total > 1 ? 'sessions' : 'session'); ?>
     <p class="parcours__note">Une seule question, donc pas de décrochage. Ce qu'ils font ensuite :</p>
     <?php foreach ($lignes as $id => $libelle) :
-      if ($id === 'contact' && !$s['contact']) continue; ?>
+      if (in_array($id, ['contact', 'ia'], true) && !$s[$id]) continue; ?>
       <div class="parcours__ligne parcours__ligne--suite">
         <span class="parcours__nom"><?php echo esc_html($libelle); ?></span>
         <span class="parcours__barre is-pleine"><span style="width:<?php echo esc_attr(round($s[$id] / $max * 100, 1)); ?>%;background:#6B8F5E;"></span></span>
@@ -276,7 +276,7 @@ function sapi_conseiller_render_parcours($period) {
     <?php
     sapi_conseiller_bloc_parcours('conseil', $p['conseil']);
     sapi_conseiller_bloc_parcours('projet', $p['projet']);
-    sapi_conseiller_bloc_parcours('complet', $p['complet']);
+    if ($p['complet']['ouverts'] || $p['complet']['chat']) sapi_conseiller_bloc_parcours('complet', $p['complet']); // retiré du site le 20/12/2026
     sapi_conseiller_bloc_selecteur($p['selecteur']);
     sapi_conseiller_bloc_parcours('court', $p['court']);
     ?>

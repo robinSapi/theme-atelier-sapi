@@ -4,6 +4,17 @@
 
 ---
 
+## [LIVRÉ — 2026-12-20] Conseiller : ancien questionnaire et chat IA retirés (étape 2)
+**Par :** Cowork · non commité. Suite de « Projet personnalisé par mail », en prod depuis le 20/12/2026.
+- `assets/sapi-modal-conseiller.js` : deux entrées seulement, `projet` (par mail) et `surmesure` (contact). Questionnaire, curseurs, chat, texte libre, transition et récap « Voici ton projet » supprimés.
+- `functions.php` : actions AJAX `sapi_megafilter_freetext`, `_chat`, `_advice` et leurs aides supprimées. ⚠️ `sapi_borner_conseil()` reste : le mail de conseil s'en sert.
+- Accueil, conseils éclairés, mes créations : champ « Décris ton projet en quelques mots » supprimé. Bouton de l'accueil : « Affiner ma sélection », lien `?affiner=1` qui ouvre les questions sur la sélection.
+- `style.css` : environ 1 200 lignes sans usage retirées.
+- Robin Conseiller : « Ancien questionnaire » et chiffres de l'IA visibles seulement si la période en contient.
+- `assets/guide-prompt-exemples.txt` n'est plus lu par le code, laissé en place.
+
+---
+
 ## [LIVRÉ — 2026-12-20] Projet personnalisé par mail, sur tout le site (étape 1)
 **Par :** Cowork · non commité. Maquette validée par Robin (« Projet personnalisé par mail »). Règle : conseil par pièce seulement sur le site, le reste passe par l'email.
 - `assets/sapi-mescreations-immersion.js`, `archive-product.php` : phrase plus rapide, carrousel ouvert seul, « Affiner ma sélection » dessous. « Découvrir ma sélection » et « Décrire mon projet » supprimés.
@@ -12,7 +23,6 @@
 - `inc/sapi-conseil-reseaux*.php` : table v6 (`edite_le`, `affine_le`, `affine_etat`), `sapi_conseil_jeton` (pages en cache), `sapi_conseil_affiner` (même demande complétée), lien `?demande=` des mails, escalier converti en taille comme sur la page.
 - `assets/sapi-help-pill.js` : aide rapide sur place, sans modale. `sapi-project.js` : `window.sapiDemande`.
 - Robin Conseiller : parcours `projet`, provenance `categorie`.
-- Étape 2, après vérification en ligne par Robin : retirer l'ancien questionnaire, le chat IA et les champs libres.
 
 ---
 

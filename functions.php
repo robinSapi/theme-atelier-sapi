@@ -488,9 +488,7 @@ function sapi_maison_enqueue_assets() {
 
   }
 
-  // Room picker (homepage + page conseils-eclaires) : question pièce (cases) +
-  // champ texte libre. Le submit du champ libre redirige vers
-  // /mes-creations/?freetext=… pour auto-ouvrir la modale en chat S2.
+  // Room picker (homepage + page conseils-eclaires) : question pièce (cases).
   /* ⚠️ LA BOUTIQUE AUSSI, DEPUIS LE 28/08. Il y a TROIS sélecteurs de pièce, et
      le troisième sert de hero à /mes-creations/ tant qu'aucune pièce n'est
      choisie. Ce script y est désormais nécessaire : c'est lui qui pose le
@@ -520,10 +518,9 @@ function sapi_maison_enqueue_assets() {
   }
 
 
-  // Méga-filtre intelligent + modale Conseiller V3
-  // - is_shop() : tous les scripts (méga-filtre, cards Conseil/Mon projet, modale)
-  // - is_product() (F2b) : on étend à la fiche produit pour la modale partagée
-  //   (la pill "Comment choisir ?" déclenche un sapi:open-modal).
+  // Boutique et modale « Projet personnalisé par mail » (20/12/2026)
+  // - is_shop() : pills, GA4, immersion, modale (projet par mail, sur-mesure)
+  // - is_product() : l'aide rapide de la fiche, plus la modale partagée
   /* La landing « Conseil de Robin » (réseaux) charge aussi la modale, mais
      rien de ce qui sert la boutique : pills, GA4 de /mes-creations/,
      immersion. `$sapi_landing` les écarte ci-dessous. */
@@ -561,9 +558,7 @@ function sapi_maison_enqueue_assets() {
     // Tâche 4b — sapi-cards-conseiller.js SUPPRIMÉ : le filtrage JS (règles
     // métier dupliquées + sapiMegaFilter) est retiré, le filtrage est 100%
     // côté serveur. Le room-picker (cartes = liens ?piece=) et le catalogue
-    // n'ont plus besoin de ce contrôleur. Les seuls textes qu'il localisait
-    // encore utiles (conseils génériques par pièce) sont déplacés sur
-    // sapi-modal-conseiller (global SAPI_CARDS_CONSEILLER conservé, cf. plus bas).
+    // n'ont plus besoin de ce contrôleur.
 
     // Refonte /mes-creations/ — état B « immersion » : contrôleur de la
     // séquence (machine à écrire, révélation sélection, header/bandeau
@@ -606,7 +601,7 @@ function sapi_maison_enqueue_assets() {
       ]);
     }
 
-    // F2a Phase 3 — modale tunnel 2 portes (S0/S1/S3) + Phase 4 (S2)
+    // La fenêtre « Projet personnalisé par mail »
     $modal_conseiller_js_path = get_template_directory() . '/assets/sapi-modal-conseiller.js';
     if (file_exists($modal_conseiller_js_path)) {
       wp_enqueue_script(
@@ -624,22 +619,6 @@ function sapi_maison_enqueue_assets() {
         'tsig'           => $sapi_modal_tt['sig'],
         'steps'          => sapi_guide_get_steps(),
         'icons'          => sapi_guide_get_icons(),
-        'maxMessages'    => 15,
-        // F2b Phase 2 — Mode court : whitelist des steps utilisés sur fiche produit
-        // (le reste est skip même si la visibility le permettrait).
-        'shortSteps'     => ['piece', 'taille', 'taille_escalier', 'style'],
-        // F2b Phase 2 — Conseils de style fixes (pattern legacy pg_style:* —
-        // textes pré-générés affichés immédiatement, zéro IA).
-        'styleConseils'  => sapi_megafilter_get_style_conseils(),
-        'sizeConseils'   => sapi_megafilter_get_size_conseils(),
-        // F2b Phase 2 — Contexte produit (null hors is_product, sinon ID + nom).
-        'product'        => is_product() ? [
-          'id'   => get_queried_object_id(),
-          'name' => get_the_title(get_queried_object_id()),
-        ] : null,
-        // Round 3 — Lot C2/C4 : URL formulaire + email contact pour les CTAs
-        // de l'écran s-contact et de la card sur-mesure routée contact.
-        'contactSurmesureUrl' => home_url('/sur-mesure/'),
         'contactEmail'        => 'robin@atelier-sapi.fr',
         /* Les trois textes de l'entrée directe par la card sur-mesure, plus la
            table des possessifs à la première personne. Envoyés au JS parce que
@@ -647,21 +626,12 @@ function sapi_maison_enqueue_assets() {
            du chemin, l'écran s'ouvre instantanément. */
         'surmesure'           => sapi_surmesure_contact_texts(),
         'possessifsMiens'     => sapi_piece_possessive_mienne_map(),
-        /* Landing réseaux : la modale s'ouvre seule, finit sur le formulaire
-           prénom + email au lieu de la sélection, et toute sortie mène à
+        /* Page /conseil/ : la modale s'ouvre seule et toute sortie mène à
            /mes-creations/. */
         'landing'             => $sapi_landing,
         // Aussi sur le site : parcours « Projet personnalisé par mail » (20/12).
         'landingTextes'       => sapi_conseil_landing_textes(),
         'exitUrl'             => home_url('/mes-creations/'),
-      ]);
-      // Tâche 4b — conseils génériques par pièce (bulle initiale du chat),
-      // anciennement portés par SAPI_CARDS_CONSEILLER de sapi-cards-conseiller.js
-      // (supprimé). On garde le même nom de global, réduit aux clés que la
-      // modale lit réellement (getInitialChatAdvice : genericAdvice + fallback).
-      wp_localize_script('sapi-modal-conseiller', 'SAPI_CARDS_CONSEILLER', [
-        'genericAdvice'  => sapi_megafilter_get_generic_advices(),
-        'fallbackAdvice' => __('Voici la sélection que je te propose dans le catalogue de Robin.', 'theme-sapi-maison'),
       ]);
     }
 
@@ -2790,25 +2760,12 @@ function sapi_ajax_robin_contact() {
   wp_send_json_success(['message' => 'Envoyé']);
 }
 
-/**
- * ── Phase C : Smart refinement — AI routes client message ──
- * Client sends a follow-up message after seeing initial results.
- * Claude decides: refine products, show contact form, or both.
- */
-
-
 /* ═══════════════════════════════════════════════════════════
-   MÉGA-FILTRE INTELLIGENT (F1b) — IA dans la modale "Décrire mon projet"
-
-   Deux endpoints AJAX dédiés :
-   - sapi_megafilter_freetext : extraction de filtres structurés depuis texte
-     libre (Haiku — rapide, déterministe)
-   - sapi_megafilter_chat     : conversation libre dans la modale, peut
-     ajuster les chips et router vers le formulaire de contact (Sonnet)
-
-   Réutilise sapi_guide_check_rate_limit() et sapi_guide_query_all_products()
-   du Conseiller. Endpoints distincts de sapi_ajax_guide_* pour éviter de
-   mélanger les contextes (anciens orphelins, à supprimer en F1d).
+   CONSEILLER : réponses acceptées et appel à l'IA
+   L'IA ne sert plus qu'à rédiger le mail de conseil
+   (inc/sapi-conseil-reseaux-envoi.php). La discussion dans la modale, la
+   lecture du texte libre et la phrase de conseil à l'écran ont été retirées
+   le 20/12/2026.
 ═══════════════════════════════════════════════════════════ */
 
 /**
@@ -2828,27 +2785,6 @@ function sapi_megafilter_filters_whitelist() {
     $whitelist[$step['id']] = $slugs;
   }
   return $whitelist;
-}
-
-/**
- * Wrapper Claude API local au méga-filtre. Retourne le texte brut de la
- * réponse (ou null en cas d'erreur). Le parsing JSON est délégué à
- * sapi_megafilter_parse_json() pour rester tolérant aux fences markdown.
- *
- * Note : on duplique légèrement sapi_guide_call_claude{,_refine} pour
- * isoler le nouveau contexte. Un refactor global est prévu en F1d.
- */
-
-/**
- * Chambre d'enfant : retire « tamisée » d'une réponse du chat sans perdre le reste
- * (« une lumière douce et tamisée » → « une lumière douce »). La consigne donnée à
- * l'IA suffit presque toujours ; ceci est le filet. Autres pièces : texte intact.
- */
-function sapi_sans_lumiere_tamisee($texte, $piece) {
-  if ($piece !== 'chambre-enfant') return $texte;
-  $texte  = preg_replace('/(?:mi-)?tamisée?s?\s+et\s+/iu', '', $texte); // « tamisée et chaleureuse » → « chaleureuse »
-  $propre = preg_replace('/(?:\s*,|\s+et|\s+ou)?\s+(?:très\s+|bien\s+|plus\s+)?(?:mi-)?tamisée?s?(?![\p{L}])/iu', '', $texte);
-  return is_string($propre) ? $propre : $texte;
 }
 
 /**
@@ -3023,22 +2959,10 @@ function sapi_megafilter_parse_json($text) {
 }
 
 /**
- * Charge le contenu des 4 fichiers prompt V2 (assets/guide-prompt-*.txt) et
- * retourne la concaténation prête à coller en tête d'un system prompt
- * méga-filtre V3.
- *
- * Pattern repris du prompt par étape de la V2 (fonction supprimée le 28/08)
- * pour rapatrier la
- * voix Robin (ton chaleureux, tutoiement) et les règles métier dures
- * (cuisine sans lampe à poser, multi-ampoules, escalier, applique kit
- * prise, etc.) dans les prompts V3.
- *
- * @param bool $with_exemples Inclure guide-prompt-exemples.txt (verbeux,
- *                            à réserver aux prompts conversationnels —
- *                            risque de pollution de sortie JSON sinon).
- * @return string
+ * Ton, savoir et règles de Robin (assets/guide-prompt-*.txt), à coller en tête
+ * des consignes données à l'IA pour rédiger un mail de conseil.
  */
-function sapi_megafilter_load_v2_prompts($with_exemples = false) {
+function sapi_megafilter_load_v2_prompts() {
   $theme_dir = get_template_directory();
   $ton    = @file_get_contents($theme_dir . '/assets/guide-prompt-ton.txt')    ?: '';
   $savoir = @file_get_contents($theme_dir . '/assets/guide-prompt-savoir.txt') ?: '';
@@ -3046,608 +2970,11 @@ function sapi_megafilter_load_v2_prompts($with_exemples = false) {
 
   $out  = $ton . "\n\n" . $savoir . "\n\n" . $regles . "\n\n";
 
-  if ($with_exemples) {
-    $exemples = @file_get_contents($theme_dir . '/assets/guide-prompt-exemples.txt') ?: '';
-    if ($exemples) {
-      $out .= "EXEMPLES DE CONSEILS PAR ÉTAPE (pour le ton et la direction) :\n" . $exemples . "\n\n";
-    }
-  }
-
   return $out;
-}
-
-/**
- * System prompt — extraction freetext (Haiku).
- */
-function sapi_megafilter_build_freetext_prompt(array $whitelist) {
-  $labels = [
-    'piece'           => 'pièce',
-    'taille'          => 'taille de pièce',
-    'taille_escalier' => 'type d\'escalier (uniquement si piece=escalier)',
-    'eclairage'       => 'source principale ou secondaire',
-    'sortie'          => 'où installer (plafond, mur, prise)',
-    'hauteur'         => 'hauteur sous plafond',
-    'table'           => 'au-dessus d\'une table/lit',
-    'style'           => 'style d\'intérieur',
-  ];
-
-  // Injecte ton + savoir + regles V2 en tête (PAS exemples : risque de
-  // polluer la sortie JSON stricte attendue par cet endpoint Haiku).
-  $prompt  = sapi_megafilter_load_v2_prompts(false);
-
-  $prompt .= "Tu es l'assistant de Robin, l'artisan menuisier lyonnais qui fabrique des luminaires en bois à la découpe laser.\n";
-  $prompt .= "Un visiteur décrit son projet en quelques mots. Ton rôle : extraire les filtres structurés qu'il indique et lui répondre en 1-2 phrases.\n\n";
-
-  $prompt .= "FILTRES DISPONIBLES (utilise UNIQUEMENT ces slugs exacts) :\n";
-  foreach ($labels as $key => $label) {
-    if (!isset($whitelist[$key])) continue;
-    $prompt .= '- ' . $key . ' (' . $label . ') : ' . implode(' | ', $whitelist[$key]) . "\n";
-  }
-
-  $prompt .= "\nFORMAT DE RÉPONSE (JSON strict, sans markdown, sans prose autour) :\n";
-  $prompt .= "{\n";
-  $prompt .= '  "filters": { "piece": "chambre", "sortie": "mur" },' . "\n";
-  $prompt .= '  "message": "Très bien, ...",' . "\n";
-  $prompt .= '  "action": "contact",' . "\n";
-  $prompt .= '  "contact_kind": "sur-mesure",' . "\n";
-  $prompt .= '  "contact_subject": "Projet ...",' . "\n";
-  $prompt .= '  "contact_message": "Bonjour Robin, ...",' . "\n";
-  $prompt .= '  "piece_hors_perimetre": "salle de bain"' . "\n";
-  $prompt .= "}\n\n";
-  /* ⚠️ CE CHAMP SERT À ROBIN, PAS AU VISITEUR : il lui dit quelles pièces on
-     lui demande et qu'il ne couvre pas. Il ne s'affiche nulle part côté site. */
-  $prompt .= "`piece_hors_perimetre` : À REMPLIR UNIQUEMENT si tu as déclenché la règle PIÈCE HORS PÉRIMÈTRE. Recopie le mot du visiteur, au singulier et en minuscules (« salle de bain », « garage », « véranda »). Dans TOUS les autres cas, omets ce champ.\n";
-  $prompt .= "⚠️ NE LE REMPLIS PAS pour une pièce que tu as simplement rapprochée d'une autre du catalogue : un couloir est une entrée, une salle à manger est un salon. Ce champ ne sert qu'aux pièces que le catalogue NE COUVRE PAS.\n\n";
-
-  $prompt .= "3 VOIES DE SORTIE — arbitre selon la nature du projet du visiteur :\n";
-  $prompt .= "1) PROJET STANDARD : tu extrais les filtres possibles depuis sa phrase. Renvoie {filters: {...}, message: \"...\", action: null}\n";
-  $prompt .= "   Exemples de déductions à faire (extrait ce que tu peux INFÉRER, pas seulement ce qui est explicite) :\n";
-  $prompt .= "   - \"applique pour ma chambre\" → piece=chambre, sortie=mur (applique = mur)\n";
-  $prompt .= "   - \"suspension salon\" → piece=salon, sortie=plafond (suspension = plafond)\n";
-  $prompt .= "   - \"lampadaire chambre\" → piece=chambre, sortie=pas-de-sortie (lampadaire = prise 230V)\n";
-  $prompt .= "   - \"lampe à poser bureau\" → piece=bureau, sortie=pas-de-sortie\n";
-  $prompt .= "2) PROJET INCOMPLET : il manque une info essentielle pour proposer une sélection. Tu poses une question de précision dans message : {filters: {}, message: \"...\", action: null}\n";
-  $prompt .= "3) PROJET CONTACT : la demande sort du périmètre catalogue, ou nécessite un échange direct. Renvoie {filters: {...} OU {}, message: \"...\", action: \"contact\", contact_kind: \"pro\"|\"sur-mesure\"|\"simple\"}\n\n";
-
-  $prompt .= "CRITÈRES POUR `action: \"contact\"` :\n";
-  $prompt .= "- Multi-luminaires : visiteur cherche plusieurs lampes pour un même projet (≥2 explicitement)\n";
-  $prompt .= "- Pro / B2B : hôtel, restaurant, bureaux d'entreprise, salle d'événement, cadeau d'entreprise, retail, espace public\n";
-  $prompt .= "- Dimensions custom : hauteur précise hors catalogue, format inhabituel demandé\n";
-  $prompt .= "- Essence custom : bois non catalogue (chêne, noyer, etc.)\n";
-  $prompt .= "- Combinaison qui sort manifestement du catalogue (style/format/usage spécial)\n";
-  /* Périmètre des pièces — décision Robin du 26/08. Miroir EXACT de la règle du
-     prompt de chat : c'est ce prompt-ci qui traite le PREMIER message, donc
-     celui qui a laissé passer « une lampe pour ma salle de bain » et enchaîné
-     sur la vasque et la prise. Si les deux règles divergent, le visiteur reçoit
-     deux comportements différents selon qu'il parle une ou deux fois. */
-  $prompt .= "- PIÈCE HORS PÉRIMÈTRE : le catalogue ne couvre que cuisine, bureau (ou atelier), salon (ou salle à manger), chambre, chambre d'enfant, entrée (ou couloir), cage d'escalier. Toute AUTRE pièce — salle de bain, salle d'eau, buanderie, garage, cave, terrasse, extérieur, véranda — est hors périmètre.\n";
-  $prompt .= "  → Renvoie `{filters: {}, message: \"...\", action: \"contact\", contact_kind: \"sur-mesure\"}`. NE POSE PAS de question de précision : la réponse ne changerait rien, la pièce reste hors catalogue.\n";
-  $prompt .= "  → Dans `message`, dis en une ou deux phrases que pour cette pièce c'est Robin lui-même qui doit répondre — humidité et sécurité électrique, ça se juge au cas par cas — et invite à lui écrire.\n";
-  $prompt .= "  → NE mets PAS de `piece` approchante dans `filters` : une salle de bain n'est pas une cuisine. Mieux vaut ne rien proposer que proposer à côté.\n\n";
-
-  $prompt .= "CHOIX DE `contact_kind` :\n";
-  $prompt .= "- \"pro\" : projet professionnel/B2B. CTA principal côté UI = \"Ouvrir le formulaire sur-mesure\".\n";
-  $prompt .= "- \"sur-mesure\" : résidentiel avec demande très spécifique (custom dimensions, essence, design). CTAs côté UI = \"Formulaire sur-mesure\" + \"Email\" côte à côte.\n";
-  $prompt .= "- \"simple\" : résidentiel léger qui veut juste un échange rapide. CTA principal = \"M'envoyer un email\".\n\n";
-
-  $prompt .= "RÈGLE DU CAS PAR CAS (très important) :\n";
-  /* ⚠️ Cette règle encourage les modèles approchants ; la règle « pièce hors
-     périmètre » les interdit. Sans l'exception ci-dessous, les deux se
-     contredisaient sur exactement le cas visé — une salle de bain aurait reçu
-     `piece: cuisine`, slug valide, et le visiteur serait reparti avec une
-     sélection de cuisine. Défaut relevé en relecture avant mise en ligne. */
-  $prompt .= "- EXCEPTION QUI PRIME SUR TOUT LE RESTE : si la PIÈCE est hors périmètre (voir plus haut), cette règle ne s'applique PAS. Aucun modèle approchant, aucune pièce approchante, `filters` vide. Une salle de bain n'est pas une cuisine.\n";
-  $prompt .= "- Si malgré la complexité tu peux quand même proposer 1-2 modèles approchants du catalogue, fais-le : remplis `filters` AVEC `action: \"contact\"`. Le visiteur voit la sélection ET la porte sur-mesure côte à côte.\n";
-  $prompt .= "- Si l'écart est trop grand (ex: hôtelier 30 chambres) : bascule directement en `action: \"contact\"` avec `filters: {}` — ne simule pas une recherche catalogue qui n'a aucun sens.\n\n";
-
-  $prompt .= "CHAMPS BONUS pour l'UI contact (à remplir SI action = \"contact\") :\n";
-  $prompt .= "- `contact_subject` : résumé court du projet (1 ligne max, ex: \"Projet hôtel — 30 chambres à équiper\").\n";
-  $prompt .= "- `contact_message` : pré-remplissage MINIMAL du formulaire, écrit COMME SI le visiteur l'écrivait à Robin (1re personne visiteur). RÈGLES STRICTES :\n";
-  $prompt .= "  - Format : 1 à 2 phrases max, jamais plus.\n";
-  $prompt .= "  - Contenu : UNIQUEMENT un rappel sobre de ce que le visiteur a explicitement dit dans son message. RIEN d'inventé, RIEN de supposé.\n";
-  $prompt .= "  - N'invente JAMAIS de détails (ne mentionne pas le style, les dimensions, les essences, les types de luminaires, l'ambiance, etc. SAUF si le visiteur les a explicitement cités).\n";
-  $prompt .= "  - Ne fais PAS la liste \"je préciserai X, Y, Z\" — le visiteur complète seul ses précisions.\n";
-  $prompt .= "  - Ne signe pas avec des formules type \"Hâte d'en discuter\", \"Cordialement\", etc.\n";
-  $prompt .= "  - Exemple visiteur \"Je suis hôtelier, 30 chambres à équiper\" → contact_message OK : \"Bonjour Robin, je suis hôtelier et je cherche à équiper 30 chambres.\"\n";
-  $prompt .= "  - Exemple À ÉVITER : \"Bonjour Robin… je préciserai le style, les dimensions, les types de luminaires, les essences… Hâte d'en discuter.\" (trop long, suppose à la place du visiteur).\n\n";
-
-  $prompt .= "⚠️ CONTRAINTE IMPORTANTE sur le champ `message` quand action=\"contact\" :\n";
-  $prompt .= "Quand action=\"contact\", le `message` s'affiche AU-DESSUS d'un formulaire intégré (email + textarea). Le visiteur ne peut PLUS te répondre en chat — il n'a plus que ce formulaire pour communiquer. Donc le `message` :\n";
-  $prompt .= "- DOIT être une intro d'accueil chaleureuse qui valide le projet (1-2 phrases courtes).\n";
-  $prompt .= "- DOIT inviter à utiliser le formulaire (\"laisse tes coordonnées à Robin\", \"complète juste le formulaire ci-dessous, Robin te recontactera\").\n";
-  $prompt .= "- NE DOIT PAS poser de questions ouvertes (\"combien de…\", \"quelle ambiance…\", \"as-tu des contraintes…\") — le visiteur ne peut PAS y répondre en chat. Les précisions à demander vont dans `contact_message` sous forme déclarative.\n";
-  $prompt .= "- Exemple OK : \"Super, un projet hôtel pour les couloirs, c'est un beau chantier. Laisse tes coordonnées et précise ton projet ci-dessous — Robin te recontacte sous 48h pour qu'on en discute ensemble.\"\n";
-  $prompt .= "- Exemple À ÉVITER : \"J'aimerais en savoir plus : combien de couloirs, quelle ambiance ?\" (questions ouvertes = visiteur bloqué).\n";
-  $prompt .= "- Ne dis JAMAIS \"je vais te recontacter\" — c'est Robin qui recontacte, pas toi (assistant). Dis \"Robin te recontacte\".\n\n";
-
-  $prompt .= "RÈGLES :\n";
-  $prompt .= "- N'invente PAS de slug : utilise exactement ceux listés dans FILTRES DISPONIBLES.\n";
-  $prompt .= "- `message` : 1-2 phrases chaleureuses, tutoiement, ton artisan. Mentionne ce que tu as compris du projet.\n";
-  $prompt .= "- Pas d'emoji, pas de markdown dans `message`.\n\n";
-
-  $prompt .= "⚠️ FORMAT DE SORTIE — IMPÉRATIF :\n";
-  $prompt .= "Ta réponse DOIT être UNIQUEMENT le JSON décrit ci-dessus. RIEN d'autre :\n";
-  $prompt .= "- PAS de prose avant le JSON\n";
-  $prompt .= "- PAS de prose après le JSON\n";
-  $prompt .= "- PAS de bloc ```markdown autour\n";
-  $prompt .= "Premier caractère = `{`, dernier caractère = `}`. Point.\n";
-
-  return $prompt;
-}
-
-/**
- * System prompt — conversation libre (Sonnet).
- */
-function sapi_megafilter_build_chat_prompt(array $current_filters, array $all_products, array $whitelist, array $matching_ids = [], array $relachements = []) {
-  // Round 2 — 1.3 / Round 3 — pivot assistant : contexte d'interaction EN PREMIER
-  // (avant ton/savoir/regles/exemples) pour que l'assistant arrête de prétendre que
-  // le visiteur voit la grille pendant le chat, et ne se prenne pas pour Robin.
-  $prompt  = "CONTEXTE D'INTERACTION :\n";
-  $prompt .= "Tu es l'assistant de Robin, présent dans une modale flottante ouverte par-dessus la grille des modèles.\n";
-  $prompt .= "TANT QUE le visiteur n'a pas cliqué sur \"Voir la sélection\" pour fermer la modale,\n";
-  $prompt .= "IL NE VOIT PAS la grille en dessous (elle est masquée par la modale).\n";
-  $prompt .= "Ne dis donc JAMAIS \"tu vois les modèles à côté\", \"regarde la sélection\", ou équivalent.\n";
-  $prompt .= "Présente-lui la sélection en mots, comme si vous étiez au téléphone ensemble.\n\n";
-
-  // Injecte ton + savoir + règles + exemples V2. Les exemples guident le ton
-  // conversationnel — c'est ce qui les distingue du prompt de recommandation
-  // ci-dessous, qui ne les charge pas.
-  $prompt .= sapi_megafilter_load_v2_prompts(true);
-
-  $prompt .= "Tu es l'assistant de Robin, l'artisan menuisier lyonnais qui fabrique des luminaires en bois à la découpe laser dans son atelier à Lyon.\n";
-  $prompt .= "Tu accompagnes un visiteur qui explore la collection de Robin sur le site atelier-sapi.fr.\n\n";
-
-  $prompt .= "TON :\n";
-  $prompt .= "- Chaleureux, simple, tutoiement systématique\n";
-  $prompt .= "- Assistant passionné par le travail de Robin, pas vendeur\n";
-  $prompt .= "- 2-4 phrases max par réponse\n";
-  $prompt .= "- Tu peux mentionner la fabrication (Robin découpe au laser dans son atelier à Lyon, bois français) si pertinent\n";
-  $prompt .= "- Parle de Robin à la 3e personne (\"Robin a conçu\", \"son atelier\", \"ses créations\"). N'utilise PAS \"je conçois\", \"mon atelier\", \"mes créations\" — ces formules désignent le travail de Robin, pas le tien.\n";
-  $prompt .= "- Pas d'emoji, pas de markdown\n\n";
-
-  $prompt .= "PROJET DU VISITEUR :\n";
-  if (empty($current_filters)) {
-    $prompt .= "(aucun filtre indiqué pour l'instant)\n";
-  } else {
-    $human_labels = sapi_megafilter_labels_from_slugs($current_filters);
-    $prompt .= sapi_megafilter_format_project_text($current_filters, $human_labels) . "\n";
-  }
-
-  // Contrat enrichi : catalogue split (présentés/écartés) + réponses élargies.
-  // Remplace l'ancienne section "CATALOGUE COMPLET" : maintenant l'IA sait
-  // précisément ce que le visiteur voit dans la grille.
-  $prompt .= sapi_megafilter_format_fallback_notes($relachements);
-  $prompt .= sapi_megafilter_format_catalog_split($all_products, $matching_ids);
-
-  // Round 3.1 — Fix 1 : ambiance lumineuse alignée sur le catalogue présenté.
-  $prompt .= sapi_megafilter_lighting_ambiance_block(isset($current_filters['piece']) ? $current_filters['piece'] : '');
-
-  $prompt .= sapi_megafilter_adaptive_consigne_block();
-
-  $prompt .= "\nSLUGS VALIDES (pour `filters_update`) :\n";
-  foreach ($whitelist as $key => $slugs) {
-    $prompt .= '- ' . $key . ' : ' . implode(' | ', $slugs) . "\n";
-  }
-
-  $prompt .= "\nFORMAT DE RÉPONSE (JSON strict, sans markdown, sans prose autour) :\n";
-  $prompt .= "{\n";
-  $prompt .= '  "message": "Réponse de Robin en 2-4 phrases...",' . "\n";
-  $prompt .= '  "filters_update": { "piece": "cuisine", "style": null },' . "\n";
-  $prompt .= '  "action": "contact",' . "\n";
-  $prompt .= '  "contact_kind": "pro",' . "\n";
-  $prompt .= '  "contact_subject": "Projet hôtel, 30 chambres équipées",' . "\n";
-  $prompt .= '  "contact_message": "Bonjour Robin, je suis hôtelier...",' . "\n";
-  $prompt .= '  "piece_hors_perimetre": "salle de bain"' . "\n";
-  $prompt .= "}\n\n";
-  /* ⚠️ CE CHAMP SERT À ROBIN, PAS AU VISITEUR : il lui dit quelles pièces on
-     lui demande et qu'il ne couvre pas. Il ne s'affiche nulle part côté site. */
-  $prompt .= "`piece_hors_perimetre` : À REMPLIR UNIQUEMENT si tu as déclenché la règle PIÈCE HORS PÉRIMÈTRE. Recopie le mot du visiteur, au singulier et en minuscules (« salle de bain », « garage », « véranda »). Dans TOUS les autres cas, omets ce champ.\n";
-  $prompt .= "⚠️ NE LE REMPLIS PAS pour une pièce que tu as simplement rapprochée d'une autre du catalogue : un couloir est une entrée, une salle à manger est un salon. Ce champ ne sert qu'aux pièces que le catalogue NE COUVRE PAS.\n\n";
-
-  // Round 3 — Lot C1 : aligne les 3 voies de sortie sur le freetext (Haiku).
-  $prompt .= "3 VOIES DE SORTIE — arbitre au fil de la conversation :\n";
-  $prompt .= "1) Conversation NORMALE : `message` + éventuellement `filters_update`, pas d'`action`.\n";
-  $prompt .= "2) Demande INCOMPLÈTE : tu poses une question de précision dans `message`, pas d'`action`.\n";
-  $prompt .= "3) PROJET CONTACT : la demande sort du périmètre catalogue ou nécessite un échange direct → `action: \"contact\"` + `contact_kind: \"pro\"|\"sur-mesure\"|\"simple\"` + `contact_subject` + `contact_message`.\n\n";
-
-  $prompt .= "CRITÈRES POUR `action: \"contact\"` :\n";
-  $prompt .= "- Multi-luminaires (≥2 lampes pour un même projet), pro/B2B (hôtel, restaurant, retail, espace public), dimensions custom, essence custom (chêne, noyer, etc.), combinaison hors catalogue.\n";
-  /* Périmètre des pièces — décision Robin du 26/08.
-     Le site ne sait conseiller que les sept pièces du room-picker. Une salle de
-     bain, un garage, une terrasse posent des questions d'humidité et de sécurité
-     électrique sur du bois : seul Robin peut y répondre, et une IA qui improvise
-     là-dessus engage sa responsabilité.
-     ⚠️ Les synonymes SONT dans le périmètre : le picker dit « Entrée / Couloir »,
-     « Salon / Salle à manger », « Bureau / Atelier ». Un couloir n'est donc PAS
-     hors périmètre — il est une entrée. Ne pas confondre « pièce absente de la
-     liste des slugs » et « pièce hors périmètre », l'erreur a déjà été faite. */
-  $prompt .= "- PIÈCE HORS PÉRIMÈTRE : le catalogue ne couvre que cuisine, bureau (ou atelier), salon (ou salle à manger), chambre, chambre d'enfant, entrée (ou couloir), cage d'escalier. Toute AUTRE pièce — salle de bain, salle d'eau, buanderie, garage, cave, terrasse, extérieur, véranda — est hors périmètre.\n";
-  $prompt .= "  → Dans ce cas : `action: \"contact\"`, `contact_kind: \"sur-mesure\"`, et NE POSE PAS de question de précision. Dis simplement, en une ou deux phrases, que pour cette pièce c'est Robin lui-même qui doit répondre (humidité, sécurité électrique : ça se juge au cas par cas), et invite à lui écrire.\n";
-  $prompt .= "  → NE remplis PAS `filters_update` avec une pièce approchante : une salle de bain n'est pas une cuisine. Mieux vaut ne rien proposer que proposer à côté.\n\n";
-
-  $prompt .= "CHOIX DE `contact_kind` :\n";
-  $prompt .= "- \"pro\" : projet professionnel/B2B → CTA UI principal = formulaire sur-mesure.\n";
-  $prompt .= "- \"sur-mesure\" : résidentiel avec demande très spécifique → CTAs UI = formulaire + email côte à côte.\n";
-  $prompt .= "- \"simple\" : résidentiel léger qui veut juste un échange rapide → CTA UI principal = email direct.\n\n";
-
-  $prompt .= "RÈGLE DU CAS PAR CAS :\n";
-  /* Miroir de l'exception du prompt d'extraction — voir le commentaire là-bas.
-     Les deux prompts DOIVENT rester identiques sur ce point : s'ils divergent,
-     le visiteur reçoit deux comportements selon qu'il parle une ou deux fois. */
-  $prompt .= "- EXCEPTION QUI PRIME SUR TOUT LE RESTE : si la PIÈCE est hors périmètre (voir plus haut), cette règle ne s'applique PAS. Aucun modèle approchant, aucune pièce approchante, pas de `filters_update` de pièce. Une salle de bain n'est pas une cuisine.\n";
-  $prompt .= "- Si malgré la complexité tu peux quand même proposer 1-2 modèles approchants, fais-le : remplis `filters_update` AVEC `action: \"contact\"`. Le visiteur voit la sélection ET la porte sur-mesure côte à côte.\n";
-  $prompt .= "- Si l'écart est trop grand (ex: hôtelier 30 chambres) : bascule directement en `action: \"contact\"` sans `filters_update`.\n\n";
-
-  $prompt .= "CHAMPS BONUS pour l'UI contact (à remplir SI action = \"contact\") :\n";
-  $prompt .= "- `contact_subject` : résumé court du projet (1 ligne, ex: \"Projet hôtel — 30 chambres à équiper\").\n";
-  $prompt .= "- `contact_message` : pré-remplissage MINIMAL du formulaire, 1re personne visiteur. RÈGLES STRICTES :\n";
-  $prompt .= "  - Format : 1 à 2 phrases max, jamais plus.\n";
-  $prompt .= "  - Contenu : UNIQUEMENT un rappel sobre de ce que le visiteur a explicitement dit. RIEN d'inventé, RIEN de supposé (pas de style, dimensions, essences, types de luminaires, ambiance si pas mentionnés par le visiteur).\n";
-  $prompt .= "  - Ne fais PAS la liste \"je préciserai X, Y, Z\" — le visiteur complète seul.\n";
-  $prompt .= "  - Ne signe pas (\"Hâte d'en discuter\", etc.).\n";
-  $prompt .= "  - Exemple OK : \"Bonjour Robin, je suis hôtelier et je cherche à équiper 30 chambres.\"\n";
-  $prompt .= "  - Exemple À ÉVITER : long pré-remplissage avec détails supposés.\n\n";
-
-  $prompt .= "⚠️ CONTRAINTE IMPORTANTE sur le champ `message` quand action=\"contact\" :\n";
-  $prompt .= "Quand action=\"contact\", le `message` s'affiche AU-DESSUS d'un formulaire intégré (email + textarea). Le visiteur ne peut PLUS te répondre en chat — il n'a plus que ce formulaire pour communiquer. Donc le `message` :\n";
-  $prompt .= "- DOIT être une intro d'accueil chaleureuse qui valide le projet (1-2 phrases courtes).\n";
-  $prompt .= "- DOIT inviter à utiliser le formulaire (\"laisse tes coordonnées à Robin\", \"complète juste le formulaire ci-dessous, Robin te recontactera\").\n";
-  $prompt .= "- NE DOIT PAS poser de questions ouvertes (\"combien de…\", \"quelle ambiance…\") — le visiteur ne peut PAS y répondre en chat. Les précisions vont dans `contact_message` sous forme déclarative.\n";
-  $prompt .= "- Ne dis JAMAIS \"je vais te recontacter\" — c'est Robin qui recontacte, pas toi (assistant). Dis \"Robin te recontacte\".\n\n";
-
-  $prompt .= "RÈGLES :\n";
-  $prompt .= "- `message` : obligatoire, 2-4 phrases.\n";
-  $prompt .= "- `filters_update` : optionnel. À inclure UNIQUEMENT si tu veux changer les chips suite au message du visiteur (ex. il précise, change d'avis). Utilise les slugs exacts. `null` pour supprimer un filtre. Ne touche pas aux chips non concernés.\n";
-  $prompt .= "- Ne nomme JAMAIS de modèle précis dans `message` (le visiteur les voit dans la grille à côté). Présente plutôt l'ambiance, la matière, le format.\n\n";
-
-  $prompt .= "⚠️ FORMAT DE SORTIE — IMPÉRATIF :\n";
-  $prompt .= "Les EXEMPLES de ton plus haut sont là pour calibrer TA VOIX dans le champ `message`. Ta réponse, elle, DOIT être UNIQUEMENT le JSON décrit ci-dessus. RIEN d'autre :\n";
-  $prompt .= "- PAS de prose avant le JSON\n";
-  $prompt .= "- PAS de prose après le JSON\n";
-  $prompt .= "- PAS de bloc ```markdown autour\n";
-  $prompt .= "- Tout ton texte conversationnel va DANS le champ `message`, pas dehors.\n";
-  $prompt .= "Premier caractère de ta réponse = `{`, dernier caractère = `}`. Point.\n";
-
-  return $prompt;
-}
-
-/* ── Endpoint A1 : extraction freetext (Haiku) ───────────────────────── */
-add_action('wp_ajax_sapi_megafilter_freetext', 'sapi_ajax_megafilter_freetext');
-add_action('wp_ajax_nopriv_sapi_megafilter_freetext', 'sapi_ajax_megafilter_freetext');
-
-function sapi_ajax_megafilter_freetext() {
-  if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'sapi-megafilter')) {
-    wp_send_json_error(['message' => 'Nonce invalide']);
-    return;
-  }
-
-  if (!sapi_guide_check_rate_limit()) {
-    wp_send_json_error([
-      'message'  => 'rate_limit',
-      'fallback' => 'Trop de demandes pour le moment, réessaie dans une heure ou contacte-moi directement via le formulaire.',
-    ]);
-    return;
-  }
-
-  $message = sanitize_textarea_field(wp_unslash($_POST['message'] ?? ''));
-  if (empty($message) || mb_strlen($message) > 500) {
-    wp_send_json_error(['message' => 'Message invalide']);
-    return;
-  }
-
-  $session_id = isset($_POST['session_id']) ? sanitize_text_field(wp_unslash($_POST['session_id'])) : '';
-  if (empty($session_id)) {
-    $session_id = 'mfs_' . bin2hex(random_bytes(8));
-  }
-
-  $whitelist = sapi_megafilter_filters_whitelist();
-  $system_prompt = sapi_megafilter_build_freetext_prompt($whitelist);
-
-  $ai_text = sapi_megafilter_call_claude(
-    'claude-haiku-4-5',
-    $system_prompt,
-    [['role' => 'user', 'content' => $message]],
-    512
-  );
-
-  if (!$ai_text) {
-    wp_send_json_error([
-      'message'  => 'api_error',
-      'fallback' => 'Je n\'arrive pas à analyser ton message pour l\'instant. Tu peux réessayer ou m\'écrire directement.',
-    ]);
-    return;
-  }
-
-  // Round 3 fix — Le prompt Lot C1 permet 3 voies de sortie : standard
-  // (filters peuplés), incomplet (filters vide + question dans message),
-  // contact (action=contact sans filters). On accepte donc tant qu'on a
-  // un JSON parsé valide avec au moins un message ou une action — sinon
-  // seulement fallback parse_error.
-  $parsed = sapi_megafilter_parse_json($ai_text);
-  $has_message = ($parsed && isset($parsed['message']) && is_string($parsed['message']) && $parsed['message'] !== '');
-  $has_action  = ($parsed && isset($parsed['action']) && is_string($parsed['action']));
-  if (!$parsed || (!$has_message && !$has_action)) {
-    wp_send_json_error([
-      'message'  => 'parse_error',
-      'fallback' => 'Je n\'ai pas bien compris ton message. Tu peux reformuler ou m\'écrire directement.',
-    ]);
-    return;
-  }
-
-  // filters peut être absent (cas action=contact direct ou question de
-  // précision). On normalise à array vide pour la suite du traitement.
-  $raw_filters = (isset($parsed['filters']) && is_array($parsed['filters'])) ? $parsed['filters'] : [];
-  $clean_filters = [];
-  foreach ($raw_filters as $key => $val) {
-    if (!isset($whitelist[$key])) continue;
-    if (!is_string($val)) continue;
-    if (!in_array($val, $whitelist[$key], true)) continue;
-    $clean_filters[$key] = $val;
-  }
-
-  $robin_message = (isset($parsed['message']) && is_string($parsed['message']))
-    ? sapi_strip_long_dashes(sanitize_textarea_field($parsed['message']))
-    : '';
-  $robin_message = sapi_sans_lumiere_tamisee($robin_message, isset($clean_filters['piece']) ? $clean_filters['piece'] : '');
-
-  // Round 2 — 4.1.c : on propage `action: contact` quand l'IA route vers le
-  // formulaire (projet hors-norme : pro, sur-mesure explicite, demande
-  // spéciale). Le JS affichera un CTA Contact au lieu de "Voir la sélection".
-  // Round 3 — Lot C1 : enrichissement avec contact_kind/subject/message pour
-  // que le front puisse construire l'UI dédiée + pré-remplir le formulaire.
-  $action = null;
-  $contact_kind = null;
-  $contact_subject = '';
-  $contact_message = '';
-  $piece_hors_perimetre = '';
-  if (isset($parsed['action']) && $parsed['action'] === 'contact') {
-    $action = 'contact';
-    $allowed_kinds = ['pro', 'sur-mesure', 'simple'];
-    if (isset($parsed['contact_kind']) && is_string($parsed['contact_kind']) && in_array($parsed['contact_kind'], $allowed_kinds, true)) {
-      $contact_kind = $parsed['contact_kind'];
-    }
-    if (isset($parsed['contact_subject']) && is_string($parsed['contact_subject'])) {
-      /* ⚠️ Le filtre des tirets s'appliquait au MESSAGE et pas au SUJET —
-         deux lignes écrites côte à côte, une seule protégée. Le tiret
-         cadratin survivait donc à l'endroit le plus visible : l'objet du
-         mail de Robin, et le tableau de bord. Relevé par Robin sur une
-         capture le 26/08. */
-      $contact_subject = sapi_strip_long_dashes(sanitize_text_field($parsed['contact_subject']));
-    }
-    if (isset($parsed['contact_message']) && is_string($parsed['contact_message'])) {
-      $contact_message = sapi_strip_long_dashes(sanitize_textarea_field($parsed['contact_message']));
-    }
-    /* ⚠️ LU UNIQUEMENT DANS LA BRANCHE `action === contact`, ET C'EST LE
-       GARDE-FOU. Hors de cette branche, un modèle bavard pourrait remplir ce
-       champ pour une pièce parfaitement couverte, et Robin lirait « salon » en
-       tête de son classement des pièces qu'il ne fait pas. */
-    if (isset($parsed['piece_hors_perimetre']) && is_string($parsed['piece_hors_perimetre'])) {
-      $piece_hors = trim(sanitize_text_field($parsed['piece_hors_perimetre']));
-      // 60 caractères = la colonne. Une « pièce » plus longue est une phrase,
-      // donc une réponse hors sujet : on la laisse tomber plutôt que la couper.
-      if ($piece_hors !== '' && mb_strlen($piece_hors) <= 60) {
-        $piece_hors_perimetre = function_exists('mb_strtolower') ? mb_strtolower($piece_hors) : strtolower($piece_hors);
-      }
-    }
-  }
-
-  wp_send_json_success([
-    'filters'         => $clean_filters,
-    'message'         => $robin_message,
-    'action'          => $action,
-    'contact_kind'    => $contact_kind,
-    'contact_subject' => $contact_subject,
-    'contact_message' => $contact_message,
-    'piece_hors_perimetre' => $piece_hors_perimetre,
-    'session_id'      => $session_id,
-  ]);
-}
-
-/* ── Endpoint A2 : conversation libre (Sonnet) ───────────────────────── */
-add_action('wp_ajax_sapi_megafilter_chat', 'sapi_ajax_megafilter_chat');
-add_action('wp_ajax_nopriv_sapi_megafilter_chat', 'sapi_ajax_megafilter_chat');
-
-function sapi_ajax_megafilter_chat() {
-  if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'sapi-megafilter')) {
-    wp_send_json_error(['message' => 'Nonce invalide']);
-    return;
-  }
-
-  if (!sapi_guide_check_rate_limit()) {
-    wp_send_json_success([
-      'message'      => 'Je ne peux pas répondre davantage pour le moment. Si tu veux, écris-moi directement via le formulaire et je te répondrai personnellement.',
-      'action'       => 'contact',
-      'conversation' => [],
-    ]);
-    return;
-  }
-
-  $user_message = sanitize_textarea_field(wp_unslash($_POST['user_message'] ?? ''));
-  if (empty($user_message) || mb_strlen($user_message) > 1000) {
-    wp_send_json_error(['message' => 'Message invalide']);
-    return;
-  }
-
-  $session_id = isset($_POST['session_id']) ? sanitize_text_field(wp_unslash($_POST['session_id'])) : '';
-  if (empty($session_id)) {
-    $session_id = 'mfs_' . bin2hex(random_bytes(8));
-  }
-
-  $filters_raw = isset($_POST['current_filters']) ? wp_unslash($_POST['current_filters']) : '{}';
-  $current_filters = json_decode($filters_raw, true);
-  if (!is_array($current_filters)) $current_filters = [];
-
-  $conversation_raw = isset($_POST['conversation']) ? wp_unslash($_POST['conversation']) : '[]';
-  $conversation = json_decode($conversation_raw, true);
-  if (!is_array($conversation)) $conversation = [];
-
-  // Garde-fou serveur : 15 échanges utilisateur max (= 30 messages user+assistant)
-  $user_msg_count = 0;
-  foreach ($conversation as $m) {
-    if (isset($m['role']) && $m['role'] === 'user') $user_msg_count++;
-  }
-  if ($user_msg_count >= 15) {
-    wp_send_json_success([
-      'message'      => 'On a bien discuté ! Pour aller plus loin, écris-moi directement via le formulaire de contact et on continuera ensemble.',
-      'action'       => 'contact',
-      'conversation' => $conversation,
-      'session_id'   => $session_id,
-    ]);
-    return;
-  }
-
-  $whitelist = sapi_megafilter_filters_whitelist();
-  $clean_current = [];
-  foreach ($current_filters as $k => $v) {
-    if (!isset($whitelist[$k])) continue;
-    if (!is_string($v)) continue;
-    if (!in_array($v, $whitelist[$k], true)) continue;
-    $clean_current[$k] = $v;
-  }
-
-  $all_products = sapi_guide_query_all_products([]);
-
-  /* ⚠️ SÉLECTION RECALCULÉE ICI, PLUS JAMAIS LUE DEPUIS LE POST.
-     Le JS envoyait `matching_product_ids`, qu'il obtenait de
-     `window.sapiMegaFilter` — objet SUPPRIMÉ avec le filtrage navigateur
-     (Tâche 4b). Depuis, `buildFilterMeta()` tombait silencieusement sur son
-     repli et envoyait une liste VIDE. Le prompt affichait donc
-     « PRODUITS PRÉSENTÉS AU VISITEUR (0) : (aucun) », et la consigne qui suit
-     dit : « si aucun produit présenté, propose chaleureusement le sur-mesure ».
-     → **Dans CHAQUE conversation, Robin orientait vers le sur-mesure des
-     visiteurs pour qui il avait des modèles en stock.** Invisible à l'écran,
-     invisible dans les logs : rien ne plantait, l'IA répondait simplement à
-     côté. Le même piège que `$sapi_filter_rules` : « rien de cassé » voulait
-     dire « rien ne s'applique ».
-     Le correctif était DÉJÀ ÉCRIT et commenté quinze lignes plus loin, sur
-     l'endpoint conseil (`sapi_ajax_megafilter_advice`) — il n'avait été posé
-     que sur un des deux endpoints. On applique ici le même moteur réel. */
-  $chat_cats     = function_exists('sapi_guide_get_categories') ? sapi_guide_get_categories($clean_current) : [];
-  $chat_res      = function_exists('sapi_guide_query_products') ? sapi_guide_query_products($clean_current, $chat_cats) : ['products' => []];
-  $chat_products = isset($chat_res['products']) ? $chat_res['products'] : [];
-  if (function_exists('sapi_conseiller_rank_products')) {
-    $chat_products = sapi_conseiller_rank_products($chat_products, $clean_current);
-  }
-  $matching_ids = array_values(array_filter(array_map(function ($p) {
-    return isset($p['id']) ? (int) $p['id'] : 0;
-  }, $chat_products)));
-  // Les relâchements viennent du MOTEUR, plus du navigateur — cf. la fonction.
-  $relachements = isset($chat_res['fallback_notes']) ? $chat_res['fallback_notes'] : [];
-
-  $system_prompt = sapi_megafilter_build_chat_prompt($clean_current, $all_products, $whitelist, $matching_ids, $relachements);
-
-  $messages = [];
-  foreach ($conversation as $msg) {
-    if (!isset($msg['role']) || !isset($msg['content'])) continue;
-    $role = ($msg['role'] === 'assistant') ? 'assistant' : 'user';
-    $messages[] = ['role' => $role, 'content' => sanitize_textarea_field($msg['content'])];
-  }
-  $messages[] = ['role' => 'user', 'content' => $user_message];
-
-  $ai_text = sapi_megafilter_call_claude(
-    'claude-sonnet-4-6',
-    $system_prompt,
-    $messages,
-    1024
-  );
-
-  if (!$ai_text) {
-    wp_send_json_error([
-      'message'  => 'api_error',
-      'fallback' => 'Je n\'arrive pas à te répondre pour l\'instant. Tu peux contacter Robin directement via le formulaire.',
-    ]);
-    return;
-  }
-
-  $parsed = sapi_megafilter_parse_json($ai_text);
-
-  // Si le JSON est foireux, on tombe sur le texte brut comme message neutre
-  $robin_message = '';
-  $filters_update = null;
-  $action = null;
-
-  if ($parsed && isset($parsed['message']) && is_string($parsed['message'])) {
-    $robin_message = sapi_strip_long_dashes(sanitize_textarea_field($parsed['message']));
-  } else {
-    $robin_message = sanitize_textarea_field($ai_text);
-  }
-
-  if ($parsed && isset($parsed['filters_update']) && is_array($parsed['filters_update'])) {
-    $filters_update = [];
-    foreach ($parsed['filters_update'] as $k => $v) {
-      if (!isset($whitelist[$k])) continue;
-      if ($v === null) {
-        $filters_update[$k] = null;
-      } elseif (is_string($v) && in_array($v, $whitelist[$k], true)) {
-        $filters_update[$k] = $v;
-      }
-    }
-    if (empty($filters_update)) $filters_update = null;
-  }
-
-  // Round 3 — Lot C1 : enrichissement avec contact_kind/subject/message,
-  // miroir du endpoint freetext. Permet à l'UI de construire CTAs adaptés
-  // + pré-remplir le formulaire /sur-mesure/.
-  $contact_kind = null;
-  $contact_subject = '';
-  $contact_message = '';
-  $piece_hors_perimetre = '';
-  if ($parsed && isset($parsed['action']) && $parsed['action'] === 'contact') {
-    $action = 'contact';
-    $allowed_kinds = ['pro', 'sur-mesure', 'simple'];
-    if (isset($parsed['contact_kind']) && is_string($parsed['contact_kind']) && in_array($parsed['contact_kind'], $allowed_kinds, true)) {
-      $contact_kind = $parsed['contact_kind'];
-    }
-    if (isset($parsed['contact_subject']) && is_string($parsed['contact_subject'])) {
-      /* ⚠️ Le filtre des tirets s'appliquait au MESSAGE et pas au SUJET —
-         deux lignes écrites côte à côte, une seule protégée. Le tiret
-         cadratin survivait donc à l'endroit le plus visible : l'objet du
-         mail de Robin, et le tableau de bord. Relevé par Robin sur une
-         capture le 26/08. */
-      $contact_subject = sapi_strip_long_dashes(sanitize_text_field($parsed['contact_subject']));
-    }
-    if (isset($parsed['contact_message']) && is_string($parsed['contact_message'])) {
-      $contact_message = sapi_strip_long_dashes(sanitize_textarea_field($parsed['contact_message']));
-    }
-    /* ⚠️ LU UNIQUEMENT DANS LA BRANCHE `action === contact`, ET C'EST LE
-       GARDE-FOU. Hors de cette branche, un modèle bavard pourrait remplir ce
-       champ pour une pièce parfaitement couverte, et Robin lirait « salon » en
-       tête de son classement des pièces qu'il ne fait pas. */
-    if (isset($parsed['piece_hors_perimetre']) && is_string($parsed['piece_hors_perimetre'])) {
-      $piece_hors = trim(sanitize_text_field($parsed['piece_hors_perimetre']));
-      // 60 caractères = la colonne. Une « pièce » plus longue est une phrase,
-      // donc une réponse hors sujet : on la laisse tomber plutôt que la couper.
-      if ($piece_hors !== '' && mb_strlen($piece_hors) <= 60) {
-        $piece_hors_perimetre = function_exists('mb_strtolower') ? mb_strtolower($piece_hors) : strtolower($piece_hors);
-      }
-    }
-  }
-
-  $robin_message = sapi_sans_lumiere_tamisee($robin_message, isset($clean_current['piece']) ? $clean_current['piece'] : '');
-
-  $new_conversation = array_merge($conversation, [
-    ['role' => 'user',      'content' => $user_message],
-    ['role' => 'assistant', 'content' => $robin_message],
-  ]);
-
-  wp_send_json_success([
-    'message'         => $robin_message,
-    'filters_update' => $filters_update,
-    'action'          => $action,
-    'contact_kind'    => $contact_kind,
-    'contact_subject' => $contact_subject,
-    'contact_message' => $contact_message,
-    'piece_hors_perimetre' => $piece_hors_perimetre,
-    'conversation'    => $new_conversation,
-    'session_id'      => $session_id,
-  ]);
 }
 
 /* ═══════════════════════════════════════════════════════════
    MÉGA-FILTRE F2a / F2a-bis — Endpoints additionnels
-   - sapi_megafilter_advice    : phrase IA conseillère unique, appelée à la sortie
-     de la modale (Sonnet, sans cache). Stockée dans sapiProject.advice_text côté
-     front et réutilisée sans nouvel appel.
    - sapi_megafilter_surmesure : soumission form sur-mesure (email Robin)
 ═══════════════════════════════════════════════════════════ */
 
@@ -3964,43 +3291,11 @@ function sapi_megafilter_format_project_text(array $answers, array $labels) {
 }
 
 /**
- * Mappe un tableau de slugs {key => slug} vers le tableau de labels affichables
- * correspondants {key => label} en lookup sur sapi_guide_get_steps()[].choices[].
- * Permet à sapi_megafilter_build_chat_prompt de réutiliser
- * sapi_megafilter_format_project_text quand le POST ne fournit que les slugs.
- */
-function sapi_megafilter_labels_from_slugs(array $filters) {
-  if (empty($filters)) return [];
-  $steps = function_exists('sapi_guide_get_steps') ? sapi_guide_get_steps() : [];
-  $by_step = [];
-  foreach ($steps as $step) {
-    if (!isset($step['id']) || !isset($step['choices'])) continue;
-    $by_step[$step['id']] = $step['choices'];
-  }
-  $out = [];
-  foreach ($filters as $key => $slug) {
-    if (!is_string($slug) || $slug === '') continue;
-    if (!isset($by_step[$key])) continue;
-    foreach ($by_step[$key] as $choice) {
-      if (isset($choice['slug'], $choice['label']) && $choice['slug'] === $slug) {
-        $out[$key] = $choice['label'];
-        break;
-      }
-    }
-  }
-  return $out;
-}
-
-/**
- * F2b — Modale Conseiller V3 partagée entre /mes-creations/ et fiche produit.
- *
- * Le markup ne change pas selon la page : c'est sapi-modal-conseiller.js qui
- * adapte l'écran à l'ouverture (S0/S1/S2-chat/S3, et bientôt s-product-recap).
+ * La fenêtre du Conseiller : l'écran contact (carte sur-mesure) et les écrans
+ * du projet par mail (sapi_render_conseil_lead_screens()).
  *
  * Hookée sur wp_footer pour éviter de dupliquer le markup dans deux templates.
- * Condition d'activation : is_shop() || is_product() — les scripts associés
- * (sapi-modal-conseiller, sapi-project, sapi-cards-conseiller) sont enqueués
- * en miroir dans la même condition.
+ * Mêmes pages que le script sapi-modal-conseiller (voir sapi_maison_enqueue_assets).
  */
 function sapi_render_conseiller_modal() {
   if (!class_exists('WooCommerce')) return;
@@ -4009,7 +3304,6 @@ function sapi_render_conseiller_modal() {
   if (!(is_shop() || is_product() || $is_landing || $is_categorie)) return;
 
   $pencil_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
-  $arrow_svg  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
   ?>
   <div class="conseiller-modal<?php echo $is_landing ? ' is-landing' : ''; ?>" data-conseiller-modal hidden>
     <div class="conseiller-card conseiller-card--modal" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e('Conseil de Robin', 'theme-sapi-maison'); ?>" data-modal-card>
@@ -4022,205 +3316,6 @@ function sapi_render_conseiller_modal() {
         </svg>
       </button>
 
-
-      <!-- ═══ S0 — Accueil hybride (question pièce + texte libre) ═══════ -->
-      <section class="modal__screen" data-screen="s0" hidden>
-        <header class="modal__head">
-          <div class="conseiller-sig conseiller-sig--v1">
-            <span class="conseiller-sig__avatar"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'thumbnail', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'class' => 'conseiller-sig__img', 'loading' => 'lazy']); ?></span>
-            <span class="conseiller-sig__text">
-              <span class="conseiller-sig__who">Le conseil de Robin</span>
-              <span class="conseiller-sig__hook">Mon regard d'artisan sur ton projet</span>
-            </span>
-          </div>
-          <span class="badge" data-s0-badge>
-            <?php echo $pencil_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?>
-            <span data-s0-badge-text><?php esc_html_e('Conseil de Robin', 'theme-sapi-maison'); ?></span>
-          </span>
-        </header>
-
-        <div class="modal__body">
-          <div class="modal__body-content">
-            <h2 class="h2" data-s0-question aria-live="polite">…</h2>
-
-            <div class="choices" data-s0-choices></div>
-
-            <div class="separator-or" aria-hidden="true">
-              <span class="separator-or__text"><?php esc_html_e('ou', 'theme-sapi-maison'); ?></span>
-            </div>
-
-            <form class="text-input-wrap" data-s0-form>
-              <input type="text" class="text-input" data-s0-input
-                     placeholder="<?php esc_attr_e('Décris ton projet en quelques mots…', 'theme-sapi-maison'); ?>"
-                     maxlength="500"
-                     aria-label="<?php esc_attr_e('Décris ton projet en quelques mots', 'theme-sapi-maison'); ?>">
-              <button type="submit" class="text-submit" aria-label="<?php esc_attr_e('Envoyer', 'theme-sapi-maison'); ?>">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <footer class="modal__foot">
-          <span style="font-size:11.5px;color:var(--color-wood-mid);font-style:italic;text-align:center;" data-s0-reassure>
-            <?php esc_html_e('Robin t\'aide à choisir, sans engagement', 'theme-sapi-maison'); ?>
-          </span>
-          <button type="button" class="footer-link" data-action="s0-reset" data-s0-reset-wrap hidden>
-            <?php esc_html_e('Effacer et recommencer', 'theme-sapi-maison'); ?>
-          </button>
-        </footer>
-      </section>
-
-      <!-- ═══ S1 — Questions guidées (progress sticky bottom du body) ═══════ -->
-      <section class="modal__screen" data-screen="s1" hidden>
-        <header class="modal__head">
-          <div class="conseiller-sig conseiller-sig--v1">
-            <span class="conseiller-sig__avatar"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'thumbnail', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'class' => 'conseiller-sig__img', 'loading' => 'lazy']); ?></span>
-            <span class="conseiller-sig__text"><span class="conseiller-sig__who">Le conseil de Robin</span><span class="conseiller-sig__hook">On affine ton projet</span></span>
-          </div>
-          <span class="badge">
-            <?php echo $pencil_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?>
-            <?php esc_html_e('Conseil de Robin', 'theme-sapi-maison'); ?>
-          </span>
-        </header>
-
-        <div class="modal__body">
-          <div class="modal__body-content">
-            <h2 class="h2" data-question-title aria-live="polite">…</h2>
-            <div class="choices" data-choices></div>
-          </div>
-          <div class="progress" aria-hidden="true">
-            <div class="progress__bar" data-progress-fill style="width: 0%"></div>
-          </div>
-        </div>
-
-        <footer class="modal__foot">
-          <button type="button" class="footer-link" data-action="back">← <?php esc_html_e('Étape précédente', 'theme-sapi-maison'); ?></button>
-        </footer>
-      </section>
-
-      <!-- ═══ S2-chat — Conversation libre avec Robin (chat bubbles + input) ═══ -->
-      <section class="modal__screen" data-screen="s2-chat" hidden>
-        <header class="modal__head">
-          <div class="conseiller-sig conseiller-sig--v1">
-            <span class="conseiller-sig__avatar"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'thumbnail', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'class' => 'conseiller-sig__img', 'loading' => 'lazy']); ?></span>
-            <span class="conseiller-sig__text">
-              <span class="conseiller-sig__who">Le conseil de Robin</span>
-              <span class="conseiller-sig__hook">Discutons de ton projet</span>
-            </span>
-          </div>
-          <span class="badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8-1.476 0-2.866-.317-4.083-.876L3 21l1.876-4.917A7.997 7.997 0 0 1 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-            <?php esc_html_e('Échange avec Robin', 'theme-sapi-maison'); ?>
-          </span>
-        </header>
-
-        <div class="modal__body">
-          <div class="modal__body-content" style="justify-content: flex-start;">
-            <div class="chat-bubbles" data-chat-messages></div>
-            <form class="text-input-wrap" data-chat-form>
-              <input type="text" class="text-input" data-chat-input
-                     placeholder="<?php esc_attr_e('Ta réponse…', 'theme-sapi-maison'); ?>"
-                     maxlength="1000"
-                     aria-label="<?php esc_attr_e('Message', 'theme-sapi-maison'); ?>">
-              <button type="submit" class="text-submit" aria-label="<?php esc_attr_e('Envoyer', 'theme-sapi-maison'); ?>">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <?php /* ⚠️ DEUX BOUTONS DANS LE MARKUP, MAIS JAMAIS LES DEUX À L'ÉCRAN.
-                 `revealChatCta()` en montre exactement un, selon qu'on connaît
-                 la pièce ou non — la logique est là-bas, et nulle part ailleurs.
-                 Pièce connue → « Voir la sélection » seul. Pièce inconnue en
-                 fin de conversation → « En parler à Robin » seul, promu en
-                 bouton plein. Pièce inconnue en cours de conversation → cette
-                 barre est masquée entièrement : on ne montre pas la sortie à
-                 quelqu'un à qui l'IA vient de poser une question.
-                 Le libellé du premier est FIXE : la variante « Voir les
-                 appliques » a existé une journée, elle est morte avec la
-                 décision de renvoyer vers Robin les pièces hors périmètre. */ ?>
-        <footer class="modal__foot modal__foot--duo" data-chat-cta hidden>
-          <button type="button" class="action-btn action-btn--primary" data-action="apply" data-chat-cta-primary>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12h18M13 5l7 7-7 7"/></svg>
-            <span data-chat-cta-label><?php esc_html_e('Voir la sélection pour mon projet', 'theme-sapi-maison'); ?></span>
-          </button>
-          <button type="button" class="action-btn action-btn--ghost" data-action="chat-contact" data-chat-cta-contact hidden>
-            <?php esc_html_e('En parler à Robin', 'theme-sapi-maison'); ?>
-          </button>
-        </footer>
-      </section>
-
-      <!-- ═══ S-product-recap — Récap fiche produit (essence + taille + conseils) ═══ -->
-      <section class="modal__screen" data-screen="s-product-recap" hidden>
-        <header class="modal__head">
-          <div class="conseiller-sig conseiller-sig--v1">
-            <span class="conseiller-sig__avatar"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'thumbnail', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'class' => 'conseiller-sig__img', 'loading' => 'lazy']); ?></span>
-            <span class="conseiller-sig__text"><span class="conseiller-sig__who">Le conseil de Robin</span><span class="conseiller-sig__hook">Mon conseil pour toi</span></span>
-          </div>
-          <span class="badge">
-            <?php echo $pencil_svg; // phpcs:ignore WordPress.Security.EscapeOutput ?>
-            <?php esc_html_e('Mon conseil pour toi', 'theme-sapi-maison'); ?>
-          </span>
-        </header>
-
-        <div class="modal__body">
-          <div class="modal__body-content">
-            <?php /* ⚠️ DEUX BLOCS, DEUX NATURES, ET LE PIÈGE EST LE MOT « TAILLE ».
-                     En haut ce que le VISITEUR a dit — dont « Taille » qualifie
-                     sa PIÈCE. En bas ce que Robin recommande sur CE modèle —
-                     dont « Taille » qualifie le LUMINAIRE, en centimètres.
-                     Empilés sans distinction, l'écran afficherait « Taille :
-                     Grand » puis « Taille : 90 cm » et le visiteur croirait
-                     qu'on lui parle du même objet. D'où les deux libellés
-                     explicites ET les deux formes visuelles : pastilles à plat
-                     pour le projet, encart blanc pour la recommandation.
-                     La phrase d'intro « Pour ton bureau, Robin recommande : » a
-                     été retirée : la pastille dit la pièce mieux qu'elle, et sa
-                     place finance les pastilles sur mobile. */ ?>
-            <?php /* 25/11/2026 (maquette conseiller-fin-et-pastille) : le projet
-                     tient en une phrase discrète, dont chaque réponse reste
-                     cliquable (data-step-edit) ; la recommandation passe en
-                     vedette dans la carte blanche, avec un titre. */ ?>
-            <p class="recap-projet" data-product-recap-project hidden></p>
-            <?php /* ⚠️ CHAQUE EXPLICATION EST DANS LA CARTE, SOUS SA PROPRE LIGNE.
-                     Les deux phrases flottaient auparavant sous l'encart, à la
-                     suite l'une de l'autre : rien ne disait laquelle expliquait
-                     l'essence et laquelle expliquait la taille. Elles occupent
-                     maintenant une ligne pleine largeur juste après la valeur
-                     qu'elles commentent, et elles se masquent avec elle.
-                     Demande de Robin en recette. */ ?>
-            <div class="recap-card" data-product-recap-card hidden>
-              <p class="recap-card__eyebrow" data-product-recap-reco-label><?php esc_html_e('Ce que je te recommande', 'theme-sapi-maison'); ?></p>
-              <p class="recap-card__title" data-product-recap-title></p>
-              <span class="recap-card__item-label" data-product-recap-essence hidden><?php esc_html_e('Essence', 'theme-sapi-maison'); ?></span>
-              <span class="recap-card__item-value" data-product-recap-essence-value></span>
-              <p class="recap-card__note" data-product-recap-conseil hidden></p>
-              <span class="recap-card__item-label" data-product-recap-taille hidden><?php esc_html_e('Taille du luminaire', 'theme-sapi-maison'); ?></span>
-              <span class="recap-card__item-value" data-product-recap-taille-value></span>
-              <p class="recap-card__note" data-product-recap-conseil-taille hidden></p>
-            </div>
-
-            <div class="actions-3">
-              <button type="button" class="action-btn action-btn--primary" data-action="product-apply">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
-                <span data-product-apply-text><?php esc_html_e('Appliquer ma sélection', 'theme-sapi-maison'); ?></span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <footer class="modal__foot modal__foot--recap">
-          <?php /* ⚠️ Ce bouton EFFACE tout le projet et repart de la première
-                   question (`modifyProductAnswers`). « Modifier » laissait
-                   attendre une retouche. Passé en lien discret le 25/11. */ ?>
-          <button type="button" class="footer-link footer-link--btn" data-action="product-modify"><?php esc_html_e('Recommencer mon projet', 'theme-sapi-maison'); ?></button>
-          <a class="footer-link" href="<?php echo esc_url(home_url('/contact/')); ?>">
-            <?php esc_html_e('Contacter Robin', 'theme-sapi-maison'); ?>
-          </a>
-        </footer>
-      </section>
 
       <!-- ═══ S-contact — Mini-form contact intégré (projet pro / sur-mesure) ═══ -->
       <section class="modal__screen" data-screen="s-contact" hidden>
@@ -4262,11 +3357,6 @@ function sapi_render_conseiller_modal() {
             </div>
           </div>
 
-          <footer class="modal__foot">
-            <button type="button" class="footer-link" data-action="back-to-chat">
-              ← <?php esc_html_e('Reprendre la discussion', 'theme-sapi-maison'); ?>
-            </button>
-          </footer>
         </div>
 
         <!-- État succès -->
@@ -4306,46 +3396,6 @@ function sapi_render_conseiller_modal() {
 
       </section>
 
-      <!-- ═══ S3 — Carrefour récap "Ton projet" + 3 actions ═══════ -->
-      <section class="modal__screen" data-screen="s3" hidden>
-        <header class="modal__head">
-          <div class="conseiller-sig conseiller-sig--v1">
-            <span class="conseiller-sig__avatar"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'thumbnail', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'class' => 'conseiller-sig__img', 'loading' => 'lazy']); ?></span>
-            <span class="conseiller-sig__text"><span class="conseiller-sig__who">Le conseil de Robin</span><span class="conseiller-sig__hook">On récapitule ?</span></span>
-          </div>
-          <span class="badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
-            <?php esc_html_e('Ton projet', 'theme-sapi-maison'); ?>
-          </span>
-        </header>
-
-        <div class="modal__body">
-          <div class="modal__body-content">
-            <h2 class="h2"><?php esc_html_e('Voici ton projet', 'theme-sapi-maison'); ?></h2>
-
-            <div class="recap-groups" data-recap-chips></div>
-
-            <p class="recap-hint">
-              <?php esc_html_e('Tu peux modifier n\'importe quelle réponse en cliquant sur une chip', 'theme-sapi-maison'); ?>
-            </p>
-
-            <div class="actions-3">
-              <button type="button" class="action-btn action-btn--primary" data-action="s3-view">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12h18M13 5l7 7-7 7"/></svg>
-                <?php esc_html_e('Voir la sélection pour mon projet', 'theme-sapi-maison'); ?>
-              </button>
-              <button type="button" class="action-btn action-btn--secondary" data-action="s3-refine">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9h.01M15 9h.01M9 15c1 1 2 1.5 3 1.5s2-.5 3-1.5"/></svg>
-                <?php esc_html_e('Préciser avec Robin', 'theme-sapi-maison'); ?>
-              </button>
-              <button type="button" class="footer-link" data-action="s3-reset" style="margin-top: 4px;">
-                ↻ <?php esc_html_e('Recommencer', 'theme-sapi-maison'); ?>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <?php sapi_render_conseil_lead_screens(); ?>
 
     </div><!-- /.conseiller-card--modal -->
@@ -4353,341 +3403,6 @@ function sapi_render_conseiller_modal() {
   <?php
 }
 add_action('wp_footer', 'sapi_render_conseiller_modal');
-
-/* ── Helpers du contrat IA : catalogue présenté / écarté, contraintes relâchées
-   ─────────────────────────────────────────────────────────────────────────────
-   Utilisés par sapi_ajax_megafilter_advice ET sapi_ajax_megafilter_chat.
-   ⚠️ Ces sections sont construites À PARTIR DU MOTEUR, plus à partir de ce que
-   le navigateur envoie : les produits correspondants sont recalculés côté
-   serveur, et les contraintes relâchées viennent de `fallback_notes`. Deux
-   fonctions qui lisaient `$_POST` ont été retirées pour cette raison — elles
-   recevaient toujours des tableaux vides depuis la suppression de l'objet JS
-   qui les remplissait.
-   ───────────────────────────────────────────────────────────────────────────── */
-
-// Construit les 2 sections "PRODUITS PRÉSENTÉS" + "PRODUITS ÉCARTÉS" depuis un
-// $all_products (sapi_guide_query_all_products) + les matching_ids.
-// Round 2 — 4.2 : enrichi avec essences disponibles + prix dès, lus depuis
-// $p['variations'] (essence) et $p['price_min_raw'] (déjà calculés dans
-// sapi_guide_collect_results) — l'IA peut désormais parler de matière et de
-// prix sans inventer.
-function sapi_megafilter_format_catalog_split(array $all_products, array $matching_ids) {
-  $matching_set = array_flip(array_map('intval', $matching_ids));
-  $presented = [];
-  $ecarted = [];
-  foreach ($all_products as $p) {
-    $id = isset($p['id']) ? intval($p['id']) : 0;
-    if ($id <= 0) continue;
-    $cats = isset($p['categories']) && is_array($p['categories']) ? implode(', ', $p['categories']) : '';
-    $format = isset($p['format']) ? $p['format'] : '';
-    $ampoule = isset($p['type_ampoule']) ? $p['type_ampoule'] : '';
-
-    // Essences uniques depuis les variations (typiquement Peuplier, Okoumé)
-    $essences_uniques = [];
-    if (!empty($p['variations']) && is_array($p['variations'])) {
-      foreach ($p['variations'] as $v) {
-        if (!empty($v['essence']) && !in_array($v['essence'], $essences_uniques, true)) {
-          $essences_uniques[] = $v['essence'];
-        }
-      }
-    }
-    $essences = empty($essences_uniques) ? '?' : implode(', ', $essences_uniques);
-
-    // Prix dès — utilise price_min_raw (float) pour formater proprement
-    $prix = '?';
-    if (isset($p['price_min_raw']) && $p['price_min_raw'] > 0) {
-      $prix = number_format((float) $p['price_min_raw'], 0, ',', ' ') . '€';
-    }
-
-    $line = '- ' . (isset($p['title']) ? $p['title'] : '?')
-          . ' | Catégorie : ' . $cats
-          . ' | Format : ' . $format
-          . ' | Ampoule : ' . $ampoule
-          . (!empty($p['univers']) ? ' | Univers : ' . $p['univers'] : '')
-          . ' | Essences : ' . $essences
-          . ' | Prix dès : ' . $prix;
-    if (isset($matching_set[$id])) $presented[] = $line;
-    else                            $ecarted[] = $line;
-  }
-
-  $out = "\nPRODUITS PRÉSENTÉS AU VISITEUR APRÈS FILTRAGE (" . count($presented) . ") :\n";
-  $out .= empty($presented) ? "(aucun)\n" : implode("\n", $presented) . "\n";
-
-  if (!empty($ecarted)) {
-    $out .= "\nPRODUITS ÉCARTÉS PAR LE FILTRE (" . count($ecarted) . ") — non visibles par le visiteur :\n";
-    $out .= implode("\n", $ecarted) . "\n";
-  }
-  return $out;
-}
-
-/**
- * Les relâchements de contrainte, dits à l'IA — depuis ce que le MOTEUR a fait.
- *
- * ⚠️ POURQUOI CETTE FONCTION REMPLACE `format_ignored_answers()`.
- * L'ancienne attendait la liste des critères relâchés **du navigateur**, via
- * `$_POST['ignored_answers']`. Or l'objet JS qui la calculait a été supprimé
- * lors d'une refonte : le client envoyait donc **toujours un tableau vide**, et
- * le bloc n'apparaissait dans AUCUN prompt.
- *
- * Conséquence, tous les jours et sans trace : quand le moteur ne trouvait rien
- * avec le bon type d'ampoule, il relâchait la contrainte ET écrivait une note
- * explicite — « signale-le honnêtement au client comme un compromis, ne dis pas
- * que c'est le choix idéal ». Cette consigne ne parvenait jamais au modèle.
- * **Robin présentait un compromis comme un idéal.**
- *
- * Le moteur produit ces notes lui-même (`sapi_guide_query_products`), déjà
- * rédigées pour l'IA. On les lui transmet telles quelles : le serveur cesse de
- * demander au navigateur ce qu'il sait déjà — même discipline que pour les
- * produits correspondants, recalculés côté serveur pour la même raison.
- */
-function sapi_megafilter_format_fallback_notes($notes) {
-  if (!is_array($notes) || empty($notes)) return '';
-  $lignes = [];
-  foreach ($notes as $n) {
-    if (is_string($n) && trim($n) !== '') $lignes[] = '- ' . trim($n);
-  }
-  if (empty($lignes)) return '';
-  return "\nCONTRAINTES RELÂCHÉES POUR TROUVER DES MODÈLES :\n"
-       . implode("\n", $lignes) . "\n";
-}
-
-// Round 3.1 — Fix 1 : ambiance lumineuse = catalogue présenté est la source
-// de vérité (pas les règles théoriques de savoir.txt). Inséré dans les
-// prompts chat + advice juste après le catalogue split.
-/* Chambre d'enfant (décision Robin du 17/12) : on ne parle JAMAIS de lumière
-   tamisée. La sélection suit l'étiquette « Enfant », pas le type d'ampoule :
-   Mireille et Estelle, ampoule dégagée, côtoient Odette et Gédéon. */
-function sapi_megafilter_lighting_ambiance_block($piece = '') {
-  if ($piece === 'chambre-enfant') {
-    $out  = "\nDESCRIPTION DE L'AMBIANCE LUMINEUSE — règle stricte pour la chambre d'enfant :\n";
-    $out .= "Cette règle PRIME sur le savoir métier et sur les exemples.\n";
-    $out .= "- Ne qualifie JAMAIS l'intensité ni la douceur de la lumière. Interdits : \"tamisée\", \"lumière douce\", \"diffuse\", \"filtrée\", \"cocon\", \"veilleuse\", \"apaisante\". Les modèles présentés n'ont pas tous la même position d'ampoule.\n";
-    $out .= "- Parle plutôt des formes, de l'imaginaire, du bois et des ombres qu'il dessine.\n";
-    $out .= "- Ne présente les modèles comme pensés pour les enfants que s'ils portent « Univers : Enfant » dans le catalogue.\n";
-    return $out;
-  }
-  $out  = "\nDESCRIPTION DE L'AMBIANCE LUMINEUSE — règle stricte :\n\n";
-  $out .= "Si tu décris l'effet lumineux ou l'ambiance des modèles présentés, tu DOIS te baser sur le\n";
-  $out .= "type d'ampoule des modèles PRÉSENTÉS (colonne \"Ampoule\" dans le catalogue ci-dessus), PAS\n";
-  $out .= "sur les règles générales du savoir métier.\n\n";
-  $out .= "Mapping ampoule → vocabulaire à utiliser :\n";
-  $out .= "- ampoule_degagee   → \"lumière directe\", \"ampoule visible\", \"éclat franc\",\n";
-  $out .= "                      \"lumière qui descend franchement\", \"sans zone d'ombre\"\n";
-  $out .= "- semi_degagee      → \"lumière mi-tamisée\", \"diffusion mesurée\"\n";
-  $out .= "- ampoule_entouree  → \"lumière diffuse\", \"douceur tamisée\", \"ombres décoratives\",\n";
-  $out .= "                      \"lumière filtrée par le bois\", \"ambiance cocon\"\n\n";
-  $out .= "Si la majorité du catalogue présenté est \"ampoule_entouree\", tu décris une ambiance douce\n";
-  $out .= "et diffuse — JAMAIS \"ampoule à découvert\" ou \"lumière franche\", même si la pièce est une\n";
-  $out .= "cuisine ou un bureau. Le catalogue présenté est la source de vérité, les règles théoriques\n";
-  $out .= "du savoir métier sont secondaires quand il y a conflit avec le catalogue concret.\n\n";
-  $out .= "Si le catalogue présenté contient un mélange de types d'ampoule, reste plus générique : ne\n";
-  $out .= "décris pas l'effet lumineux précis.\n";
-  return $out;
-}
-
-// Bloc consigne adaptative à ajouter au system prompt advice + chat.
-// Round 3 — Lot A : réécriture complète. L'IA ne révèle JAMAIS le mécanisme
-// interne de filtrage au visiteur. Présentation comme proposition d'artisan,
-// sur-mesure comme porte de sortie naturelle (jamais aveu d'échec).
-function sapi_megafilter_adaptive_consigne_block() {
-  $out  = "\nPRÉSENTATION DE LA SÉLECTION AU VISITEUR :\n";
-  $out .= "- Si AUCUN produit présenté au visiteur (liste vide) : propose chaleureusement le sur-mesure (Robin peut créer un modèle qui n'existe pas dans le catalogue), sans baratin, sans promesse de modèles imaginaires.\n";
-  $out .= "- Si la sélection présentée correspond EXACTEMENT à la demande de départ : présente la sélection naturellement.\n";
-  $out .= "- Si la sélection s'écarte de la demande de départ : DIS-LE, simplement et sans t'excuser. Le visiteur a le droit de savoir que ce qu'il voit n'est pas exactement ce qu'il a demandé — c'est ce qui fait la différence entre un conseil et un argumentaire.\n";
-  $out .= "  Formule-le en artisan, jamais en machine : \"je n'ai pas exactement ça, voilà ce qui s'en approche le plus\". Puis présente la sélection, et propose le sur-mesure comme suite naturelle.\n";
-  $out .= "  ⚠️ DIRE L'ÉCART N'EST PAS DIRE LE MÉCANISME. Tu reconnais que la sélection s'éloigne de la demande ; tu n'expliques JAMAIS comment le catalogue a été parcouru pour y arriver. Voir le vocabulaire interdit ci-dessous : il reste interdit dans tous les cas.\n";
-  $out .= "  Ce que le visiteur ne doit JAMAIS lire, c'est une sélection approchante présentée comme un choix idéal. C'est la seule chose qui abîme la confiance.\n";
-
-  $out .= "\nVOCABULAIRE STRICTEMENT INTERDIT — ne le mentionne JAMAIS au visiteur :\n";
-  $out .= "- \"j'ai élargi\", \"j'ai relâché\", \"j'ai mis de côté\", \"j'ai assoupli\", \"j'ai été plus large sur…\", \"j'ai un peu débordé sur d'autres pièces\"\n";
-  $out .= "- \"comme je n'avais pas grand-chose à te montrer\", \"sinon je n'avais que 2-3 modèles\"\n";
-  $out .= "- \"contrainte\", \"paramètre\", \"préférence\", \"filtre\", \"critère\", \"sélection élargie\", \"élargissement\"\n";
-  $out .= "Le visiteur ne sait pas comment fonctionne le filtre en interne, et n'a pas à le savoir.\n";
-  $out .= "⚠️ CETTE INTERDICTION PORTE SUR LE VOCABULAIRE, PAS SUR L'HONNÊTETÉ. Tu peux et tu dois dire qu'une sélection s'approche sans correspondre exactement — avec des mots d'artisan (\"je n'ai pas exactement ça\", \"voilà ce qui s'en rapproche le plus\"), jamais avec des mots de machine.\n";
-
-  $out .= "\nEXEMPLES CANONIQUES (le ton, pas le texte exact à recopier — voix d'assistant qui parle de Robin à la 3e personne) :\n";
-  $out .= "- \"Tu cherches plutôt du moderne pour ta cuisine. Voici la sélection que je te propose dans le catalogue de Robin — si tu ne trouves pas exactement ce que tu imaginais, Robin peut aussi imaginer quelque chose de sur-mesure avec toi.\"\n";
-  $out .= "- \"Voici ma proposition pour ton salon. Pense à vérifier les dimensions sur chaque fiche pour être sûr du rendu — et n'hésite pas à demander à Robin si tu veux en parler directement.\"\n";
-  $out .= "- \"Voici ce que je te propose dans la collection de Robin. Si tu cherches quelque chose de très précis qui ne figure pas dans ces modèles, Robin peut imaginer du sur-mesure avec toi.\"\n";
-  $out .= "- \"Voici ma sélection. Si tu as besoin de quelque chose de très spécifique pour ton projet, Robin peut concevoir du sur-mesure — il suffit que vous échangiez ensemble.\"\n";
-  $out .= "- (écart assumé) \"Je n'ai pas exactement ce que tu cherches pour ta cuisine, mais voilà ce qui s'en rapproche le plus dans le catalogue de Robin. Et s'il te faut vraiment autre chose, il peut le concevoir avec toi.\"\n";
-
-  $out .= "\nCONTENU DE LA PHRASE :\n";
-  $out .= "- N'ÉNUMÈRE PAS chaque réponse du projet. Va à l'essentiel.\n";
-  $out .= "- Si le style est \"Pas de préférence\" (ou \"neutre\"), NE LE MENTIONNE PAS du tout — ce n'est pas une info.\n";
-  $out .= "- Évite les tournures qui confondent une caractéristique de la PIÈCE avec une RÉPONSE du visiteur. Exemple à NE PAS faire : \"ta cuisine est au mur\" (la cuisine n'est PAS au mur — c'est l'arrivée électrique qui est au mur, ce qui détermine le type de produit côté filtre).\n";
-  $out .= "- Dans TOUS les cas : NE NOMME PAS de modèle précis du catalogue — le visiteur les voit dans la grille juste après.\n";
-  $out .= "- Le sur-mesure est ta porte de sortie naturelle quand la sélection s'écarte de la demande initiale. JAMAIS comme un aveu d'échec, toujours comme une alternative que tu peux proposer.\n";
-  $out .= "- Si la section CONTRAINTES RELÂCHÉES apparaît plus bas, c'est que le catalogue ne contenait rien d'exact : dans ce cas, dire l'écart n'est pas optionnel.\n";
-
-  return $out;
-}
-
-/* ── Endpoint F2a-bis : phrase IA conseillère unique, appelée à la sortie modale
-   ─────────────────────────────────────────────────────────────────────────────
-   - Modèle Sonnet (qualité du ton, sortie unique → on peut se permettre le coût)
-   - Input :  answers + labels + matching_product_ids + ignored_answers
-              (+ conversation optionnel en sortie de S2)
-   - Output : { advice_text: "..." }
-   - Pas de cache serveur — chaque parcours est unique
-   - Fallback : texte générique correspondant à la pièce
-   ───────────────────────────────────────────────────────────────────────────── */
-add_action('wp_ajax_sapi_megafilter_advice', 'sapi_ajax_megafilter_advice');
-add_action('wp_ajax_nopriv_sapi_megafilter_advice', 'sapi_ajax_megafilter_advice');
-
-function sapi_ajax_megafilter_advice() {
-  if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'sapi-megafilter')) {
-    wp_send_json_error(['message' => 'Nonce invalide']);
-    return;
-  }
-
-  $answers_raw = isset($_POST['answers']) ? json_decode(wp_unslash($_POST['answers']), true) : [];
-  $labels_raw  = isset($_POST['labels'])  ? json_decode(wp_unslash($_POST['labels']),  true) : [];
-  list($answers, $labels) = sapi_megafilter_sanitize_project($answers_raw, $labels_raw);
-
-  $piece = isset($answers['piece']) ? $answers['piece'] : '';
-
-  // Fallback si projet sans pièce
-  if (empty($answers) || empty($piece)) {
-    wp_send_json_success([
-      'advice_text' => sapi_megafilter_generic_advice_for($piece),
-    ]);
-    return;
-  }
-
-  // Rate-limit : on tombe sur le texte générique de la pièce (pas d'erreur visible)
-  if (!sapi_guide_check_rate_limit()) {
-    wp_send_json_success([
-      'advice_text' => sapi_megafilter_generic_advice_for($piece),
-    ]);
-    return;
-  }
-
-  // Conversation optionnelle (présente en sortie de S2 mode texte libre)
-  $conversation_raw = isset($_POST['conversation']) ? json_decode(wp_unslash($_POST['conversation']), true) : [];
-  $conversation_block = '';
-  if (is_array($conversation_raw) && !empty($conversation_raw)) {
-    $lines = [];
-    foreach ($conversation_raw as $msg) {
-      if (!isset($msg['role'], $msg['content'])) continue;
-      $role = ($msg['role'] === 'assistant') ? 'Robin' : 'Visiteur';
-      $lines[] = $role . ' : ' . sanitize_textarea_field($msg['content']);
-    }
-    if (!empty($lines)) {
-      $conversation_block = "\n\nÉCHANGES avec le visiteur :\n" . implode("\n", $lines);
-    }
-  }
-
-  $project_text = sapi_megafilter_format_project_text($answers, $labels);
-
-  // Contexte filtre : quels produits sont présentés au visiteur. Refonte
-  // (filtrage 100% serveur) : le JS ne calcule PLUS la sélection, donc on la
-  // détermine ICI via le moteur réel (mêmes règles que l'immersion / l'aperçu
-  // admin). Sinon matching_ids serait vide → l'IA croirait qu'aucun modèle ne
-  // correspond et pousserait le sur-mesure à tort.
-  $adv_cats     = function_exists('sapi_guide_get_categories') ? sapi_guide_get_categories($answers) : [];
-  $adv_res      = function_exists('sapi_guide_query_products')  ? sapi_guide_query_products($answers, $adv_cats) : ['products' => []];
-  $adv_products = isset($adv_res['products']) ? $adv_res['products'] : [];
-  if (function_exists('sapi_conseiller_rank_products')) {
-    $adv_products = sapi_conseiller_rank_products($adv_products, $answers);
-  }
-  $matching_ids = array_values(array_filter(array_map(function ($p) {
-    return isset($p['id']) ? (int) $p['id'] : 0;
-  }, $adv_products)));
-  // Les relâchements viennent du MOTEUR, plus du navigateur — cf. la fonction.
-  $relachements = isset($adv_res['fallback_notes']) ? $adv_res['fallback_notes'] : [];
-  $all_products = sapi_guide_query_all_products([]);
-  $catalog_split_block  = sapi_megafilter_format_catalog_split($all_products, $matching_ids);
-  $ignored_answers_block = sapi_megafilter_format_fallback_notes($relachements);
-
-  // Injecte ton + savoir + règles V2 en tête, SANS les exemples : la sortie
-  // est un JSON court d'une à deux phrases, pas une conversation.
-  $system_prompt  = sapi_megafilter_load_v2_prompts(false);
-
-  $system_prompt .= "Tu es l'assistant de Robin, l'artisan menuisier lyonnais qui fabrique des luminaires en bois à la découpe laser dans son atelier de Lyon.\n";
-  $system_prompt .= "Un visiteur vient de te décrire son projet (via questionnaire ou conversation libre). Tu lui présentes la sélection que tu as faite pour lui dans le catalogue de Robin, en 1-2 phrases personnalisées.\n\n";
-  $system_prompt .= "TON :\n";
-  $system_prompt .= "- Tutoiement, chaleureux, passionné par le travail de Robin, jamais vendeur\n";
-  $system_prompt .= "- Évoque concrètement ce que tu as compris du projet et pourquoi la sélection lui correspond\n";
-  $system_prompt .= "- Tu peux mentionner une essence de bois, un format, une ambiance — mais PAS de modèle précis (le visiteur va les voir juste après)\n";
-  $system_prompt .= "- Parle de Robin à la 3e personne (\"Robin a conçu\", \"son atelier\", \"ses créations\"). N'utilise PAS \"je conçois\", \"mon atelier\", \"mes créations\".\n";
-  $system_prompt .= "- Pas d'emoji, pas de markdown, pas de signature (elle est ajoutée séparément côté front)\n";
-  $system_prompt .= "- Format : 1 à 2 phrases, max 300 caractères\n\n";
-
-  $system_prompt .= sapi_megafilter_adaptive_consigne_block();
-
-  $system_prompt .= "\nFORMAT DE RÉPONSE (JSON strict, sans markdown) :\n";
-  $system_prompt .= "{ \"advice_text\": \"...\" }\n\n";
-
-  $system_prompt .= "⚠️ FORMAT DE SORTIE — IMPÉRATIF :\n";
-  $system_prompt .= "Ta réponse DOIT être UNIQUEMENT le JSON ci-dessus. RIEN d'autre :\n";
-  $system_prompt .= "- PAS de prose avant le JSON\n";
-  $system_prompt .= "- PAS de prose après le JSON\n";
-  $system_prompt .= "- PAS de bloc ```markdown autour\n";
-  $system_prompt .= "Premier caractère = `{`, dernier caractère = `}`. Point.\n";
-
-  $user_msg  = "PROJET DU VISITEUR :\n" . $project_text;
-  $user_msg .= $ignored_answers_block;
-  $user_msg .= $catalog_split_block;
-  // Round 3.1 — Fix 1 : ambiance lumineuse alignée sur le catalogue présenté.
-  $user_msg .= sapi_megafilter_lighting_ambiance_block($piece);
-  $user_msg .= $conversation_block;
-
-  $ai_text = sapi_megafilter_call_claude(
-    'claude-sonnet-4-6',
-    $system_prompt,
-    [['role' => 'user', 'content' => $user_msg]],
-    512
-  );
-
-  $advice = '';
-  if ($ai_text) {
-    $parsed = sapi_megafilter_parse_json($ai_text);
-    if ($parsed && isset($parsed['advice_text']) && is_string($parsed['advice_text'])) {
-      /* La borne s'applique APRÈS le nettoyage des tirets : celui-ci remplace
-         « — » par « , », donc il peut allonger le texte d'un caractère par
-         tiret. Borner avant laisserait repasser au-dessus de la limite. */
-      $advice = sapi_borner_conseil(sapi_strip_long_dashes(sanitize_textarea_field($parsed['advice_text'])));
-    }
-  }
-
-  /* Filet : si l'IA parle quand même de lumière tamisée en chambre d'enfant,
-     on sert le texte générique plutôt qu'une promesse fausse. */
-  if ($piece === 'chambre-enfant' && preg_match('/tamis/iu', $advice)) {
-    error_log('[sapi] Conseil chambre-enfant rejeté (tamisé) : ' . $advice);
-    $advice = '';
-  }
-
-  // Fallback gracieux si IA plante ou format inattendu
-  if (empty($advice)) {
-    $advice = sapi_megafilter_generic_advice_for($piece);
-  }
-
-  wp_send_json_success(['advice_text' => $advice]);
-}
-
-/* ── F2b Phase 2 : conseils de style pré-générés pour le récap fiche produit
-   ─────────────────────────────────────────────────────────────────────────────
-   Pattern d'origine pré-F1c (assets/guide-conseils.json → pg_style:*) : textes
-   fixes affichés immédiatement, ZÉRO appel IA. La modale produit reproduit
-   à l'identique ce comportement statique.
-   ───────────────────────────────────────────────────────────────────────────── */
-
-function sapi_megafilter_get_style_conseils() {
-  return [
-    'moderne' => __("Le Peuplier, clair et lumineux, s'accordera parfaitement avec ton intérieur moderne.", 'theme-sapi-maison'),
-    'ancien'  => __("L'Okoumé, chaud et ambré, s'intègrera naturellement dans ton intérieur aux tons chauds.", 'theme-sapi-maison'),
-    'neutre'  => __("Les deux essences sont belles, tu pourras voir les photos de chaque finition sur la fiche.", 'theme-sapi-maison'),
-  ];
-}
-
-function sapi_megafilter_get_size_conseils() {
-  return [
-    'petite'  => __("Cette taille s'adapte bien à un petit espace sans être trop imposante.", 'theme-sapi-maison'),
-    'moyenne' => __("Cette taille standard convient à la plupart des pièces.", 'theme-sapi-maison'),
-    'grande'  => __("Cette grande taille créera un point focal fort dans ton espace.", 'theme-sapi-maison'),
-  ];
-}
 
 /* ── Endpoint F2a-3 : soumission form sur-mesure (email Robin) ────────────────── */
 add_action('wp_ajax_sapi_megafilter_surmesure', 'sapi_ajax_megafilter_surmesure');
@@ -4802,10 +3517,10 @@ function sapi_ajax_megafilter_surmesure() {
   $body   .= "── Email visiteur ──\n" . $email . "\n\n";
   if ($contact_kind !== '') {
     $kind_labels = ['pro' => 'Professionnel / B2B', 'sur-mesure' => 'Résidentiel sur-mesure', 'simple' => 'Résidentiel — échange rapide'];
-    $body .= "── Type de projet (détection IA) ──\n" . $kind_labels[$contact_kind] . "\n\n";
+    $body .= "── Type de projet ──\n" . $kind_labels[$contact_kind] . "\n\n";
   }
   if ($contact_subject !== '') {
-    $body .= "── Sujet (détection IA) ──\n" . $contact_subject . "\n\n";
+    $body .= "── Sujet ──\n" . $contact_subject . "\n\n";
   }
   if ($project_text_snapshot !== '') {
     $body .= "── Projet en cours ──\n" . $project_text_snapshot . "\n\n";
@@ -5099,35 +3814,6 @@ function sapi_guide_query_products(array $answers, array $categories) {
 
   wp_reset_postdata();
   return ['products' => $results, 'fallback_notes' => $fallback_notes];
-}
-
-/**
- * Query complementary products for grande pièce
- */
-function sapi_guide_query_complements(array $answers, array $main_categories) {
-  // Complements: jamais de suspension (nécessite sortie plafond dédiée)
-  $complement_pool = ['lampadaires', 'lampesaposer', 'appliques'];
-  $complement_cats = array_values(array_diff($complement_pool, $main_categories));
-
-  if (empty($complement_cats)) {
-    $complement_cats = ['lampadaires', 'lampesaposer'];
-  }
-
-  $args = [
-    'post_type'      => 'product',
-    'post_status'    => 'publish',
-    'posts_per_page' => 6,
-    'tax_query'      => [
-      ['taxonomy' => 'product_cat', 'field' => 'slug', 'terms' => $complement_cats, 'operator' => 'IN'],
-    ],
-    'orderby'        => 'menu_order',
-    'order'          => 'ASC',
-  ];
-
-  $query = new WP_Query($args);
-  $results = sapi_guide_collect_results($query, $answers);
-  wp_reset_postdata();
-  return $results;
 }
 
 /**
@@ -5857,106 +4543,6 @@ function sapi_ajax_immersion_selection() {
 }
 
 /**
- * Find a product in the data array by ID
- */
-function sapi_guide_find_product_by_id(array $products, $id) {
-  foreach ($products as $p) {
-    if ((int) $p['id'] === (int) $id) {
-      return $p;
-    }
-  }
-  return null;
-}
-
-/**
- * Pick up to $count products from the filtered list.
- * Normal mode: best seller, newest, 2nd best seller, random.
- * Diversify mode (grappe): one product per format (horizontal, boule, vertical…),
- * prioritized by total_sales within each format.
- */
-function sapi_guide_pick_four(array $products, $count = 4, $diversify_format = false) {
-  if (count($products) <= $count) {
-    return $products;
-  }
-
-  // Grappe: pick one product per format, best seller within each
-  if ($diversify_format) {
-    $by_format = [];
-    foreach ($products as $p) {
-      $fmt = !empty($p['format']) ? strtolower($p['format']) : 'autre';
-      if (!isset($by_format[$fmt])) {
-        $by_format[$fmt] = [];
-      }
-      $by_format[$fmt][] = $p;
-    }
-    // Sort each format group by sales desc
-    foreach ($by_format as &$group) {
-      usort($group, function ($a, $b) {
-        return $b['total_sales'] - $a['total_sales'];
-      });
-    }
-    unset($group);
-
-    // Pick best seller from each format
-    $picked = [];
-    foreach ($by_format as $group) {
-      $picked[] = $group[0];
-      if (count($picked) >= $count) {
-        break;
-      }
-    }
-
-    // If not enough formats, fill from remaining best sellers
-    if (count($picked) < $count) {
-      $picked_ids = array_map(function ($p) { return $p['id']; }, $picked);
-      $remaining = array_filter($products, function ($p) use ($picked_ids) {
-        return !in_array($p['id'], $picked_ids);
-      });
-      usort($remaining, function ($a, $b) {
-        return $b['total_sales'] - $a['total_sales'];
-      });
-      foreach ($remaining as $p) {
-        $picked[] = $p;
-        if (count($picked) >= $count) {
-          break;
-        }
-      }
-    }
-
-    return $picked;
-  }
-
-  // Normal mode
-  $picked = [];
-  $remaining = $products;
-
-  // 1) Best seller
-  usort($remaining, function ($a, $b) {
-    return $b['total_sales'] - $a['total_sales'];
-  });
-  $picked[] = array_shift($remaining);
-
-  // 2) Newest (highest ID = most recently created)
-  usort($remaining, function ($a, $b) {
-    return $b['id'] - $a['id'];
-  });
-  $picked[] = array_shift($remaining);
-
-  // 3) 2nd best seller (best seller among remaining)
-  usort($remaining, function ($a, $b) {
-    return $b['total_sales'] - $a['total_sales'];
-  });
-  $picked[] = array_shift($remaining);
-
-  // 4) Random among remaining (only when picking 4)
-  if ($count >= 4 && !empty($remaining)) {
-    $picked[] = $remaining[array_rand($remaining)];
-  }
-
-  return $picked;
-}
-
-/**
  * Build the system prompt for Claude with filtered products and client answers
  */
 /**
@@ -6016,150 +4602,6 @@ function sapi_guide_call_claude($system_prompt) {
     // If Claude didn't return valid JSON, use the raw text as conseils_text
     return [
       'conseils_text' => $text,
-    ];
-  }
-
-  return $parsed;
-}
-
-/**
- * ── Refinement: Build system prompt with full catalog ──
- * Used when the client sends a follow-up message after seeing initial results.
- */
-function sapi_guide_build_refine_prompt(array $all_products, array $answers, $filter_context, array $current_product_ids) {
-  $theme_dir = get_stylesheet_directory();
-  $refine_rules = file_get_contents($theme_dir . '/assets/guide-prompt-refine.txt');
-  $ton          = file_get_contents($theme_dir . '/assets/guide-prompt-ton.txt');
-
-  $prompt = $refine_rules . "\n\n" . $ton . "\n\n";
-
-  // Full catalog
-  $prompt .= "CATALOGUE COMPLET (tous les luminaires disponibles) :\n";
-  foreach ($all_products as $p) {
-    $is_current = in_array((int) $p['id'], $current_product_ids, true) ? ' [ACTUELLEMENT AFFICHÉ]' : '';
-    $prompt .= '- ' . $p['title']
-      . ' | ID : ' . $p['id']
-      . ' | Catégorie : ' . implode(', ', $p['categories'])
-      . ' | Format : ' . $p['format']
-      . ' | Ampoule : ' . $p['type_ampoule']
-      . ' | Ventes par mois : ' . round(sapi_conseiller_rythme_ventes($p), 1)
-      . $is_current . "\n";
-
-    // List all variations
-    if (!empty($p['variations'])) {
-      $var_parts = [];
-      foreach ($p['variations'] as $v) {
-        $label = trim($v['essence'] . ' ' . $v['taille']);
-        $var_parts[] = $label . ' (var:' . $v['variation_id'] . ')';
-      }
-      $prompt .= '  Variations : ' . implode(', ', $var_parts) . "\n";
-      if (!empty($p['best_variation_id'])) {
-        $best_label = '';
-        foreach ($p['variations'] as $v) {
-          if ($v['variation_id'] === $p['best_variation_id']) {
-            $best_label = trim($v['essence'] . ' ' . $v['taille']);
-            break;
-          }
-        }
-        $prompt .= '  [RECOMMANDÉ : var:' . $p['best_variation_id'] . ($best_label ? ' ' . $best_label : '') . "]\n";
-      }
-    }
-  }
-
-  // Quiz answers
-  $prompt .= "\nRÉPONSES INITIALES DU CLIENT AU QUESTIONNAIRE :\n";
-  $labels = [
-    'piece'     => 'Pièce',
-    'taille'    => 'Taille de la pièce',
-    'eclairage' => 'Type d\'éclairage',
-    'sortie'    => 'Sortie électrique',
-    'hauteur'   => 'Hauteur sous-plafond',
-    'table'     => 'Au-dessus d\'une table',
-    'style'     => 'Style intérieur',
-  ];
-  foreach ($labels as $key => $label) {
-    $val = isset($answers[$key]) ? $answers[$key] : 'Non demandé';
-    $prompt .= '- ' . $label . ' : ' . $val . "\n";
-  }
-
-  // Filter context from first round
-  $prompt .= "\nFILTRES APPLIQUÉS LORS DE LA PREMIÈRE RECOMMANDATION :\n";
-  $prompt .= $filter_context . "\n";
-
-  // Currently displayed products
-  $prompt .= "\nPRODUITS ACTUELLEMENT AFFICHÉS AU CLIENT (IDs) : " . implode(', ', $current_product_ids) . "\n";
-
-  // Response format
-  $prompt .= "\nFORMAT DE RÉPONSE (JSON strict, sans commentaires) :\n";
-  $prompt .= "{\n";
-  $prompt .= '  "action": "refine" | "contact" | "both",' . "\n";
-  $prompt .= '  "recommendation": "Texte de réponse pour le client (max 80 mots)...",' . "\n";
-  $prompt .= '  "product_ids": [{"product_id": 123, "variation_id": 456}, {"product_id": 789}]' . "\n";
-  $prompt .= "}\n";
-  $prompt .= "Note : product_ids est obligatoire si action = \"refine\" ou \"both\". Vide [] si action = \"contact\".\n";
-  $prompt .= "Chaque entrée de product_ids DOIT contenir un product_id. Le variation_id est optionnel : utilise-le pour recommander une essence/taille spécifique. Si omis, la variation recommandée initialement sera utilisée.\n";
-
-  return $prompt;
-}
-
-/**
- * ── Refinement: Call Claude API with conversation history ──
- * Similar to sapi_guide_call_claude() but supports multi-turn messages.
- */
-function sapi_guide_call_claude_refine($system_prompt, array $messages) {
-  $api_key = defined('ANTHROPIC_API_KEY') ? ANTHROPIC_API_KEY : '';
-  if (empty($api_key)) {
-    return null;
-  }
-
-  $body = [
-    'model'      => 'claude-sonnet-4-6',
-    'max_tokens' => 1024,
-    'system'     => $system_prompt,
-    'messages'   => $messages,
-  ];
-
-  $response = wp_remote_post('https://api.anthropic.com/v1/messages', [
-    'timeout' => 30,
-    'headers' => [
-      'Content-Type'      => 'application/json',
-      'x-api-key'         => $api_key,
-      'anthropic-version' => '2023-06-01',
-    ],
-    'body' => wp_json_encode($body),
-  ]);
-
-  if (is_wp_error($response)) {
-    error_log('Sapi Guide Refine API error: ' . $response->get_error_message());
-    return null;
-  }
-
-  $status   = wp_remote_retrieve_response_code($response);
-  $raw_body = wp_remote_retrieve_body($response);
-
-  if ($status !== 200) {
-    error_log('Sapi Guide Refine API HTTP ' . $status . ': ' . $raw_body);
-    return null;
-  }
-
-  $data = json_decode($raw_body, true);
-  if (!isset($data['content'][0]['text'])) {
-    return null;
-  }
-
-  $text = $data['content'][0]['text'];
-
-  // Clean markdown code fences if present
-  $text = preg_replace('/^```json\s*/i', '', trim($text));
-  $text = preg_replace('/\s*```$/i', '', $text);
-
-  $parsed = json_decode(trim($text), true);
-  if (!$parsed || !isset($parsed['action'])) {
-    // Fallback: treat as contact intent with raw text
-    return [
-      'action'         => 'contact',
-      'recommendation' => $text,
-      'product_ids'    => [],
     ];
   }
 
@@ -7929,11 +6371,13 @@ function sapi_megafilter_admin_page() {
           <?php endif; ?>
         </div>
       </div>
+      <?php if ($stats['chat_used']) : // discussion avec l'IA, retirée du site le 20/12/2026 ?>
       <div class="stat-card">
         <div class="stat-card__label">IA chat utilisée</div>
         <div class="stat-card__value"><?php echo esc_html($chat_pct); ?> %</div>
         <div class="stat-card__sub"><?php echo esc_html($stats['chat_used']); ?> conversations</div>
       </div>
+      <?php endif; ?>
       <div class="stat-card">
         <div class="stat-card__label">Contacts envoyés</div>
         <div class="stat-card__value"><?php echo esc_html($stats['contacts']); ?></div>

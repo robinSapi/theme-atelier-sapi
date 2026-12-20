@@ -398,21 +398,6 @@ $picker_icons = sapi_guide_get_icons();
         </a>
       <?php endforeach; ?>
     </div>
-    <div class="room-picker-or" aria-hidden="true">
-      <span class="room-picker-or__text"><?php esc_html_e('ou', 'theme-sapi-maison'); ?></span>
-    </div>
-    <!-- Texte libre : formulaire GET natif → /mes-creations/?freetext=… ; la
-         modale s'auto-ouvre en chat sur ce param (sapi-modal-conseiller.js init).
-         Aucun JS requis ici. -->
-    <form class="room-picker-freetext" method="get" role="search" action="<?php echo esc_url(home_url('/mes-creations/')); ?>">
-      <input type="text" class="room-picker-freetext__input" name="freetext"
-             placeholder="<?php esc_attr_e('Décris ton projet en quelques mots…', 'theme-sapi-maison'); ?>"
-             maxlength="500"
-             aria-label="<?php esc_attr_e('Décris ton projet en quelques mots', 'theme-sapi-maison'); ?>">
-      <button type="submit" class="room-picker-freetext__submit" aria-label="<?php esc_attr_e('Envoyer', 'theme-sapi-maison'); ?>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-      </button>
-    </form>
   </div>
 </section>
 
