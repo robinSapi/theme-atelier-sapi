@@ -9604,6 +9604,14 @@ a.single-post-category:hover {
   }
 }
 
+/* Galeries d'article : les photos restent dans leur colonne. Sans ça, la règle
+   mobile ci-dessus (photo pleine largeur, marges -20px) s'applique à chaque
+   photo de la galerie, qui déborde à gauche et laisse un vide à droite. */
+.single-post-content .wp-block-gallery img {
+  margin: 0;
+  border-radius: 12px;
+}
+
 .single-post-content blockquote {
   background: var(--color-warm, #FBF6EA);
   border: 1px solid rgba(147, 125, 104, 0.1);
