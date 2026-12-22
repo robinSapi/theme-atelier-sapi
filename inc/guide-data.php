@@ -21,8 +21,8 @@ function sapi_guide_get_steps() {
         ['label' => 'Salon / Salle à manger',    'slug' => 'salon',    'icon' => 'sofa'],
         ['label' => 'Chambre',                   'slug' => 'chambre',  'icon' => 'bed'],
         ['label' => 'Chambre enfant',            'slug' => 'chambre-enfant', 'icon' => 'teddy'],
-        ['label' => 'Entrée / Couloir',          'slug' => 'entree',   'icon' => 'door'],
-        ['label' => 'Cage d\'escalier',          'slug' => 'escalier', 'icon' => 'stairs'],
+        ['label' => 'Entrée',                    'slug' => 'entree',   'icon' => 'door'],
+        ['label' => 'Couloir / Escalier',        'slug' => 'escalier', 'icon' => 'stairs'],
       ],
     ],
     [
@@ -49,15 +49,10 @@ function sapi_guide_get_steps() {
         ['label' => 'Je ne sais pas',  'dim' => '',             'slug' => 'ne-sais-pas', 'icon' => 'question'],
       ],
     ],
-    [
-      'id'         => 'taille_escalier',
-      'question'   => 'Quel type d\'escalier ?',
-      'visibility' => ['piece' => ['escalier']],
-      'choices'    => [
-        ['label' => 'Escalier standard',       'slug' => 'standard', 'icon' => 'stairs'],
-        ['label' => 'Grand escalier ouvert',   'slug' => 'ouvert',   'icon' => 'square-lg'],
-      ],
-    ],
+    /* `escalier` = « Couloir / Escalier » depuis le 23/12/2026 : un passage étroit.
+       Pas de question de taille, c'est la hauteur sous plafond qui la donne
+       (voir sapi_conseiller_completer_reponses). Le slug n'a pas changé : les
+       photos, les liens partagés et les statistiques s'appuient dessus. */
     [
       'id'         => 'eclairage',
       'question'   => 'Ce sera l\'éclairage principal ?',
@@ -91,7 +86,7 @@ function sapi_guide_get_steps() {
     [
       'id'         => 'hauteur',
       'question'   => 'Quelle hauteur sous plafond ?',
-      'visibility' => ['sortie' => ['plafond'], 'piece' => ['cuisine', 'bureau', 'salon', 'chambre', 'chambre-enfant', 'entree', 'autre']],
+      'visibility' => ['sortie' => ['plafond'], 'piece' => ['cuisine', 'bureau', 'salon', 'chambre', 'chambre-enfant', 'entree', 'escalier', 'autre']],
       'choices'    => [
         ['label' => 'Standard',    'dim' => '< 2,50 m',  'slug' => 'standard',    'icon' => 'ceiling-low'],
         ['label' => 'Confortable', 'dim' => '2,50-3 m',  'slug' => 'confortable', 'icon' => 'ceiling-mid'],
@@ -113,7 +108,7 @@ function sapi_guide_get_steps() {
           'chambre'  => 'Quel style pour ta chambre ?',
           'chambre-enfant' => 'Quel style pour la chambre ?',
           'entree'   => 'Quel style pour ton entrée ?',
-          'escalier' => 'Quel style pour ton escalier ?',
+          'escalier' => 'Quel style pour ton couloir ou escalier ?',
         ],
       ],
       'choices'    => [

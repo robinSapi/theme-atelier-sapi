@@ -72,22 +72,26 @@ add_filter('wp_robots', function ($robots) {
  * TOUS les textes des questions de la page, à modifier ici et nulle part
  * ailleurs. Trois questions seulement (pièce, taille, emplacement) : la
  * hauteur et le style ont été retirés pour perdre moins de monde avant l'email.
+ * Exception (23/12) : la hauteur est demandée pour les pièces de `hauteur_avant_email`,
+ * parce qu'elle y change le choix du modèle. Couloir / Escalier n'a pas de taille.
  *
  * Les CLÉS (`salon`, `petite`, `plafond`…) sont celles du questionnaire commun
  * (inc/guide-data.php) : ne pas les changer, le moteur de sélection les lit.
  * Les libellés, eux, ne valent que pour cette page ; le reste du site garde
- * « Salon / Salle à manger », « Entrée / Couloir », etc.
+ * « Salon / Salle à manger », etc.
  */
 function sapi_conseil_landing_textes() {
   return [
-    // Questions posées, dans l'ordre. `taille_escalier` remplace `taille` pour un escalier.
-    'questions' => ['piece', 'taille', 'taille_escalier', 'sortie'],
+    // Questions posées, dans l'ordre.
+    'questions' => ['piece', 'taille', 'sortie', 'hauteur'],
+    // Hauteur demandée AVANT l'email pour ces pièces ; après, pour les autres.
+    'hauteur_avant_email' => ['entree', 'escalier'],
     'titres' => [
       'piece'           => 'Quel luminaire pour ta pièce ?',
       'taille'          => 'Quelle taille fait %s ?', // %s = « ton salon »
-      'taille_escalier' => 'Quel type d\'escalier ?',
       'sortie'          => "Où vas-tu l'installer ?",
       'hauteur'         => 'Quelle hauteur sous plafond ?',
+      'hauteur-escalier' => 'Quelle hauteur sous plafond, là où tu veux l\'accrocher ?', // « question-pièce »
       'style'           => 'Quel style pour %s ?',
     ],
     // « Donner plus de détails », après l'email. Hauteur : seulement au plafond.
@@ -99,8 +103,8 @@ function sapi_conseil_landing_textes() {
       'salon'          => ['nom' => 'Salon',          'la' => 'le salon',             'ta' => 'ton salon',            'f' => false],
       'chambre'        => ['nom' => 'Chambre',        'la' => 'la chambre',           'ta' => 'ta chambre',           'f' => true],
       'chambre-enfant' => ['nom' => 'Chambre enfant', 'la' => "la chambre d'enfant",  'ta' => "la chambre d'enfant",  'f' => true],
-      'entree'         => ['nom' => 'Couloir',        'la' => 'le couloir',           'ta' => 'ton couloir',          'f' => false],
-      'escalier'       => ['nom' => 'Escalier',       'la' => "l'escalier",           'ta' => 'ton escalier',         'f' => false],
+      'entree'         => ['nom' => 'Entrée',         'la' => "l'entrée",             'ta' => 'ton entrée',           'f' => true],
+      'escalier'       => ['nom' => 'Couloir / Escalier', 'la' => "le couloir ou l'escalier", 'ta' => 'ton couloir ou escalier', 'f' => false],
     ],
     // nom : la case · nomF : la même au féminin · sous : la précision dessous
     'choix' => [
@@ -109,10 +113,6 @@ function sapi_conseil_landing_textes() {
         'moyenne'     => ['nom' => 'Moyen', 'nomF' => 'Moyenne', 'sous' => '12 à 25 m²'],
         'grande'      => ['nom' => 'Grand', 'nomF' => 'Grande',  'sous' => 'plus de 25 m²'],
         'ne-sais-pas' => ['nom' => 'Je ne sais pas'],
-      ],
-      'taille_escalier' => [
-        'standard' => ['nom' => 'Standard'],
-        'ouvert'   => ['nom' => 'Grand et ouvert'],
       ],
       'sortie' => [
         'plafond'       => ['nom' => 'Au plafond', 'sous' => 'suspension'],
@@ -133,8 +133,7 @@ function sapi_conseil_landing_textes() {
       ],
     ],
     /* Icônes de cette page (les pièces gardent celles du questionnaire).
-       « question-réponse » l'emporte sur « réponse » : `standard` existe pour
-       l'escalier ET pour la hauteur. */
+       « question-réponse » l'emporte sur « réponse ». */
     'icones' => [
       'hauteur-standard'    => '<path d="M3 5h18M3 19h18"/><path d="M12 9v6M10 11l2-2 2 2M10 13l2 2 2-2"/>',
       'hauteur-confortable' => '<path d="M3 4h18M3 20h18"/><path d="M12 7v10M10 9l2-2 2 2M10 15l2 2 2-2"/>',
@@ -145,8 +144,6 @@ function sapi_conseil_landing_textes() {
       'petite'        => '<rect x="8.5" y="8.5" width="7" height="7" rx="1"/>',
       'moyenne'       => '<rect x="5.5" y="5.5" width="13" height="13" rx="1"/>',
       'grande'        => '<rect x="2" y="2" width="20" height="20" rx="1.5"/>',
-      'standard'      => '<path d="M4 21h4v-4h4v-4h4v-4h4V5"/>',
-      'ouvert'        => '<path d="M2 21h3v-4h3v-4h3V9h3V5h3V2h5"/><path d="M22 21V8"/>',
       'plafond'       => '<path d="M4 3h16"/><path d="M12 3v7"/><path d="M6 17a6 6 0 0 1 12 0z"/><path d="M10.5 20h3"/>',
       'mur'           => '<path d="M5 3v18"/><path d="M5 14h6v-3"/><path d="M7.5 11l2-6h4l2 6z"/>',
       'pas-de-sortie' => '<path d="M9 3h6l3 7H6z"/><path d="M12 10v10"/><path d="M8 21h8"/>',
@@ -157,7 +154,7 @@ function sapi_conseil_landing_textes() {
 }
 
 /**
- * Libellés d'une demande tels que le visiteur les a lus (« Couloir », « Moyen
+ * Libellés d'une demande tels que le visiteur les a lus (« Bureau », « Moyen
  * (12 à 25 m²) ») : c'est ce que lisent Robin, l'IA et le mail de conseil.
  */
 function sapi_conseil_landing_labels(array $answers, array $labels) {
@@ -176,15 +173,13 @@ function sapi_conseil_landing_labels(array $answers, array $labels) {
 }
 
 /**
- * « ton couloir » pour le mail de conseil. Le site dit « ton entrée » et « ta
- * cage d'escalier » pour ces deux pièces ; le visiteur de la landing a cliqué
- * « Couloir » et « Escalier », on lui répond avec ses mots.
+ * « ton salon » pour le mail de conseil. Les demandes d'avant le 23/12/2026 ont
+ * cliqué « Couloir » (rangé en entrée) ou « Escalier » seul : on garde leurs mots.
  */
 function sapi_conseil_ta_piece($piece, array $labels) {
-  $textes = sapi_conseil_landing_textes()['pieces'][$piece] ?? null;
-  if ($textes && in_array($piece, ['entree', 'escalier'], true) && ($labels['piece'] ?? '') === $textes['nom']) {
-    return $textes['ta'];
-  }
+  $anciens = ['Couloir' => 'ton couloir', 'Escalier' => 'ton escalier'];
+  $lu = $labels['piece'] ?? '';
+  if (isset($anciens[$lu])) return $anciens[$lu];
   return function_exists('sapi_piece_possessive') ? sapi_piece_possessive($piece) : 'ta pièce';
 }
 
@@ -728,6 +723,7 @@ function sapi_ajax_conseil_affiner() {
     if (isset($avant[$k], $l_avant[$k]) && $avant[$k] === $v) $labels[$k] = $l_avant[$k];
   }
   $labels = sapi_conseil_landing_labels($answers, $labels);
+  if (isset($l_avant['piece'])) $labels['piece'] = $l_avant['piece']; // « Couloir » d'avant le 23/12 reste « Couloir »
 
   /* Écrit seulement si la ligne est encore dans l'état lu : le cron peut
      l'envoyer, Robin peut enregistrer son texte au même moment. Sinon on
@@ -813,7 +809,7 @@ function sapi_render_carte_projet($origine = 'carte') { ?>
     </div>
     <div class="carte-projet__action">
       <button type="button" class="carte-projet__bouton" data-projet-mail="<?php echo esc_attr($origine); ?>">C'est parti</button>
-      <span class="carte-projet__note">3 questions, réponse par mail</span>
+      <span class="carte-projet__note">3 ou 4 questions, réponse par mail</span>
     </div>
   </div>
 <?php }
@@ -832,7 +828,7 @@ function sapi_conseil_landing_entete($id, $mot) {
                 <span class="landing-tete__mot" data-landing-mot="<?php echo esc_attr($id); ?>"><?php echo esc_html($mot); ?></span>
                 <span class="landing-tete__sous" data-landing-sous="<?php echo esc_attr($id); ?>"></span>
                 <?php if ($id === 'question') : ?>
-                <span class="landing-tete__sous" data-landing-promesse><?php echo wp_kses(__('<span>3 questions</span>, et je t\'envoie <strong>mes conseils</strong> par mail.', 'theme-sapi-maison'), ['strong' => [], 'span' => []]); ?></span>
+                <span class="landing-tete__sous" data-landing-promesse><?php echo wp_kses(__('<span>3 ou 4 questions</span>, et je t\'envoie <strong>mes conseils</strong> par mail.', 'theme-sapi-maison'), ['strong' => [], 'span' => []]); ?></span>
                 <?php endif; ?>
               </span>
             </div>
@@ -845,7 +841,7 @@ function sapi_conseil_landing_entete($id, $mot) {
 function sapi_render_conseil_lead_screens() {
   $retour = '<button type="button" class="landing-retour" data-action="back" data-landing-retour>' . esc_html__('Retour', 'theme-sapi-maison') . '</button>';
   ?>
-      <!-- ═══ Landing réseaux — les 3 questions (17/12) ═══════════════
+      <!-- ═══ Landing réseaux — les questions (17/12) ═══════════════
            Un seul écran, rempli par showLandingQuestion() à chaque question.
            Pas d'écran d'accueil : on arrive directement sur la pièce. -->
       <section class="modal__screen" data-screen="s-question" hidden>

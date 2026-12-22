@@ -419,8 +419,8 @@
     salon:    'Salon / Salle à manger',
     chambre:  'Chambre',
     'chambre-enfant': 'Chambre enfant',
-    entree:   'Entrée / Couloir',
-    escalier: 'Cage d\'escalier',
+    entree:   'Entrée',
+    escalier: 'Couloir / Escalier',
   };
 
   /* ⚠️ L'ADRESSE FAIT AUTORITÉ À L'ARRIVÉE — mais seulement à l'arrivée.
@@ -563,9 +563,7 @@
      laisser le visiteur dans le vide :
        • « Pas de préférence » de style → peuplier ;
        • « Je ne sais pas » pour la taille → taille moyenne ;
-       • escalier standard → taille moyenne ;
-       • escalier ouvert → LA PLUS GRANDE taille disponible (pas la troisième :
-         sur un modèle qui en a quatre, c'est bien la dernière). */
+     Couloir / Escalier (23/12/2026) : la taille vient de la hauteur sous plafond. */
   function styleToEssence(answers) {
     if (!answers || !answers.style) return ''; // jamais interrogé ≠ sans préférence
     /* ⚠️ LA TABLE VIENT DU RÉGLAGE DE ROBIN (`SAPI_PROJECT.styleEssence`),
@@ -582,34 +580,18 @@
     return map[answers.style] || '';
   }
 
-  /* Renvoie 'petite' | 'moyenne' | 'grande' | 'max' | null.
-     'max' = la dernière option, quel que soit le nombre de tailles du modèle.
+  /* Renvoie 'petite' | 'moyenne' | 'grande' | null.
      'grande' = la troisième si elle existe, sinon la dernière. */
   function tailleIntention(answers) {
     if (!answers) return null;
     if (answers.piece === 'escalier') {
-      /* ⚠️ CETTE TABLE VIENT DU PANNEAU DE ROBIN, ELLE N'EST PLUS ÉCRITE ICI.
-         Elle l'était, et elle disait autre chose que le serveur : « escalier
-         standard » donnait la taille moyenne au navigateur et la petite au
-         moteur. Deux visiteurs identiques, deux recommandations.
-         Le serveur parle en tailles (`petite`/`moyenne`/`grande`), parce que
-         c'est ce que son moteur de filtrage comprend. Le navigateur, lui,
-         choisit une variation dans une liste : `grande` y devient `max`,
-         c'est-à-dire la plus grande option existante — Robin a tranché le
-         27/08 qu'un grand escalier ouvert méritait le plus grand modèle, or
-         « grande » désigne la troisième taille, qui n'est pas toujours la
-         dernière (Gaston en a quatre). C'est la SEULE traduction, et elle est
-         ici, écrite. */
-      var mapEsc = (window.SAPI_PROJECT || {}).escalierMap || {};
-      var tailleEsc = mapEsc[answers.taille_escalier];
-      if (tailleEsc === 'grande')  return 'max';
-      if (tailleEsc === 'moyenne') return 'moyenne';
-      if (tailleEsc === 'petite')  return 'petite';
-      /* Escalier SANS précision : rien, comme un salon sans taille. Le visiteur
-         arrivé par une carte-pièce n'a répondu qu'à une question ; lui
-         recommander une taille serait décider sur la foi d'un seul mot, et ce
-         serait asymétrique avec toutes les autres pièces. */
-      return null;
+      /* Couloir / Escalier : la table vient du panneau de Robin, elle n'est pas
+         écrite ici. Miroir de sapi_conseiller_completer_reponses() (PHP).
+         Pièce seule, sans rien d'autre : aucune recommandation, comme un salon
+         sans taille. */
+      if (!answers.hauteur && !answers.sortie) return null;
+      var etroit = (window.SAPI_PROJECT || {}).etroitTaille || {};
+      return etroit[answers.hauteur || 'inconnue'] || null;
     }
     if (answers.taille === 'petite')      return 'petite';
     if (answers.taille === 'moyenne')     return 'moyenne';
@@ -629,11 +611,9 @@
      Résultat : un encart sans taille, ou une taille d'avant sous un conseil qui
      la contredit. En partageant le calcul plutôt que le résultat, le récap n'a
      plus rien à attendre de personne.
-     `max` = la dernière option, quel qu'en soit le nombre (Gaston : 110 cm).
      `grande` = la troisième si elle existe, sinon la dernière. */
   function resoudreTaille(options, intention) {
     if (!options || !options.length || !intention) return null;
-    if (intention === 'max')     return options[options.length - 1];
     if (intention === 'petite')  return options[0];
     if (intention === 'moyenne') return options[Math.min(1, options.length - 1)];
     if (intention === 'grande')  return options[Math.min(2, options.length - 1)];

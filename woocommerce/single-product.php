@@ -453,7 +453,7 @@ get_header();
               echo '</button>';
               echo '<button type="button" class="conseiller-pill-apply" data-help-pill-apply hidden>' . esc_html__('Appliquer', 'theme-sapi-maison') . '</button>';
               echo '</span>';
-              echo '<div class="aide-rapide" id="sapi-aide-rapide" data-aide-rapide data-produit="' . esc_attr(get_the_title()) . '" hidden></div>';
+              echo '<div class="aide-rapide" id="sapi-aide-rapide" data-aide-rapide data-produit="' . esc_attr(get_the_title()) . '"' . (has_term('suspensions', 'product_cat') ? ' data-suspension' : '') . ' hidden></div>';
             };
             add_action('woocommerce_before_single_variation', $render_help_pill, 5);
           }
