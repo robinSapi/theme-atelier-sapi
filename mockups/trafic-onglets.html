@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — page Trafic en onglets</title>
+<style>
+	:root { --bleu:#2271b1; --bleu2:#72aee6; --gris:#c3c4c7; --fond:#f0f0f1; --texte:#1d2327; --doux:#646970; --rouge:#b32d2e; --vert:#00a32a; --ambre:#dba617; }
+	* { box-sizing: border-box; }
+	body { margin:0; font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif; color:var(--texte); background:var(--fond); }
+	.wpbar { height:32px; background:#1d2327; color:#c3c4c7; display:flex; align-items:center; padding:0 12px; font-size:13px; }
+	.wrap { display:flex; min-height:calc(100vh - 32px); }
+	.side { width:160px; background:#1d2327; color:#f0f0f1; padding-top:8px; flex-shrink:0; }
+	.side div { padding:7px 12px; color:#c3c4c7; }
+	.side .on { background:var(--bleu); color:#fff; }
+	main { flex:1; padding:14px 22px 60px; min-width:0; }
+	.note-maquette { background:#fcf9e8; border-left:4px solid var(--ambre); padding:8px 12px; margin:0 0 12px; }
+	h1 { font-size:23px; font-weight:400; margin:4px 0 10px; }
+	.head { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between; position:sticky; top:0; background:var(--fond); z-index:5; padding:6px 0 0; }
+	.periode { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+	.button { display:inline-block; border:1px solid var(--bleu); color:var(--bleu); background:#f6f7f7; border-radius:3px; padding:3px 10px; cursor:pointer; font-size:13px; }
+	.button.primary { background:var(--bleu); color:#fff; }
+	.periode input { font:inherit; padding:2px 4px; border:1px solid #8c8f94; border-radius:3px; }
+	.tabs { display:flex; gap:0; border-bottom:1px solid var(--gris); margin:10px 0 16px; overflow-x:auto; width:100%; }
+	.tab { padding:8px 14px; border:1px solid transparent; border-bottom:none; margin-bottom:-1px; cursor:pointer; color:var(--bleu); white-space:nowrap; font-size:14px; background:none; font-family:inherit; }
+	.tab[aria-selected="true"] { background:#fff; border-color:var(--gris); color:var(--texte); font-weight:600; border-radius:3px 3px 0 0; }
+	.tab .pastille { display:inline-block; min-width:18px; padding:0 5px; border-radius:9px; background:var(--rouge); color:#fff; font-size:11px; text-align:center; margin-left:5px; font-weight:600; }
+	.panneau { display:none; }
+	.panneau.on { display:block; }
+	.card { background:#fff; border:1px solid var(--gris); border-radius:4px; padding:14px 16px; margin-bottom:16px; min-width:0; }
+	.card h2 { font-size:15px; margin:0 0 10px; }
+	.card h3 { font-size:13px; margin:12px 0 6px; }
+	.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(max(420px,calc(50% - 8px)),1fr)); gap:16px; }
+	.grid .card { margin:0; }
+	.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+	.kpi { background:#fff; border:1px solid var(--gris); border-radius:4px; padding:10px 12px; }
+	.kpi span { display:block; color:var(--doux); font-size:12px; }
+	.kpi strong { display:block; font-size:24px; font-weight:600; margin:2px 0; }
+	.kpi small { color:var(--doux); }
+	.up { color:var(--vert)!important; } .down { color:var(--rouge)!important; }
+	.note { color:var(--doux); font-size:12px; margin:8px 0 0; }
+	table { width:100%; border-collapse:collapse; }
+	th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #f0f0f1; vertical-align:top; }
+	th { font-weight:600; font-size:12px; color:var(--doux); }
+	tbody tr:nth-child(odd) { background:#f9f9f9; }
+	td.n, th.n { text-align:right; white-space:nowrap; }
+	.bar { height:10px; background:#f0f0f1; border-radius:2px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--bleu); }
+	.big { margin-bottom:14px; } .big-bar { display:flex; height:26px; border-radius:3px; overflow:hidden; background:#f0f0f1; }
+	.big-bar div { display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600; }
+	.legend { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--doux); margin-top:5px; }
+	.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+	.alerte { display:flex; gap:10px; align-items:flex-start; padding:9px 10px; border-radius:3px; margin-bottom:8px; background:#f6f7f7; border-left:4px solid var(--bleu); }
+	.alerte.rouge { border-color:var(--rouge); background:#fcf0f1; } .alerte.vert { border-color:var(--vert); background:#edfaef; }
+	.alerte a { margin-left:auto; white-space:nowrap; }
+	a { color:var(--bleu); text-decoration:none; } a:hover { text-decoration:underline; }
+	.funnel { display:flex; flex-direction:column; gap:6px; }
+	.fstep { display:grid; grid-template-columns:150px 1fr 120px; gap:10px; align-items:center; }
+	.fstep .bar { height:22px; } .fstep .bar i { display:flex; align-items:center; padding-left:6px; color:#fff; font-size:12px; font-weight:600; }
+	.timeline { border-left:2px solid var(--gris); margin-left:6px; padding-left:14px; }
+	.timeline div { position:relative; padding:3px 0; }
+	.timeline div::before { content:""; position:absolute; left:-20px; top:9px; width:10px; height:10px; border-radius:50%; background:var(--bleu2); border:2px solid #fff; }
+	.timeline .k::before { background:var(--bleu); } .timeline .cart::before { background:var(--vert); } .timeline .err::before { background:var(--rouge); }
+	.timeline time { color:var(--doux); font-variant-numeric:tabular-nums; margin-right:8px; }
+	.chip { display:inline-block; padding:0 7px; border-radius:9px; background:#f0f0f1; font-size:11px; color:var(--doux); margin-left:4px; }
+	.filtres { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+	.filtres span { border:1px solid var(--gris); border-radius:12px; padding:2px 10px; background:#fff; cursor:pointer; font-size:12px; }
+	.filtres span.on { background:var(--bleu); color:#fff; border-color:var(--bleu); }
+	.heat { display:grid; grid-template-columns:40px repeat(24,1fr); gap:2px; font-size:10px; color:var(--doux); }
+	.heat b { height:14px; border-radius:2px; display:block; }
+	.carte { display:grid; grid-template-columns:1.1fr 1fr 0.9fr; gap:14px; }
+	.carte .fr { background:#eef3f8; border-radius:4px; height:260px; position:relative; }
+	.carte .fr span { position:absolute; border-radius:50%; background:rgba(34,113,177,.55); }
+	.del { color:var(--rouge); font-weight:700; }
+	details summary { cursor:pointer; color:var(--bleu); }
+	.ou-aller { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+	.ou-aller a { display:block; background:#fff; border:1px solid var(--gris); border-radius:4px; padding:10px 12px; color:var(--texte); }
+	.ou-aller a strong { color:var(--bleu); display:block; }
+	@media (max-width: 782px) { .side { display:none; } main { padding:10px; } .grid { grid-template-columns:1fr; } .carte { grid-template-columns:1fr; } .fstep { grid-template-columns:100px 1fr 80px; } }
+	.tabs-wrap { display:flex; align-items:flex-end; gap:12px; width:100%; border-bottom:1px solid var(--gris); margin:10px 0 16px; }
+	.tabs-wrap .tabs { border:none; margin:0; flex:1; }
+	.reglages-lien { padding:8px 4px; white-space:nowrap; font-size:13px; }
+	.tabs-select { display:none; width:100%; font:inherit; font-size:15px; padding:6px; margin:8px 0 14px; }
+	.filtre-actif { display:inline-flex; align-items:center; gap:6px; background:#e7f0f8; border:1px solid var(--bleu2); border-radius:12px; padding:1px 4px 1px 10px; font-size:12px; }
+	.filtre-actif b { cursor:pointer; padding:0 6px; }
+	.scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+	.cmp { font-size:12px; }
+	.partiel { display:inline-block; background:#fcf9e8; border:1px solid #f0d78c; color:#7a5d00; border-radius:9px; padding:0 7px; font-size:11px; font-weight:400; margin-left:6px; vertical-align:1px; }
+	.alerte .act { display:block; color:var(--doux); font-size:12px; margin-top:2px; }
+	.alerte.ambre { border-color:var(--ambre); background:#fcf9e8; }
+	tr.ouvrable { cursor:pointer; } tr.ouvrable:hover td { background:#f0f6fc; }
+	tr.fil td { background:#fff!important; padding:10px 14px 14px 26px; }
+	.timeline time { display:inline-block; min-width:62px; }
+	.ecart { color:var(--doux); font-size:11px; margin-right:6px; }
+	.pause { color:var(--doux); font-style:italic; }
+	.hist { display:flex; align-items:flex-end; gap:2px; height:90px; }
+	.hist i { flex:1; background:var(--bleu); border-radius:2px 2px 0 0; }
+	.hist-l { display:flex; justify-content:space-between; font-size:10px; color:var(--doux); }
+	.exclure { color:var(--rouge); font-size:12px; }
+	.periode select { display:none; font:inherit; padding:3px; }
+	@media (max-width: 782px) {
+		.tabs-wrap { display:none; } .tabs-select { display:block; }
+		.periode .button, .periode label { display:none; } .periode select { display:inline-block; }
+		.kpis { grid-template-columns:1fr 1fr; }
+		.cache-mobile { display:none; }
+		.head { position:sticky; }
+		.scroll table { min-width:0 !important; }
+	}
+</style>
+</head>
+<body>
+<div class="wpbar">Atelier Sâpi — Tableau de bord WordPress</div>
+<div class="wrap">
+<nav class="side"><div>Tableau de bord</div><div>Articles</div><div>WooCommerce</div><div>Produits</div><div class="on">Trafic</div><div>Réglages</div></nav>
+<main>
+	<p class="note-maquette"><strong>Maquette v2 (22/12/2026), après relecture UX.</strong> Page Trafic en 6 onglets plus « Réglages » à part. Les chiffres sont des exemples qui se recoupent d'une carte à l'autre. Rien n'est branché.</p>
+	<h1>Trafic</h1>
+
+	<div class="head">
+		<div class="periode">
+			<select aria-label="Période"><option>Aujourd'hui</option><option>7 jours</option><option selected>30 jours</option><option>90 jours</option><option>Personnalisé…</option></select>
+			<span class="button">Aujourd'hui</span><span class="button">7 jours</span><span class="button primary">30 jours</span><span class="button">90 jours</span>
+			<label>du <input type="date" value="2026-11-23"></label><label>au <input type="date" value="2026-12-22"></label>
+			<select aria-label="Source" style="display:inline-block"><option>Toutes les sources</option><option selected>Google</option><option>Instagram · pub</option><option>Instagram</option><option>Direct</option><option>…</option></select>
+			<span class="filtre-actif">Filtré : Google <b title="Retirer le filtre">✕</b></span>
+		</div>
+		<span class="note cache-mobile" style="margin:0">Période et source valent pour tous les onglets et restent dans l'adresse · à jour à 20:47</span>
+		<div class="tabs-wrap">
+			<div class="tabs" role="tablist">
+				<button class="tab" role="tab" data-t="ensemble" aria-selected="true">Vue d'ensemble</button>
+				<button class="tab" role="tab" data-t="provenance" aria-selected="false">Provenance</button>
+				<button class="tab" role="tab" data-t="ventes" aria-selected="false">Ventes</button>
+				<button class="tab" role="tab" data-t="pages" aria-selected="false">Pages</button>
+				<button class="tab" role="tab" data-t="public" aria-selected="false">Public</button>
+				<button class="tab" role="tab" data-t="visites" aria-selected="false">Visites</button>
+			</div>
+			<a class="reglages-lien" href="#reglages" data-go="reglages">⚙ Réglages<span class="pastille" style="display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#b32d2e;color:#fff;font-size:11px;text-align:center;margin-left:5px">1</span></a>
+		</div>
+		<select class="tabs-select" aria-label="Onglet"><option value="ensemble">Vue d'ensemble</option><option value="provenance">Provenance</option><option value="ventes">Ventes</option><option value="pages">Pages</option><option value="public">Public</option><option value="visites">Visites</option><option value="reglages">Réglages (1 point à vérifier)</option></select>
+	</div>
+
+	<!-- ============ 1. VUE D'ENSEMBLE ============ -->
+	<section class="panneau on" id="p-ensemble" role="tabpanel">
+		<div class="card">
+			<h2>À faire / à savoir</h2>
+			<div class="alerte rouge"><div>La pub Instagram a coûté 120 € pour 415 entrées, 0 panier et 5 emails (24 € l'email). 316 clics n'ont pas chargé de vraie page.
+				<span class="act">Piste : ne pas relancer telle quelle ; si oui, viser une fiche produit et vérifier le temps de chargement sur mobile.</span></div><a href="#provenance" data-go="provenance">Détail →</a></div>
+			<div class="alerte ambre"><div>15 paniers non finis, dont 6 arrêtés à la page de paiement. Un venait de Suisse (livraison non ouverte sur le site).
+				<span class="act">Piste : vérifier la page de paiement sur mobile ; réfléchir à l'ouverture de la Suisse.</span></div><a href="#ventes" data-go="ventes">Voir les paniers →</a></div>
+			<div class="alerte vert"><div>Google amène 4 commandes sur 7, avec un panier pour 39 entrées.
+				<span class="act">Piste : continuer à soigner les fiches qui reçoivent du Google (Olivia, suspensions).</span></div><a href="#pages" data-go="pages">Pages →</a></div>
+			<p class="note">3 messages au plus, choisis automatiquement et rangés par gravité (rouge : agir, orange : surveiller, vert : ça marche).</p>
+		</div>
+
+		<div class="kpis">
+			<div class="kpi"><span>Entrées</span><strong>1 433</strong><small class="cmp up">+212 % vs 30 jours d'avant</small></div>
+			<div class="kpi"><span>Paniers</span><strong>22</strong><small class="cmp up">+5 vs avant</small> <small>· 1 pour 65 entrées</small></div>
+			<div class="kpi"><span>Commandes · chiffre d'affaires</span><strong>7 · 1 284 €</strong><small class="cmp down">−2 commandes vs avant</small></div>
+			<div class="kpi"><span>Emails laissés</span><strong>32</strong><small>sur 530 ayant vu l'offre (6 %)</small></div>
+		</div>
+		<p class="note" style="margin:-8px 0 14px">Aujourd'hui à 20:47 : <strong>26 entrées</strong>, contre 31 mardi dernier à la même heure. Chiffre d'affaires : total WooCommerce de la période, sans lien avec les visites.</p>
+
+		<div class="card">
+			<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Entrées par jour</h2>
+				<span><span class="button primary">Nombre</span> <span class="button">Part %</span></span></div>
+			<svg viewBox="0 0 800 180" style="width:100%;height:180px;display:block;margin-top:8px" aria-label="Courbes par provenance">
+				<g stroke="#f0f0f1"><line x1="40" y1="20" x2="760" y2="20"/><line x1="40" y1="70" x2="760" y2="70"/><line x1="40" y1="120" x2="760" y2="120"/><line x1="40" y1="160" x2="760" y2="160"/></g>
+				<g font-size="10" fill="#646970" text-anchor="end"><text x="34" y="24">150</text><text x="34" y="74">100</text><text x="34" y="124">50</text><text x="34" y="164">0</text></g>
+				<polyline fill="none" stroke="#1d2327" stroke-width="2.5" points="40,140 80,132 120,124 160,98 200,48 240,32 280,36 320,24 360,40 400,38 440,48 480,44 520,56 560,90 600,114 640,122 680,126 720,130 760,138"/>
+				<polyline fill="none" stroke="#2271b1" stroke-width="2" points="40,150 80,146 120,142 160,144 200,138 240,140 280,134 320,136 360,139 400,134 440,137 480,140 520,138 560,142 600,144 640,140 680,142 720,139 760,144"/>
+				<polyline fill="none" stroke="#d63638" stroke-width="2" points="40,160 80,160 120,156 160,116 200,72 240,60 280,68 320,52 360,72 400,74 440,84 480,80 520,92 560,132 600,152 640,156 680,158 720,159 760,160"/>
+				<polyline fill="none" stroke="#a7aaad" stroke-width="2" points="40,152 80,150 120,148 160,147 200,145 240,144 280,145 320,140 360,142 400,144 440,140 480,145 520,143 560,145 600,142 640,144 680,146 720,145 760,148"/>
+				<g font-size="11" font-weight="600"><text x="764" y="136" fill="#1d2327">Total</text><text x="764" y="148" fill="#2271b1">Google</text><text x="764" y="162" fill="#d63638">Pub Insta</text></g>
+				<g font-size="10" fill="#646970"><text x="40" y="176">23 nov.</text><text x="380" y="176">8 déc.</text><text x="700" y="176">22 déc.</text></g>
+			</svg>
+			<div class="legend"><span><i style="background:#1d2327"></i>Total</span><span><i style="background:#2271b1"></i>Google</span><span><i style="background:#d63638"></i>Instagram · pub</span><span><i style="background:#a7aaad"></i>Tout le reste</span><span>· détail par source dans « Provenance »</span></div>
+		</div>
+	</section>
+
+	<!-- ============ 2. PROVENANCE ============ -->
+	<section class="panneau" id="p-provenance" role="tabpanel">
+		<div class="card">
+			<h2>Ce que rapporte chaque source</h2>
+			<div class="scroll"><table style="min-width:640px">
+				<thead><tr><th>Source ↕</th><th class="n">Entrées ↓</th><th class="n">Engagé (médiane)</th><th class="n">Paniers</th><th class="n">Commandes</th><th class="n">Emails</th><th class="n">Coût</th></tr></thead>
+				<tbody>
+					<tr><td><a href="#">Google</a></td><td class="n">427</td><td class="n">41 s</td><td class="n">11</td><td class="n"><strong>4</strong></td><td class="n">12</td><td class="n">—</td></tr>
+					<tr style="background:#fcf0f1"><td><a href="#">Instagram · pub</a><br><small style="color:#646970">dont 316 clics sans vraie page</small></td><td class="n">415</td><td class="n">3 s</td><td class="n">0</td><td class="n">0</td><td class="n">5</td><td class="n">120 €<br><small>24 € / email</small></td></tr>
+					<tr><td><a href="#">Direct / inconnu</a></td><td class="n">288</td><td class="n">35 s</td><td class="n">9</td><td class="n"><strong>3</strong></td><td class="n">8</td><td class="n">—</td></tr>
+					<tr><td><a href="#">Instagram (sans pub)</a></td><td class="n">129</td><td class="n">12 s</td><td class="n">0</td><td class="n">0</td><td class="n">4</td><td class="n">—</td></tr>
+					<tr><td><a href="#">Autres moteurs</a></td><td class="n">46</td><td class="n">38 s</td><td class="n">1</td><td class="n">0</td><td class="n">1</td><td class="n">—</td></tr>
+					<tr><td><a href="#">Clients (après achat)</a></td><td class="n">29</td><td class="n">52 s</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+					<tr><td><a href="#">IA (ChatGPT…)</a></td><td class="n">20</td><td class="n">47 s</td><td class="n">1</td><td class="n">0</td><td class="n">1</td><td class="n">—</td></tr>
+					<tr><td><a href="#">Facebook, Pinterest, Newsletter…</a> <a href="#">(5)</a></td><td class="n">79</td><td class="n">22 s</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">—</td></tr>
+					<tr style="font-weight:600"><td>Total</td><td class="n">1 433</td><td class="n">24 s</td><td class="n">22</td><td class="n">7</td><td class="n">32</td><td class="n">120 €</td></tr>
+				</tbody>
+			</table></div>
+			<p class="note">Clic sur une source : tous les onglets se filtrent sur elle (même effet que la liste « Source » en haut). Coût : budget saisi dans Réglages pour chaque campagne. Engagé : temps onglet visible et visiteur actif.</p>
+		</div>
+		<div class="grid">
+			<div class="card">
+				<h2>Chemin d'achat par source</h2>
+				<div class="scroll"><table style="min-width:420px"><thead><tr><th>Source</th><th class="n">Entrées</th><th class="n">Fiche vue</th><th class="n">Panier</th><th class="n">Paiement</th><th class="n">Commande</th></tr></thead>
+				<tbody><tr><td>Google</td><td class="n">427</td><td class="n">175</td><td class="n">11</td><td class="n">7</td><td class="n">4</td></tr><tr><td>Direct</td><td class="n">288</td><td class="n">95</td><td class="n">9</td><td class="n">5</td><td class="n">3</td></tr><tr><td>Instagram · pub</td><td class="n">415</td><td class="n">25</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr></tbody></table></div>
+				<p class="note">En nombres : sur de si petits effectifs, les % trompent.</p>
+			</div>
+			<div class="card">
+				<h2>Première découverte du site</h2>
+				<p class="note" style="margin-top:0">Pour les 110 nouveaux navigateurs depuis le 19/12 : par où ils sont arrivés la toute première fois.</p>
+				<table><tbody><tr><td>Google</td><td style="width:55%"><div class="bar"><i style="width:53%"></i></div></td><td class="n">58</td></tr><tr><td>Instagram · pub</td><td><div class="bar"><i style="width:30%"></i></div></td><td class="n">33</td></tr><tr><td>Direct</td><td><div class="bar"><i style="width:17%"></i></div></td><td class="n">19</td></tr></tbody></table>
+			</div>
+		</div>
+	</section>
+
+	<!-- ============ 3. VENTES ============ -->
+	<section class="panneau" id="p-ventes" role="tabpanel">
+		<div class="card">
+			<h2>Chemin d'achat</h2>
+			<div class="funnel">
+				<div class="fstep"><a href="#visites" data-go="visites">Entrées</a><div class="bar"><i style="width:100%">1 433</i></div><span class="n">&nbsp;</span></div>
+				<div class="fstep"><a href="#visites" data-go="visites">Fiche produit vue</a><div class="bar"><i style="width:26%">372</i></div><span class="n">26 % des entrées</span></div>
+				<div class="fstep"><a href="#visites" data-go="visites">Ajout au panier</a><div class="bar"><i style="width:6%;min-width:30px">22</i></div><span class="n">6 % des fiches</span></div>
+				<div class="fstep"><a href="#visites" data-go="visites">Page de paiement</a><div class="bar"><i style="width:3.5%;min-width:30px">13</i></div><span class="n">13 sur 22</span></div>
+				<div class="fstep"><a href="#visites" data-go="visites">Commande</a><div class="bar"><i style="width:2%;min-width:30px;background:#00a32a">7</i></div><span class="n">7 sur 13</span></div>
+			</div>
+			<p class="note">Chaque étape se compare à la précédente. Clic sur une étape : les visites concernées dans « Visites », avec le filtre affiché.</p>
+		</div>
+		<div class="grid">
+			<div class="card">
+				<h2>Paniers non finis : 15</h2>
+				<div class="scroll"><table style="min-width:380px"><thead><tr><th>Quand</th><th>Arrêt</th><th>Lieu · appareil</th><th></th></tr></thead>
+				<tbody>
+					<tr><td>21/12 nuit</td><td>Paiement <span class="chip">email laissé</span></td><td>Suisse · mobile</td><td><a href="#visites" data-go="visites">fil →</a></td></tr>
+					<tr><td>18/12 midi</td><td>Paiement</td><td>Lyon · ordinateur</td><td><a href="#">fil →</a></td></tr>
+					<tr><td>18/12 midi</td><td>Panier</td><td>Lyon · mobile</td><td><a href="#">fil →</a></td></tr>
+					<tr><td>16/12 soir</td><td>Panier</td><td>Paris · mobile</td><td><a href="#">fil →</a></td></tr>
+				</tbody></table></div>
+				<p class="note"><a href="#visites" data-go="visites">Voir les 15 →</a> · 6 arrêtés au paiement, 9 au panier · 11 sur mobile.</p>
+			</div>
+			<div class="card">
+				<h2>Produits mis au panier <span class="partiel">1 jour de données sur les 30 choisis</span></h2>
+				<table><thead><tr><th>Luminaire</th><th class="n">Ajouté</th><th class="n">Retiré</th></tr></thead>
+				<tbody><tr><td>Olivia la gardienne</td><td class="n">5</td><td class="n">1</td></tr><tr><td>Siméon le bourgeon</td><td class="n">3</td><td class="n">0</td></tr><tr><td>Odette la planète</td><td class="n">2</td><td class="n">1</td></tr></tbody></table>
+				<h3>Options choisies dans ces luminaires</h3>
+				<table><tbody><tr><td>Essence</td><td>peuplier 6 · okoumé 4</td></tr><tr><td>Taille</td><td>M 5 · L 3 · S 2</td></tr><tr><td>Option ampoule</td><td>avec 6 · sans 4</td></tr></tbody></table>
+				<p class="note">Ampoules achetées à part (produit seul) : 2.</p>
+			</div>
+			<div class="card">
+				<h2>Offre −10 % : 32 emails pour 530 vues</h2>
+				<table><thead><tr><th>Page où elle est ouverte</th><th class="n">Ouverte</th><th class="n">Email</th></tr></thead>
+				<tbody><tr><td>olivia-la-gardiena</td><td class="n">4</td><td class="n">2</td></tr><tr><td>accueil</td><td class="n">3</td><td class="n">0</td></tr><tr><td>simeon-le-bourgeon</td><td class="n">2</td><td class="n">1</td></tr><tr><td><em>avant le 22/12 (page non notée)</em></td><td class="n">41</td><td class="n">29</td></tr>
+				<tr style="font-weight:600"><td>Total</td><td class="n">50</td><td class="n">32</td></tr></tbody></table>
+				<p class="note">Sur 530 visites qui l'ont vue : 50 l'ont ouverte, 32 ont laissé leur email.</p>
+			</div>
+			<div class="card">
+				<h2>Comment les acheteurs sont arrivés</h2>
+				<table><tbody>
+					<tr><td>20/12</td><td>Direct → appliques → Siméon → commande <span class="chip">1re visite</span></td></tr>
+					<tr><td>19/12</td><td>Google le 17 → revenu en direct le 19 → commande <span class="chip">2e visite</span></td></tr>
+					<tr><td>17/12</td><td>Google → suspensions → Olivia → commande <span class="chip">1re visite</span></td></tr>
+				</tbody></table>
+				<p class="note">Visites d'un même navigateur reliées par un code au hasard, jamais par la commande ni le client.</p>
+			</div>
+		</div>
+	</section>
+
+	<!-- ============ 4. PAGES ============ -->
+	<section class="panneau" id="p-pages" role="tabpanel">
+		<div class="card">
+			<h2>Pages <span class="partiel">défilement et chargement : depuis le 22/12</span></h2>
+			<div class="scroll"><table style="min-width:620px">
+				<thead><tr><th>Page</th><th class="n">Arrivées ici</th><th class="n">Vues</th><th class="n">Lues jusqu'en bas</th><th class="n">Chargement (serveur)</th><th class="n">Mènent au panier</th></tr></thead>
+				<tbody>
+					<tr><td>accueil</td><td class="n">612</td><td class="n">980</td><td class="n">22 %</td><td class="n">0,6 s</td><td class="n">—</td></tr>
+					<tr><td>catégorie suspensions</td><td class="n">318</td><td class="n">512</td><td class="n">31 %</td><td class="n">0,8 s</td><td class="n">—</td></tr>
+					<tr><td>Olivia la gardienne</td><td class="n">54</td><td class="n">138</td><td class="n">47 %</td><td class="n" style="color:#b32d2e">2,4 s ⚠</td><td class="n">5</td></tr>
+					<tr><td>luminaire-chalet-bois (article)</td><td class="n">41</td><td class="n">49</td><td class="n">58 %</td><td class="n">0,7 s</td><td class="n">0</td></tr>
+					<tr><td>Câble et douille</td><td class="n">33</td><td class="n">40</td><td class="n">35 %</td><td class="n">0,9 s</td><td class="n">1</td></tr>
+				</tbody>
+			</table></div>
+			<p class="note">« Lues jusqu'en bas » : défilé à plus de 90 %. Chargement en rouge au-delà de 2 s.</p>
+		</div>
+		<div class="grid">
+			<div class="card"><h2>Recherches sur le site</h2><table><tbody><tr><td>« suspension enfant »</td><td class="n">3</td></tr><tr><td style="color:#b32d2e">« ventilateur » <small>(aucun résultat)</small></td><td class="n">2</td></tr><tr><td>« ampoule »</td><td class="n">1</td></tr></tbody></table></div>
+			<div class="card"><h2>Liens sortants</h2><table><tbody><tr><td>Etsy</td><td class="n">6</td></tr><tr><td>Instagram</td><td class="n">4</td></tr><tr><td>Téléphone</td><td class="n">2</td></tr><tr><td>Email</td><td class="n">1</td></tr></tbody></table></div>
+			<div class="card"><h2>Erreurs</h2><table><tbody><tr><td>Boutique : « Aucune méthode de livraison disponible »</td><td class="n">1</td></tr><tr><td>Pages introuvables en cours de visite</td><td class="n">3 <a href="#">voir</a></td></tr><tr><td>Erreurs de script</td><td class="n">0</td></tr></tbody></table></div>
+		</div>
+	</section>
+
+	<!-- ============ 5. PUBLIC ============ -->
+	<section class="panneau" id="p-public" role="tabpanel">
+		<div class="card">
+			<h2>D'où viennent les visiteurs</h2>
+			<div class="carte">
+				<div class="fr" aria-label="Carte de France"><span style="left:62%;top:58%;width:36px;height:36px" title="Lyon métropole 216"></span><span style="left:47%;top:24%;width:26px;height:26px" title="Paris 141"></span><span style="left:58%;top:82%;width:12px;height:12px"></span><span style="left:28%;top:40%;width:10px;height:10px"></span><span style="left:34%;top:70%;width:12px;height:12px"></span><small style="position:absolute;left:8px;bottom:6px;color:#646970">carte réelle comme aujourd'hui (fond France)</small></div>
+				<div><h3 style="margin-top:0">Villes</h3><table><tbody><tr><td>Lyon métropole</td><td class="n">216</td></tr><tr><td>Paris</td><td class="n">141</td></tr><tr><td>Marseille</td><td class="n">32</td></tr><tr><td>Montpellier</td><td class="n">22</td></tr><tr><td>Lieu inconnu</td><td class="n">88</td></tr></tbody></table></div>
+				<div><h3 style="margin-top:0">Étranger</h3><table><tbody><tr><td>Suisse</td><td class="n">18</td></tr><tr><td>Belgique</td><td class="n">14</td></tr><tr><td>États-Unis</td><td class="n">11</td></tr><tr><td>Allemagne</td><td class="n">6</td></tr></tbody></table></div>
+			</div>
+		</div>
+		<div class="grid">
+			<div class="card">
+				<h2>Nouveaux ou revenus</h2>
+				<p style="margin:0 0 6px"><strong>1 433 entrées</strong> : 950 premières visites, 454 retours, 29 clients après achat.</p>
+				<div class="big-bar"><div style="width:66%;background:#2271b1;color:#fff">950</div><div style="width:32%;background:#72aee6">454</div><div style="width:2%;background:#c3c4c7"></div></div>
+				<p class="note">Compté en visites. Un même navigateur qui revient 3 fois compte pour 1 première visite et 2 retours. Téléphone et ordinateur comptent pour deux.</p>
+			</div>
+			<div class="card">
+				<h2>Temps passé</h2>
+				<table><tbody><tr><td>moins de 5 s</td><td style="width:50%"><div class="bar"><i style="width:44%"></i></div></td><td class="n">630</td></tr><tr><td>5 à 30 s</td><td><div class="bar"><i style="width:25%"></i></div></td><td class="n">358</td></tr><tr><td>30 s à 2 min</td><td><div class="bar"><i style="width:19%"></i></div></td><td class="n">272</td></tr><tr><td>plus de 2 min</td><td><div class="bar"><i style="width:12%"></i></div></td><td class="n">173</td></tr></tbody></table>
+				<p class="note">Temps engagé : onglet visible et visiteur actif dans les 30 dernières secondes.</p>
+			</div>
+			<div class="card">
+				<h2>Heures de visite</h2>
+				<div class="hist" id="hist"></div>
+				<div class="hist-l"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>
+				<p class="note">Soirées les plus fortes : 20 h à 23 h. Jours : <strong>dim 248</strong> · lun 201 · mar 198 · mer 190 · jeu 205 · ven 176 · sam 215.</p>
+			</div>
+			<div class="card">
+				<h2>Appareils et cookies</h2>
+				<p style="margin:0">62 % mobile · 33 % ordinateur · 5 % tablette.</p>
+				<p style="margin:8px 0 0"><strong>31 % acceptent les cookies</strong> parmi ceux qui ont vu la popup (824 visites). Les visites venues d'une pub ne la voient pas.</p>
+			</div>
+		</div>
+	</section>
+
+	<!-- ============ 6. VISITES ============ -->
+	<section class="panneau" id="p-visites" role="tabpanel">
+		<div class="card">
+			<h2>Visites</h2>
+			<div class="filtres"><span>Toutes</span><span>Panier ajouté</span><span class="on">Paiement atteint ✕</span><span>Panier abandonné</span><span>Commande</span><span>Email laissé</span><span>Formulaire envoyé</span><span>Plus de 2 min</span><span>Pub</span></div>
+			<div class="scroll"><table style="min-width:640px">
+				<thead><tr><th>Quand</th><th>Provenance</th><th>Lieu · appareil</th><th class="n">Pages</th><th class="n">Engagé</th><th>Ce qui s'est passé</th><th>Venue</th></tr></thead>
+				<tbody>
+					<tr class="ouvrable" data-fil="f1"><td>21/12 02:33</td><td>Direct</td><td>Suisse · mobile</td><td class="n">7</td><td class="n">4 min</td><td>panier · paiement · email · <span style="color:#b32d2e">erreur livraison</span></td><td title="2e visite de ce navigateur">2e fois</td></tr>
+					<tr class="fil" id="f1"><td colspan="7">
+						<div class="timeline">
+							<div class="k"><time>02:33</time>Arrivée sur l'accueil · Direct · cookies déjà choisis avant</div>
+							<div><span class="ecart">+7 s</span>Catégorie suspensions</div>
+							<div><span class="ecart">+8 s</span>Fiche Olivia la gardienne <span class="chip">défilé jusqu'à 80 %</span></div>
+							<div><span class="ecart">+1 min 15</span>Offre −10 % ouverte, email laissé</div>
+							<div class="cart"><span class="ecart">+28 s</span>Ajout au panier : Olivia · okoumé, L, avec ampoule</div>
+							<div class="k"><span class="ecart">+8 s</span>Page de paiement</div>
+							<div><span class="ecart">+57 s</span>Retour arrière sur Olivia (autre taille) <span class="chip">retour</span></div>
+							<div class="cart"><span class="ecart">+25 s</span>Retrait du panier (taille L)</div>
+							<div class="k"><span class="ecart">+14 s</span>Page de paiement</div>
+							<div class="err"><span class="ecart">+38 s</span>Erreur boutique : « Aucune méthode de livraison disponible »</div>
+							<div class="pause"><span class="ecart">27 min sans activité</span>page restée ouverte, puis fermée</div>
+						</div>
+						<p class="note" style="margin-left:6px">Écarts entre les étapes plutôt que les heures. Le fil est anonyme mais précis : avec très peu de visites par nuit, il peut se recouper avec une commande. À lire comme une tendance, pas pour retrouver quelqu'un.</p>
+						<p style="margin:6px"><a class="exclure" href="#">Exclure cette visite des statistiques (c'était moi)</a> · <a href="#">← précédente</a> · <a href="#">suivante →</a></p>
+					</td></tr>
+					<tr class="ouvrable"><td>20/12 23:21</td><td>Direct</td><td>Paris · mobile</td><td class="n">6</td><td class="n">11 min</td><td>panier · paiement · <strong style="color:#00a32a">commande</strong></td><td>1re fois</td></tr>
+					<tr class="ouvrable"><td>18/12 12:40</td><td>Google</td><td>Lyon · ordinateur</td><td class="n">5</td><td class="n">3 min</td><td>panier · paiement</td><td>3e fois</td></tr>
+				</tbody>
+			</table></div>
+			<p class="note">Clic sur une ligne : le fil de la visite s'ouvre dessous. Filtre « Paiement atteint » venu d'un clic dans le chemin d'achat (✕ pour le retirer).</p>
+		</div>
+	</section>
+
+	<!-- ============ RÉGLAGES ============ -->
+	<section class="panneau" id="p-reglages" role="tabpanel">
+		<div class="alerte rouge" style="background:#fff"><div>3 visites écartées aujourd'hui par la règle « sans interaction » venaient de France. <span class="act">Vérifier : si ce sont de vraies personnes, les remettre.</span></div><a href="#">Voir →</a></div>
+		<p class="note" style="margin:-2px 0 12px">Ces cartes ne suivent pas le filtre de source.</p>
+		<div class="grid">
+			<div class="card">
+				<h2>Budget des campagnes</h2>
+				<table><thead><tr><th>Campagne (utm_campaign)</th><th>Du — au</th><th class="n">Dépensé</th></tr></thead>
+				<tbody><tr><td>Instagram 1202506…</td><td>10/12 — 20/12</td><td class="n"><input value="120" style="width:60px;text-align:right"> €</td></tr><tr><td><em>+ ajouter</em></td><td></td><td></td></tr></tbody></table>
+				<p class="note">Sert seulement à calculer le coût par entrée, panier et email dans « Provenance ».</p>
+			</div>
+			<div class="card">
+				<h2>Robots écartés</h2>
+				<table><thead><tr><th>Motif</th><th class="n">Sur la période</th><th></th></tr></thead>
+				<tbody><tr><td>robots déclarés (Meta, Google…)</td><td class="n">402</td><td></td></tr><tr><td>sans interaction</td><td class="n">191</td><td><a href="#">voir · remettre</a></td></tr><tr><td>page introuvable</td><td class="n">48</td><td><a href="#">voir · remettre</a></td></tr><tr><td>navigateur piloté</td><td class="n">16</td><td></td></tr></tbody></table>
+				<p class="note">Depuis le 22/12, les visites écartées par une règle sont gardées et peuvent être remises.</p>
+			</div>
+			<div class="card">
+				<h2>État du compteur</h2>
+				<table><tbody>
+					<tr><td>Version</td><td>v21 · <span style="color:#00a32a">à jour</span></td></tr>
+					<tr><td>Contrôle</td><td>7 commandes WooCommerce, 7 vues par le compteur · <span style="color:#00a32a">rien de perdu</span></td></tr>
+					<tr><td>Pages en ancien script</td><td>4 % · vider le cache si ça monte</td></tr>
+					<tr><td>Base des lieux</td><td>décembre 2026 · prochaine le 3 janvier</td></tr>
+					<tr><td>Conservation</td><td>25 mois, effacement automatique</td></tr>
+				</tbody></table>
+			</div>
+			<div class="card">
+				<h2>Ne pas me compter</h2>
+				<p style="margin-top:0">Ouvrir une fois dans chaque navigateur, et en premier dans une fenêtre privée :</p>
+				<p><code>atelier-sapi.fr/?sapi_tr_optout=1</code> <span class="button">Copier</span></p>
+				<p class="note">Connecté à l'admin, tu n'es déjà pas compté.</p>
+				<details><summary>Jeton du hub et liens courts /go/</summary><p class="note">Jeton actif depuis le 6 déc. 2026 · Remplacer · Supprimer · 4 liens courts.</p></details>
+			</div>
+		</div>
+	</section>
+</main>
+</div>
+<script>
+	// Onglet dans l'adresse (#ventes…) ; un saut par lien ajoute une étape à l'historique, pour que « retour » ramène à l'onglet d'avant.
+	var tabs = document.querySelectorAll('.tab'), sel = document.querySelector('.tabs-select');
+	function ouvrir(t, pousser) {
+		tabs.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.t === t ? 'true' : 'false'); });
+		document.querySelectorAll('.panneau').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + t); });
+		sel.value = t;
+		if (location.hash !== '#' + t) history[pousser ? 'pushState' : 'replaceState'](null, '', '#' + t);
+		window.scrollTo(0, 0);
+	}
+	tabs.forEach(function (b) { b.addEventListener('click', function () { ouvrir(b.dataset.t, true); }); });
+	sel.addEventListener('change', function () { ouvrir(sel.value, true); });
+	document.querySelectorAll('[data-go]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); ouvrir(a.dataset.go, true); }); });
+	window.addEventListener('popstate', function () { var h = location.hash.slice(1); if (document.getElementById('p-' + h)) ouvrir(h, false); });
+	var h0 = location.hash.slice(1); if (document.getElementById('p-' + h0)) ouvrir(h0, false);
+	document.querySelectorAll('tr.ouvrable').forEach(function (tr) { tr.addEventListener('click', function () { var f = tr.dataset.fil && document.getElementById(tr.dataset.fil); if (f) f.hidden = !f.hidden; }); });
+	// Histogramme par heure (exemple)
+	var hist = document.getElementById('hist');
+	[12, 8, 5, 3, 2, 2, 4, 9, 18, 26, 30, 34, 38, 33, 30, 32, 36, 40, 48, 62, 74, 80, 70, 40].forEach(function (v) { var i = document.createElement('i'); i.style.height = (v / 80 * 100) + '%'; i.title = v + ' entrées'; hist.appendChild(i); });
+</script>
+</body>
+</html>
