@@ -1,27 +1,22 @@
 <?php
 /**
- * « Suivre ma commande » : suivi d'une commande du site, sans compte client
+ * Suivi d'une commande du site : étapes, affichage, e-mails
  *
  * Chantier du 07/12/2026. Maquette validée par Robin :
  * mockups/suivi_commande_site.html (dossier Cowork).
+ * Depuis le 22/12/2026, l'accès (page « Mon compte », code par e-mail, connexion) est
+ * dans inc/sapi-compte.php. Ici : quelles commandes le navigateur retient, et leur affichage.
  *
  * CE QUE FAIT CE FICHIER
- * - Shortcode [sapi_suivi_commande], posé sur la page « Suivre ma commande »
- *   (slug suivre-ma-commande) :
- *     · sans paramètre : formulaire numéro de commande + e-mail ;
- *     · ?commande=ID&cle=wc_order_… (lien des e-mails) : clé vérifiée, cookie de
- *       suivi posé, puis redirection vers ?commande=ID seul. La clé ne reste donc
- *       jamais dans l'adresse affichée (ni GA4, ni Pinterest, ni référent) ;
- *     · ?commande=ID avec le cookie : la commande (étapes, pièces, livraison, colis).
- * - Formulaire : numéro + e-mail de facturation, vérifiés dans template_redirect,
- *   puis même cookie et même redirection. Essais ratés limités : 10 par adresse IP
- *   (IPv6 regroupée par /64) par quart d'heure, 5 par e-mail par heure, 100 en
- *   tout par heure.
+ * - Lien des e-mails et de la page de confirmation : ?commande=ID&cle=wc_order_…
+ *   (sapi_suivi_order_url). La clé est vérifiée, la commande retenue dans le navigateur,
+ *   puis on redirige vers ?commande=ID seul. La clé ne reste donc jamais dans l'adresse
+ *   affichée (ni GA4, ni Pinterest, ni référent).
+ * - Affichage d'une commande : sapi_suivi_render_order() (étapes, pièces, livraison, colis).
  * - Cadre « étapes + bouton Suivre ma commande » des e-mails client (en attente, en
  *   cours, terminée) : sapi_suivi_email_card(), appelé par les modèles
  *   woocommerce/emails/customer-*-order.php (11/12/2026). En texte brut, un simple lien.
- * - sapi_suivi_page_url() : adresse de la page, utilisée par l'en-tête
- *   (icône camion à droite du panier sur ordinateur, ligne du menu mobile, header.php).
+ * - sapi_suivi_page_url() : adresse de l'espace client, utilisée par l'en-tête et le menu.
  *
  * D'OÙ VIENNENT LES ÉTAPES
  * Du kanban du hub (taches.atelier-sapi.fr/api/suivi.php), lu de serveur à
@@ -34,8 +29,8 @@
  *
  * SÉCURITÉ
  * La preuve est la clé de commande WooCommerce (wc_order_…), celle des e-mails
- * et de la page de confirmation. Le cookie « sapi_suivi » (HttpOnly, 1 jour) ne
- * porte que l'ID et une signature wp_hash(ID|clé). Page jamais mise en cache
+ * et de la page de confirmation. Le cookie « sapi_suivi » (HttpOnly, 6 mois) ne porte que
+ * des ID, chacun avec sa signature wp_hash(ID|clé). Page jamais mise en cache
  * (DONOTCACHEPAGE, en-têtes no-cache), ni indexée, sans référent. Le hub reçoit
  * la clé dans un en-tête (X-Order-Key), jamais dans l'adresse.
  *
@@ -51,10 +46,12 @@ function sapi_suivi_hub_url() {
 
 const SAPI_SUIVI_SLUG = 'suivre-ma-commande';
 
-/** Adresse de la page de suivi ('' si la page n'existe pas encore). */
+/** Adresse de l'espace client : « Mon compte », sinon l'ancienne page de suivi, sinon ''. */
 function sapi_suivi_page_url() {
   static $url = null;
   if ($url !== null) return $url;
+  $url = sapi_compte_page_url();
+  if ($url !== '') return $url;
   $page = get_page_by_path(SAPI_SUIVI_SLUG);
   return $url = ($page && $page->post_status === 'publish') ? get_permalink($page) : '';
 }
@@ -66,14 +63,17 @@ function sapi_suivi_order_url($order) {
   return add_query_arg(['commande' => $order->get_id(), 'cle' => $order->get_order_key()], $base);
 }
 
-/** La page affichée est-elle la page de suivi ? */
+/** La page affichée est-elle l'espace client (« Mon compte » ou l'ancienne page de suivi) ? */
 function sapi_suivi_is_page() {
   if (!is_page()) return false;
   $post = get_post();
-  return $post && ($post->post_name === SAPI_SUIVI_SLUG || has_shortcode((string) $post->post_content, 'sapi_suivi_commande'));
+  return $post && ($post->post_name === SAPI_SUIVI_SLUG
+    || has_shortcode((string) $post->post_content, 'sapi_mon_compte')
+    || has_shortcode((string) $post->post_content, 'sapi_suivi_commande'));
 }
 
 const SAPI_SUIVI_COOKIE = 'sapi_suivi';
+const SAPI_SUIVI_MAX = 10;   // commandes retenues par navigateur
 
 /** Commande affichable (ni remboursement, ni brouillon de paiement jamais validé), ou null. */
 function sapi_suivi_get_order($id) {
@@ -88,28 +88,35 @@ function sapi_suivi_sig($order) {
   return wp_hash($order->get_id() . '|' . $order->get_order_key());
 }
 
-/** Pose le cookie de suivi puis renvoie vers ?commande=ID (sans la clé). */
-function sapi_suivi_open($order) {
-  $value = $order->get_id() . '.' . sapi_suivi_sig($order);
+/** Commandes retenues par ce navigateur (signatures vérifiées), la plus récemment ouverte d'abord. */
+function sapi_suivi_cookie_orders() {
+  $raw = isset($_COOKIE[SAPI_SUIVI_COOKIE]) ? (string) wp_unslash($_COOKIE[SAPI_SUIVI_COOKIE]) : '';
+  $orders = [];
+  foreach (array_slice(explode('~', $raw), 0, SAPI_SUIVI_MAX) as $part) {
+    $p = explode('.', $part, 2);
+    $order = count($p) === 2 ? sapi_suivi_get_order(absint($p[0])) : null;
+    if ($order && hash_equals(sapi_suivi_sig($order), $p[1])) $orders[$order->get_id()] = $order;
+  }
+  return $orders;
+}
+
+/** Retient des commandes dans ce navigateur pour 6 mois. $remplacer : oublie les précédentes. */
+function sapi_suivi_retenir($orders, $remplacer = false) {
+  $tout = [];
+  foreach ($orders as $o) $tout[$o->get_id()] = $o;
+  if (!$remplacer) $tout += sapi_suivi_cookie_orders();
+  $parts = [];
+  foreach (array_slice($tout, 0, SAPI_SUIVI_MAX, true) as $id => $o) $parts[] = $id . '.' . sapi_suivi_sig($o);
+  $value = implode('~', $parts);
   setcookie(SAPI_SUIVI_COOKIE, $value, [
-    'expires' => time() + DAY_IN_SECONDS, 'path' => COOKIEPATH ?: '/', 'domain' => COOKIE_DOMAIN ?: '',
+    'expires' => $value === '' ? time() - DAY_IN_SECONDS : time() + SAPI_COMPTE_DUREE,
+    'path' => COOKIEPATH ?: '/', 'domain' => COOKIE_DOMAIN ?: '',
     'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax',
   ]);
-  wp_safe_redirect(add_query_arg('commande', $order->get_id(), sapi_suivi_page_url() ?: home_url('/')));
-  exit;
+  $_COOKIE[SAPI_SUIVI_COOKIE] = $value;
 }
 
-/** Commande ouverte : ?commande=ID et le cookie de suivi qui lui correspond, ou null. */
-function sapi_suivi_order_from_query() {
-  $id = isset($_GET['commande']) ? absint(wp_unslash($_GET['commande'])) : 0;
-  $raw = isset($_COOKIE[SAPI_SUIVI_COOKIE]) ? (string) wp_unslash($_COOKIE[SAPI_SUIVI_COOKIE]) : '';
-  $parts = explode('.', $raw, 2);
-  if (!$id || count($parts) !== 2 || (int) $parts[0] !== $id) return null;
-  $order = sapi_suivi_get_order($id);
-  return ($order && hash_equals(sapi_suivi_sig($order), $parts[1])) ? $order : null;
-}
-
-/** Essais ratés du formulaire : +1 sur un compteur, renvoie la nouvelle valeur (atomique avec le cache objet Redis). */
+/** Limites de l'espace client : +1 sur un compteur, renvoie la nouvelle valeur (atomique avec le cache objet Redis). */
 function sapi_suivi_incr($key, $ttl) {
   if (wp_using_ext_object_cache()) {
     wp_cache_add($key, 0, 'sapi_suivi', $ttl);
@@ -120,9 +127,6 @@ function sapi_suivi_incr($key, $ttl) {
   set_transient($key, $n, $ttl);
   return $n;
 }
-function sapi_suivi_count($key) {
-  return wp_using_ext_object_cache() ? (int) wp_cache_get($key, 'sapi_suivi') : (int) get_transient($key);
-}
 /** Adresse IP du visiteur, IPv6 ramenée à son /64. */
 function sapi_suivi_ip_key() {
   $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
@@ -130,46 +134,7 @@ function sapi_suivi_ip_key() {
   return 'ip_' . md5($ip);
 }
 
-// ── Page : pas de cache, pas d'index, formulaire traité avant l'affichage ──
-add_action('template_redirect', function () {
-  if (!sapi_suivi_is_page()) return;
-  if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE', true);
-  nocache_headers();
-
-  $page = sapi_suivi_page_url() ?: home_url('/');
-
-  // Lien des e-mails : la clé ouvre la commande, puis disparaît de l'adresse
-  if (isset($_GET['cle'])) {
-    $order = sapi_suivi_get_order(isset($_GET['commande']) ? absint(wp_unslash($_GET['commande'])) : 0);
-    $key = sanitize_text_field(wp_unslash($_GET['cle']));
-    if ($order && $key !== '' && hash_equals((string) $order->get_order_key(), $key)) sapi_suivi_open($order);
-    wp_safe_redirect(add_query_arg('suivi', 'lien', $page));
-    exit;
-  }
-
-  if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !isset($_POST['sapi_suivi_num'])) return;
-  $num   = absint(preg_replace('/\D+/', '', (string) wp_unslash($_POST['sapi_suivi_num'])));
-  $email = strtolower(trim(sanitize_email(wp_unslash($_POST['sapi_suivi_email'] ?? ''))));
-  $k_ip = 'try_' . sapi_suivi_ip_key();
-  $k_mail = 'try_mail_' . md5($email);
-  $k_all = 'try_all';
-  if (sapi_suivi_count($k_ip) >= 10 || ($email !== '' && sapi_suivi_count($k_mail) >= 5) || sapi_suivi_count($k_all) >= 100) {
-    wp_safe_redirect(add_query_arg('suivi', 'trop', $page));
-    exit;
-  }
-  $order = ($num && $email !== '') ? sapi_suivi_get_order($num) : null;
-  $ok = $order
-    && (string) $order->get_order_number() === (string) $num
-    && strtolower(trim((string) $order->get_billing_email())) === $email;
-  if (!$ok) {
-    sapi_suivi_incr($k_ip, 15 * MINUTE_IN_SECONDS);
-    if ($email !== '') sapi_suivi_incr($k_mail, HOUR_IN_SECONDS);
-    sapi_suivi_incr($k_all, HOUR_IN_SECONDS);
-    wp_safe_redirect(add_query_arg('suivi', 'erreur', $page));
-    exit;
-  }
-  sapi_suivi_open($order);
-});
+// ── Page (accès et formulaires : inc/sapi-compte.php) ──────────────────────
 
 // Aucun référent ne quitte cette page (lien La Poste compris)
 add_action('wp_head', function () {
@@ -244,6 +209,8 @@ function sapi_suivi_state($order) {
   if ($hub && !empty($hub['cancelled'])) return array_merge($base, ['cancelled' => true]);
   // Sans le hub : ce que dit WooCommerce
   if ($wc === 'completed') {
+    // Partie (ou prête) depuis plus d'un mois et inconnue du hub : on la considère arrivée
+    if ($order->get_date_completed() && $order->get_date_completed()->getTimestamp() < time() - MONTH_IN_SECONDS) return array_merge($base, ['step' => 4]);
     $done = $order->get_date_completed() ? $order->get_date_completed()->date('Y-m-d') : null;
     // Retrait : « Terminée » = prête, le client est invité à prendre rendez-vous (11/12/2026)
     return $base['mode'] === 'main'
@@ -299,43 +266,6 @@ function sapi_suivi_day($ymd) {
 }
 
 // ── Affichage ──────────────────────────────────────────────────────────────
-add_shortcode('sapi_suivi_commande', function () {
-  ob_start();
-  $order = sapi_suivi_order_from_query();
-  echo '<div class="sapi-suivi">';
-  if (!$order) {
-    sapi_suivi_render_form();
-  } else {
-    sapi_suivi_render_order($order);
-  }
-  echo '</div>';
-  return ob_get_clean();
-});
-
-function sapi_suivi_render_form() {
-  $err = isset($_GET['suivi']) ? sanitize_key(wp_unslash($_GET['suivi'])) : '';
-  $bad_link = $err === 'lien' || isset($_GET['commande']);
-  $prefill = isset($_GET['commande']) ? absint(wp_unslash($_GET['commande'])) : 0;
-  ?>
-  <p class="sapi-suivi__intro">Retrouvez où en est votre luminaire, sans créer de compte.</p>
-  <form class="sapi-suivi__form" method="post" action="<?php echo esc_url(sapi_suivi_page_url() ?: ''); ?>">
-    <label for="sapi-suivi-num">Numéro de commande</label>
-    <input id="sapi-suivi-num" name="sapi_suivi_num" inputmode="numeric" autocomplete="off" required<?php echo $prefill ? ' value="' . esc_attr($prefill) . '"' : ''; ?>>
-    <p class="sapi-suivi__help">Il figure dans l'e-mail de confirmation (ex. 10313).</p>
-    <label for="sapi-suivi-email">Adresse e-mail utilisée pour commander</label>
-    <input id="sapi-suivi-email" name="sapi_suivi_email" type="email" autocomplete="email" required>
-    <button type="submit" class="sapi-suivi__btn">Voir ma commande</button>
-    <?php if ($err === 'erreur' || $err === 'lien') : ?>
-      <p class="sapi-suivi__err" role="alert">Aucune commande ne correspond à ces informations.</p>
-    <?php elseif ($bad_link) : ?>
-      <p class="sapi-suivi__help" style="margin:14px 0 0">Pour voir cette commande sur cet appareil, indiquez l'e-mail utilisé pour commander.</p>
-    <?php elseif ($err === 'trop') : ?>
-      <p class="sapi-suivi__err" role="alert">Trop d'essais. Réessayez dans un quart d'heure, ou écrivez-moi depuis la page Contact.</p>
-    <?php endif; ?>
-  </form>
-  <?php
-}
-
 function sapi_suivi_render_order($order) {
   $s = sapi_suivi_state($order);
   $created = $order->get_date_created();

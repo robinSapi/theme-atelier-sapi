@@ -103,7 +103,7 @@ defined('ABSPATH') || exit;
   <!-- Suivi en ligne (inc/sapi-suivi-commande.php) -->
   <section class="thankyou-suivi">
     <h2>Suivez la fabrication de votre luminaire</h2>
-    <p><?php echo $sapi_retrait ? 'Découpe, ponçage, emballage, retrait' : 'Découpe, ponçage, emballage, expédition'; ?> : chaque étape s'affiche en ligne au fil de l'atelier.</p>
+    <p><?php echo $sapi_retrait ? 'Découpe, ponçage, emballage, retrait' : 'Découpe, ponçage, emballage, expédition'; ?> : chaque étape s'affiche en ligne au fil de l'atelier.<br>Votre commande reste accessible à tout moment dans « Mon compte », sans mot de passe.</p>
     <a class="thankyou-suivi-btn" href="<?php echo esc_url($sapi_suivi); ?>" rel="nofollow noreferrer">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
       Suivre ma commande

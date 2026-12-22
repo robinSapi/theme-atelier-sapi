@@ -1,5 +1,5 @@
 /* ========================================
-   Page « Suivre ma commande » (inc/sapi-suivi-commande.php, 07/12/2026)
+   Page « Mon compte » : inc/sapi-compte.php (accès) et inc/sapi-suivi-commande.php (commande)
    Chargé seulement sur cette page.
    ======================================== */
 
@@ -14,6 +14,26 @@
 .sapi-suivi__form input:focus { outline: none; border-color: var(--color-wood, #937D68); }
 .sapi-suivi__btn { width: 100%; }
 .sapi-suivi__err { margin: 14px 0 0; font-size: .84rem; color: var(--color-error, #C50000); text-align: center; }
+
+.sapi-suivi__form .sapi-suivi__code { text-align: center; font-size: 1.5rem; font-weight: 700; letter-spacing: .3em; }
+
+/* Plusieurs commandes : une pastille par commande */
+.sapi-suivi__choix { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 20px; }
+.sapi-suivi__choix a { padding: 8px 16px; border: 1px solid rgba(147, 125, 104, .35); border-radius: 999px; font-size: .84rem; font-weight: 600; color: var(--color-dark, #323232); text-decoration: none; background: var(--color-white, #fff); }
+.sapi-suivi__choix a:hover { border-color: var(--color-wood, #937D68); }
+.sapi-suivi__choix a[aria-current] { background: var(--color-wood-dark, #4A3F35); border-color: var(--color-wood-dark, #4A3F35); color: #fff; }
+.sapi-suivi__choix small { font-weight: 500; opacity: .75; }
+
+/* Notice de montage, en grisé tant que le centre d'assemblage n'est pas en ligne */
+.sapi-suivi__bientot { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 16px 20px; border: 1px dashed rgba(147, 125, 104, .4); border-radius: var(--radius-lg, 16px); color: var(--color-gray-mid, #717171); font-size: .9rem; font-weight: 600; }
+.sapi-suivi__bientot small { margin-left: auto; font-weight: 500; }
+
+/* Liens sous le formulaire ou la commande */
+.sapi-suivi__liens { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 24px; margin: 22px 0 0; font-size: .84rem; text-align: center; }
+.sapi-suivi__liens form { margin: 0; }
+.sapi-suivi__liens a, .sapi-suivi .sapi-suivi__sortir { color: var(--color-gray, #585858); text-decoration: underline; font-size: .84rem; }
+.sapi-suivi .sapi-suivi__sortir { width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font-family: inherit; font-weight: 400; text-transform: none; letter-spacing: normal; cursor: pointer; }
+.sapi-suivi .sapi-suivi__sortir:hover { color: var(--color-orange, #E35B24); background: none; transform: none; }
 
 /* Commande */
 .sapi-suivi__card { background: var(--color-white, #fff); border-radius: var(--radius-lg, 16px); padding: 28px 32px; box-shadow: var(--shadow-card); }

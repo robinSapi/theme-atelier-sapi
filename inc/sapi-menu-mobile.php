@@ -12,7 +12,7 @@
  * - « L'atelier » : les liens du menu WordPress « primary » SAUF Accueil,
  *   Mes créations (et ses sous-catégories) et Sur mesure, déjà présents plus haut.
  *   Robin garde donc la main sur ces liens dans Apparence > Menus ;
- * - en bas, toujours visibles : « Ma commande » (si la page de suivi existe) et
+ * - en bas, toujours visibles : « Mon compte » (si la page existe) et
  *   « Panier » (menu.js ouvre le mini-panier).
  *
  * TUILES (version A de mockups/menu-mobile-v2.html, choisie par Robin le 07/12/2026)
@@ -144,7 +144,7 @@ function sapi_menu_mobile_icon($path) {
   return '<svg class="mm-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>';
 }
 
-/** Contenu du panneau. $suivi_url : page de suivi ('' si elle n'existe pas). */
+/** Contenu du panneau. $suivi_url : espace client ('' si la page n'existe pas). */
 function sapi_menu_mobile_render($logo_url, $logo_alt, $suivi_url) {
   $surmesure = get_page_by_path('sur-mesure');
   $surmesure_url = ($surmesure && $surmesure->post_status === 'publish') ? get_permalink($surmesure) : '';
@@ -201,8 +201,8 @@ function sapi_menu_mobile_render($logo_url, $logo_alt, $suivi_url) {
     <div class="mm-foot<?php echo $suivi_url ? '' : ' mm-foot--seul'; ?>">
       <?php if ($suivi_url) : ?>
       <a class="mm-btn mm-btn--suivi" href="<?php echo esc_url($suivi_url); ?>">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
-        <?php esc_html_e('Ma commande', 'theme-sapi-maison'); ?>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <?php esc_html_e('Mon compte', 'theme-sapi-maison'); ?>
       </a>
       <?php endif; ?>
       <button type="button" class="mm-btn mm-btn--panier">

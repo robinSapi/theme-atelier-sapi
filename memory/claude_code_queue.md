@@ -4,6 +4,17 @@
 
 ---
 
+## [LIVRÉ, À TESTER : 2026-12-22] « Mon compte » sans mot de passe
+**Par :** Cowork · non commité, jamais exécuté (syntaxe et relecture seulement) : passer par test avant prod.
+- `inc/sapi-compte.php`, `inc/class-sapi-email-code.php` (nouveaux) : page `[sapi_mon_compte]`, code à 6 chiffres par e-mail, client reconnu 6 mois, notice de montage en grisé.
+- Compte WordPress créé au premier code validé, pas à la commande (payer ne prouve pas l'adresse).
+- `inc/sapi-suivi-commande.php` : ne garde que les commandes retenues, l'affichage et les e-mails. Recherche par numéro supprimée. Commande terminée depuis plus d'un mois et inconnue du hub : affichée comme livrée.
+- `header.php`, `inc/sapi-menu-mobile.php` : icône et lien « Mon compte ». `thankyou.php` : une phrase.
+- Après le push : mettre `[sapi_mon_compte]` dans la page « Mon compte » (n° 14, test puis prod). Sans lui, l'ancienne page de suivi affiche le même espace.
+- ⚠️ Garder la page `suivre-ma-commande` publiée : elle traite les liens des e-mails déjà partis.
+
+---
+
 ## [LIVRÉ — 2026-12-20] Conseiller : ancien questionnaire et chat IA retirés (étape 2)
 **Par :** Cowork · non commité. Suite de « Projet personnalisé par mail », en prod depuis le 20/12/2026.
 - `assets/sapi-modal-conseiller.js` : deux entrées seulement, `projet` (par mail) et `surmesure` (contact). Questionnaire, curseurs, chat, texte libre, transition et récap « Voici ton projet » supprimés.

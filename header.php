@@ -73,14 +73,10 @@ $logo_alt = get_bloginfo('name');
 
       <?php $sapi_suivi_url = function_exists('sapi_suivi_page_url') ? sapi_suivi_page_url() : ''; ?>
       <?php if ($sapi_suivi_url) : ?>
-      <!-- Suivre ma commande, après le panier (ordinateur ; au téléphone, dans le menu) -->
-      <a class="order-track-link" href="<?php echo esc_url($sapi_suivi_url); ?>" aria-label="<?php esc_attr_e('Suivre ma commande', 'theme-sapi-maison'); ?>" data-tip="<?php esc_attr_e('Suivre ma commande', 'theme-sapi-maison'); ?>">
+      <!-- Mon compte, après le panier (ordinateur ; au téléphone, dans le menu) -->
+      <a class="order-track-link" href="<?php echo esc_url($sapi_suivi_url); ?>" aria-label="<?php esc_attr_e('Mon compte', 'theme-sapi-maison'); ?>" data-tip="<?php esc_attr_e('Mon compte', 'theme-sapi-maison'); ?>">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
-          <path d="M15 18H9"/>
-          <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
-          <circle cx="17" cy="18" r="2"/>
-          <circle cx="7" cy="18" r="2"/>
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
         </svg>
       </a>
       <?php endif; ?>
