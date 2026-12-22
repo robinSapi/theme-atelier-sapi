@@ -578,7 +578,7 @@ foreach ($carousel_products as $product) {
       <?php /* Mêmes deux actions que sous la sélection de /mes-creations/
                (archive-product.php) : garder les libellés identiques. */ ?>
       <div class="accueil-projet__pied">
-        <p class="accueil-projet__ligne" data-accueil-ligne><?php esc_html_e('Par mail, après 2 questions.', 'theme-sapi-maison'); ?></p>
+        <p class="accueil-projet__ligne" data-accueil-ligne><?php esc_html_e('Par mail, après 2 ou 3 questions.', 'theme-sapi-maison'); ?></p>
         <button type="button" class="accueil-projet__autre" data-accueil-autre><?php esc_html_e('Choisir une autre pièce', 'theme-sapi-maison'); ?></button>
       </div>
     </div>

@@ -15,7 +15,7 @@ $room_choices = [
   ['label' => 'Chambre enfant', 'slug' => 'chambre-enfant', 'icon' => 'teddy'],
   ['label' => 'Bureau',  'slug' => 'bureau',   'icon' => 'monitor'],
   ['label' => 'Entrée',  'slug' => 'entree',   'icon' => 'door'],
-  ['label' => 'Escalier','slug' => 'escalier', 'icon' => 'stairs'],
+  ['label' => 'Couloir / Escalier', 'slug' => 'escalier', 'icon' => 'stairs'],
 ];
 $room_icons = sapi_guide_get_icons();
 

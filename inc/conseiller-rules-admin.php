@@ -66,7 +66,7 @@ function sapi_rules_vocab() {
     ],
     /* ⚠️ `moyenne` MANQUAIT, ET C'ÉTAIT UN VRAI TROU. Le questionnaire propose
        quatre tailles (petite / moyenne / grande / ne-sais-pas), ce panneau n'en
-       offrait que deux : Robin ne POUVAIT PAS régler un escalier standard sur
+       offrait que deux : Robin ne POUVAIT PAS régler un escalier sur
        la taille moyenne, alors que c'est la valeur que le reste du site utilise.
        Pire, le nettoyage plus bas refuse toute valeur hors de cette liste et
        retombe sur le défaut — un défaut qui, lui, valait `moyenne` : on aurait
@@ -78,9 +78,11 @@ function sapi_rules_vocab() {
       'moyenne' => 'Moyenne (le « Standard » du questionnaire)',
       'grande'  => 'Grande',
     ],
-    'escalier_q' => [
-      'standard' => 'Escalier standard',
-      'ouvert'   => 'Escalier ouvert',
+    'etroit_h'   => [
+      'standard'    => 'Moins de 2,50 m',
+      'confortable' => '2,50 à 3 m',
+      'haute'       => 'Plus de 3 m',
+      'inconnue'    => 'Au mur, sur prise ou hauteur inconnue',
     ],
     'importance' => [
       'categorie' => 'Catégorie',
@@ -177,7 +179,8 @@ function sapi_rules_sanitize($posted) {
 
   // ── Booléens ──
   foreach (['prio', 'vertical_haute', 'vertical_entree_confort', 'vertical_petite_confort',
-            'horizontal_petite_haute', 'grande_exclut_2_tailles'] as $bk) {
+            'horizontal_petite_haute', 'grande_exclut_2_tailles',
+            'vertical_etroit_bas', 'vertical_devant_etroit'] as $bk) {
     $c[$bk] = !empty($posted[$bk]);
   }
 
@@ -243,7 +246,7 @@ function sapi_rules_sanitize($posted) {
   /* ⚠️ LE REPLI EST LE DÉFAUT, PAS LA CHAÎNE VIDE.
      Un champ manquant à l'enregistrement mettait silencieusement « Aucune
      essence » pour ce style, à l'échelle du site — alors que le voisin
-     `escalier_map`, juste en dessous, retombe correctement sur `$D`.
+     `etroit_taille_by_hauteur`, juste en dessous, retombe correctement sur `$D`.
      Ça compte d'autant plus depuis que ce réglage est réellement lu : avant, il
      ne pilotait rien, donc un mauvais repli ne se voyait pas. */
   $c['style_essence'] = [];
@@ -252,19 +255,17 @@ function sapi_rules_sanitize($posted) {
     $c['style_essence'][$st] = $pick(isset($posted['style_essence'][$st]) ? $posted['style_essence'][$st] : '', $ess_allowed, $def_ess);
   }
 
-  // ── escalier_map : map question → taille ──
+  // ── Couloir / Escalier : hauteur → taille, largeur maximale ──
   $taille_allowed = $keys($V['tailles']);
-  $c['escalier_map'] = [];
-  foreach ($keys($V['escalier_q']) as $q) {
-    /* Repli sur `moyenne`, aligné sur le défaut du moteur. Il disait `petite` :
-       un type d'escalier inconnu proposait le plus petit modèle du catalogue,
-       et le réglage de Robin s'en trouvait contredit en silence.
-       ⚠️ Ce repli DOIT figurer dans `$V['tailles']` juste au-dessus, sinon on
-       écrit une valeur que le panneau ne sait pas afficher : le menu
-       retomberait sur sa première entrée et mentirait sur le réglage réel. */
-    $def = isset($D['escalier_map'][$q]) ? $D['escalier_map'][$q] : 'moyenne';
-    $c['escalier_map'][$q] = $pick(isset($posted['escalier_map'][$q]) ? $posted['escalier_map'][$q] : '', $taille_allowed, $def);
+  $c['etroit_taille_by_hauteur'] = [];
+  foreach ($keys($V['etroit_h']) as $h) {
+    $c['etroit_taille_by_hauteur'][$h] = $pick(isset($posted['etroit_taille_by_hauteur'][$h]) ? $posted['etroit_taille_by_hauteur'][$h] : '', $taille_allowed, $D['etroit_taille_by_hauteur'][$h]);
   }
+  $c['etroit_largeur_max'] = isset($posted['etroit_largeur_max']) && is_numeric($posted['etroit_largeur_max'])
+    ? min(300, max(0, (int) $posted['etroit_largeur_max'])) : $D['etroit_largeur_max'];
+
+  // ── haute_volume_pieces : liste de pièces ──
+  $c['haute_volume_pieces'] = $filter_list(isset($posted['haute_volume_pieces']) ? $posted['haute_volume_pieces'] : [], $keys($V['pieces']));
 
   // ── Clés non éditées dans l'UI : on garde les défauts (extras_slugs). ──
   $c['extras_slugs'] = isset($D['extras_slugs']) ? $D['extras_slugs'] : [];
@@ -397,9 +398,21 @@ function sapi_rules_admin_render() {
       sapi_rules_table_map_single('style_essence', $V['styles'], $V['essences'], $R['style_essence'], false);
       echo '</div>';
 
-      // ===== Escalier =====
-      sapi_rules_card('Cage d\'escalier → taille', 'Convertit le type d\'escalier en taille de luminaire. « Moyenne » correspond au choix « Standard » du questionnaire.');
-      sapi_rules_table_map_single('escalier_map', $V['escalier_q'], $V['tailles'], $R['escalier_map'], false);
+      // ===== Couloir / Escalier =====
+      sapi_rules_card('Couloir / Escalier', 'Un passage étroit : jamais de suspension horizontale. La taille n\'est pas demandée, elle vient de la hauteur sous plafond.');
+      sapi_rules_table_map_single('etroit_taille_by_hauteur', $V['etroit_h'], $V['tailles'], $R['etroit_taille_by_hauteur'], false);
+      echo '<p><label>Écarter les suspensions dont la plus petite version dépasse <input type="number" min="0" max="300" name="rules[etroit_largeur_max]" value="' . esc_attr((int) $R['etroit_largeur_max']) . '" style="width:70px"> cm de large (0 = pas de limite)</label></p>';
+      foreach ([
+        'vertical_etroit_bas'    => 'Autoriser le vertical sous un plafond de moins de 2,50 m',
+        'vertical_devant_etroit' => 'Mettre le vertical devant au-dessus de 3 m',
+      ] as $bk => $lab) {
+        echo '<label class="chk" style="display:flex;margin:6px 0"><input type="checkbox" name="rules[' . esc_attr($bk) . ']" value="1" ' . checked(!empty($R[$bk]), true, false) . '> ' . esc_html($lab) . '</label>';
+      }
+      echo '</div>';
+
+      // ===== Grande hauteur =====
+      sapi_rules_card('Plus de 3 m sous plafond : du volume d\'abord', 'Pour ces pièces (sauf en petite taille), les suspensions boules et verticales passent devant les horizontales, la plus grande en premier. Le filtre d\'ampoule ne s\'applique plus.');
+      sapi_rules_flat_multi('haute_volume_pieces', $V['pieces'], (array) $R['haute_volume_pieces']);
       echo '</div>';
 
       // ===== Priorité : activation, mode, ordre d'importance =====
@@ -631,6 +644,7 @@ function sapi_rules_ajax_preview() {
   $out = ['count' => 0, 'products' => [], 'cats' => [], 'answers' => $answers, 'notes' => [], 'errors' => $errors];
 
   if (!empty($answers['piece']) && function_exists('sapi_guide_get_categories')) {
+    $answers = sapi_conseiller_completer_reponses($answers);
     $cats = sapi_guide_get_categories($answers);
     $res  = function_exists('sapi_guide_query_products') ? sapi_guide_query_products($answers, $cats) : ['products' => []];
     $products = isset($res['products']) ? $res['products'] : [];

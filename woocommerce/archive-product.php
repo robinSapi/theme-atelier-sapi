@@ -296,7 +296,7 @@ if ($imm_piece) {
     <?php /* Mêmes deux actions que le bloc « projet entamé » de l'accueil
              (front-page.php) : garder les libellés identiques. */ ?>
     <div class="mescreations-immersion__projet-pied">
-      <p class="mescreations-immersion__projet-ligne"><?php esc_html_e('Par mail, après 2 questions.', 'theme-sapi-maison'); ?></p>
+      <p class="mescreations-immersion__projet-ligne"><?php esc_html_e('Par mail, après 2 ou 3 questions.', 'theme-sapi-maison'); ?></p>
       <a class="mescreations-immersion__changer" href="<?php echo esc_url(home_url('/mes-creations/')); ?>"><?php esc_html_e('Choisir une autre pièce', 'theme-sapi-maison'); ?></a>
     </div>
   </div>

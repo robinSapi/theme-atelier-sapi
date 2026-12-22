@@ -4,6 +4,16 @@
 
 ---
 
+## [LIVRÉ, À TESTER : 2026-12-23] Conseiller : « Entrée » seule, « Couloir / Escalier » ensemble
+**Par :** Cowork · non commité, écrit pendant que `feature/centre-assemblage` était ouverte : à commiter sur `test-theme-sapi-maison`.
+- Slug `escalier` inchangé, affiché « Couloir / Escalier ». Question `taille_escalier` retirée : la taille vient de la hauteur (`sapi_conseiller_completer_reponses` en PHP, `tailleIntention` en JS, même table).
+- Hauteur demandée avant l'email pour l'entrée et Couloir / Escalier (`hauteur_avant_email`), si c'est au plafond.
+- Couloir / Escalier : pas d'horizontal, pas de vertical sous 2,50 m, vertical devant au-dessus de 3 m, suspensions de plus de 60 cm écartées.
+- Entrée à plus de 3 m (sauf petite) : boules et verticaux devant, la plus grande d'abord, filtre ampoule levé.
+- Tout est réglable dans Robin Conseiller › Règles de filtrage.
+
+---
+
 ## [LIVRÉ, À TESTER : 2026-12-22] Conseiller mobile : page de la pièce directe
 **Par :** Claude · non commité. Maquette validée par Robin (« Conseiller : ma sélection sur mobile »).
 - Sous 768 px, /mes-creations/?piece= n'est plus une scène épinglée : titre, phrase, carrousel et bouton visibles à l'arrivée. `style.css` (bloc « MOBILE : PAGE DIRECTE ») et `pageDirecte()` dans `sapi-mescreations-immersion.js`, même point de rupture.

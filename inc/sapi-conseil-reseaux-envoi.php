@@ -41,20 +41,15 @@ function sapi_conseil_maj($id, array $data) {
    1. Brouillon
    ───────────────────────────────────────────────────────────────────────── */
 
-/** Luminaires du moteur du Conseiller pour ce projet, classés. Même conversion
-    « type d'escalier → taille » que sapi_immersion_build_context() : sans elle,
-    le mail conseillait un autre modèle que la sélection affichée sur le site. */
+/** Luminaires du moteur du Conseiller pour ce projet, classés. Mêmes réponses
+    complétées que sapi_immersion_build_context() : sans ça, le mail conseillait un autre modèle que la sélection affichée sur le site. */
 function sapi_conseil_produits_pour(array $answers) {
   $guide = get_template_directory() . '/inc/guide-data.php';
   if (file_exists($guide)) require_once $guide;
   if (!function_exists('sapi_guide_get_categories') || !function_exists('sapi_guide_query_products')) {
     return [[], []];
   }
-  if (($answers['piece'] ?? '') === 'escalier' && !empty($answers['taille_escalier'])) {
-    $map = function_exists('sapi_conseiller_get_rules') ? (sapi_conseiller_get_rules()['escalier_map'] ?? []) : [];
-    $map = $map ?: ['standard' => 'moyenne', 'ouvert' => 'grande'];
-    $answers['taille'] = $map[$answers['taille_escalier']] ?? 'moyenne';
-  }
+  $answers = sapi_conseiller_completer_reponses($answers);
   $cats = sapi_guide_get_categories($answers);
   $res  = sapi_guide_query_products($answers, $cats);
   $produits = isset($res['products']) ? $res['products'] : [];
@@ -107,6 +102,9 @@ function sapi_conseil_raison_ia(array $answers, array $labels, array $choisi, ar
   $system .= "- Si une réponse du projet a dû être relâchée (voir NOTES), dis-le honnêtement en une demi-phrase\n";
   if (($answers['piece'] ?? '') === 'chambre-enfant') {
     $system .= "- Chambre d'enfant : ne parle JAMAIS de lumière tamisée, douce ou diffuse. Parle de la forme, de l'imaginaire et des ombres du bois\n";
+  }
+  if (($answers['piece'] ?? '') === 'escalier') {
+    $system .= "- Pièce « Couloir / Escalier » : tu ne sais pas lequel des deux. Parle de « passage », ne tranche pas\n";
   }
   $system .= "- 400 caractères maximum\n\n";
   $system .= "FORMAT : JSON strict, premier caractère `{`, dernier `}` : { \"raison\": \"En effet, ...\" }\n";

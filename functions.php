@@ -428,13 +428,17 @@ function sapi_maison_enqueue_assets() {
       'styleEssence' => function_exists('sapi_conseiller_get_rules')
         ? (array) (sapi_conseiller_get_rules()['style_essence'] ?? [])
         : [],
-      /* La table « type d'escalier → taille », même origine et même raison que
-         `styleEssence` : le navigateur présélectionne la variation, le serveur
-         choisit les modèles. S'ils ne lisent pas la même table, le visiteur
-         voit une taille recommandée qui ne correspond pas à la sélection. */
-      'escalierMap' => function_exists('sapi_conseiller_get_rules')
-        ? (array) (sapi_conseiller_get_rules()['escalier_map'] ?? [])
+      /* La table « hauteur sous plafond → taille » de Couloir / Escalier, même
+         origine et même raison que `styleEssence` : le navigateur présélectionne
+         la variation, le serveur choisit les modèles. S'ils ne lisent pas la même
+         table, le visiteur voit une taille recommandée qui ne correspond pas à la
+         sélection. */
+      'etroitTaille' => function_exists('sapi_conseiller_get_rules')
+        ? (array) (sapi_conseiller_get_rules()['etroit_taille_by_hauteur'] ?? [])
         : [],
+      // Pièces dont la hauteur est demandée avant l'email (sapi_conseil_landing_textes).
+      'hauteurAvantEmail' => function_exists('sapi_conseil_landing_textes')
+        ? sapi_conseil_landing_textes()['hauteur_avant_email'] : [],
       /* Les possessifs tutoyés (« ton salon », « ta cuisine »). Il en existait
          une copie manuscrite dans sapi-modal-conseiller.js, sans lecteur,
          « conservée pour le prochain écran qui tutoiera une pièce » — cet écran
@@ -3001,7 +3005,7 @@ function sapi_get_hero_piece_titles() {
       'cuisine'  => __('Pour une cuisine', 'theme-sapi-maison'),
       'bureau'   => __('Pour un bureau', 'theme-sapi-maison'),
       'entree'   => __('Pour une entrée', 'theme-sapi-maison'),
-      'escalier' => __('Pour un escalier', 'theme-sapi-maison'),
+      'escalier' => __('Pour un couloir ou un escalier', 'theme-sapi-maison'),
     ],
   ];
 }
@@ -3013,8 +3017,8 @@ function sapi_megafilter_get_generic_advices() {
     'salon'    => __("Pour un salon, je te propose des luminaires à ampoule entourée. La lumière passe à travers le bois et dessine ses motifs au mur, l'ambiance s'installe.", 'theme-sapi-maison'),
     'chambre'  => __("Pour une chambre, je te propose des modèles à ampoule entourée. Une lumière douce et diffuse, qui invite au calme et révèle les jeux du bois.", 'theme-sapi-maison'),
     'chambre-enfant' => __("Pour une chambre d'enfant, je te propose des luminaires qui font travailler l'imagination. Le bois dessine ses ombres autour de lui, et la pièce prend vie dès qu'on allume.", 'theme-sapi-maison'),
-    'entree'   => __("Pour une entrée, je te propose des modèles à ampoule entourée. La lumière joue avec les découpes du bois, donne le ton dès le pas de porte.", 'theme-sapi-maison'),
-    'escalier' => __("Pour un escalier, je te propose les modèles hauts qui occupent le volume. La cage se révèle par étages, l'œil suit la lumière en montant.", 'theme-sapi-maison'),
+    'entree'   => __("Pour une entrée, je te propose des modèles qui donnent le ton dès le pas de porte. La lumière joue avec les découpes du bois.", 'theme-sapi-maison'),
+    'escalier' => __("Pour un couloir ou un escalier, je te propose des modèles qui trouvent leur place dans un passage étroit. L'œil suit la lumière en avançant.", 'theme-sapi-maison'),
   ];
 }
 
@@ -3121,7 +3125,7 @@ function sapi_room_choices() {
     ['label' => 'Chambre enfant', 'slug' => 'chambre-enfant', 'icon' => 'teddy'],
     ['label' => 'Bureau',         'slug' => 'bureau',         'icon' => 'monitor'],
     ['label' => 'Entrée',         'slug' => 'entree',         'icon' => 'door'],
-    ['label' => 'Escalier',       'slug' => 'escalier',       'icon' => 'stairs'],
+    ['label' => 'Couloir / Escalier', 'slug' => 'escalier',   'icon' => 'stairs'],
   ];
 }
 
@@ -3148,7 +3152,7 @@ function sapi_piece_possessive_map() {
     'chambre'        => 'ta chambre',
     'chambre-enfant' => "ta chambre d'enfant",
     'entree'         => 'ton entrée',
-    'escalier'       => 'ta cage d\'escalier',
+    'escalier'       => 'ton couloir ou escalier',
   ];
 }
 function sapi_piece_possessive($piece) {
@@ -3175,7 +3179,7 @@ function sapi_piece_possessive_mienne_map() {
     'chambre'        => 'ma chambre',
     'chambre-enfant' => "la chambre de mon enfant",
     'entree'         => 'mon entrée',
-    'escalier'       => "ma cage d'escalier",
+    'escalier'       => 'mon couloir ou escalier',
   ];
 }
 function sapi_piece_possessive_mienne($piece) {
@@ -3690,8 +3694,14 @@ function sapi_guide_query_products(array $answers, array $categories) {
   $v_petite = !isset($rules['vertical_petite_confort']) || $rules['vertical_petite_confort'];
   $h_petite_haute = !isset($rules['horizontal_petite_haute']) || $rules['horizontal_petite_haute'];
 
+  /* Couloir / Escalier : vertical permis, sauf sous un plafond bas où l'on s'y
+     cognerait la tête. Hauteur inconnue : permis, comme avant. */
+  $v_etroit_bas = !empty($rules['vertical_etroit_bas']);
+  // Grande hauteur : on cherche du volume, la position de l'ampoule n'écarte plus personne.
+  $haute_volume = sapi_conseiller_haute_volume($answers, $rules);
+
   $allow_vertical = (
-    $piece === 'escalier' ||
+    ($piece === 'escalier' && ($hauteur !== 'standard' || $v_etroit_bas)) ||
     ($v_haute && $hauteur === 'haute') ||
     ($v_entree && $piece === 'entree' && in_array($hauteur, ['haute', 'confortable'], true)) ||
     ($v_petite && $taille === 'petite' && in_array($hauteur, ['haute', 'confortable'], true))
@@ -3722,7 +3732,7 @@ function sapi_guide_query_products(array $answers, array $categories) {
   }
 
   // Ampoule filter based on room (reuses $piece from above)
-  $ampoule_filter = sapi_guide_get_ampoule_filter($piece, $taille);
+  $ampoule_filter = $haute_volume ? null : sapi_guide_get_ampoule_filter($piece, $taille);
   $has_ampoule_filter = false;
 
   if ($ampoule_filter) {
@@ -3814,6 +3824,17 @@ function sapi_guide_query_products(array $answers, array $categories) {
     $fallback_notes[] = "ATTENTION : les produits proposés n'ont pas tous 3 tailles ou plus. La recommandation de taille peut ne pas correspondre parfaitement à une grande pièce.";
   }
 
+  /* Couloir / Escalier : pas de suspension trop large pour le passage, même dans
+     sa plus petite taille (Mireille n'existe qu'en 85 cm). Jamais jusqu'à vider
+     la sélection. */
+  $largeur_max = isset($rules['etroit_largeur_max']) ? (int) $rules['etroit_largeur_max'] : 0;
+  if ($piece === 'escalier' && $largeur_max > 0) {
+    $qui_passent = array_values(array_filter($results, function ($p) use ($largeur_max) {
+      return !in_array('suspensions', $p['categories'], true) || $p['largeur_min'] <= $largeur_max;
+    }));
+    if ($qui_passent) $results = $qui_passent;
+  }
+
   wp_reset_postdata();
   return ['products' => $results, 'fallback_notes' => $fallback_notes];
 }
@@ -3841,6 +3862,51 @@ function sapi_guide_query_all_products($answers = []) {
    filtrage pour l'IA — ce que fait aujourd'hui
    `sapi_megafilter_format_fallback_notes()`, à partir de ce que le moteur
    rapporte lui-même plutôt que d'une reconstitution. */
+
+/**
+ * Réponses complétées avant le moteur. Couloir / Escalier : la taille n'est pas
+ * demandée, elle se déduit de la hauteur sous plafond (réglage « Couloir /
+ * Escalier → taille » de l'admin). Pièce seule, sans emplacement : aucune taille,
+ * comme pour un salon dont on ne sait rien.
+ * ⚠️ Même règle côté navigateur : `tailleIntention()` dans sapi-project.js.
+ */
+function sapi_conseiller_completer_reponses(array $answers) {
+  if (($answers['piece'] ?? '') !== 'escalier') return $answers;
+  unset($answers['taille']);
+  $hauteur = $answers['hauteur'] ?? '';
+  if ($hauteur === '' && empty($answers['sortie'])) return $answers;
+  $map = (array) (sapi_conseiller_get_rules()['etroit_taille_by_hauteur'] ?? []);
+  $answers['taille'] = $map[$hauteur !== '' ? $hauteur : 'inconnue'] ?? 'petite';
+  return $answers;
+}
+
+/**
+ * Faut-il chercher du volume ? Oui sous un plafond de plus de 3 m, dans les pièces
+ * cochées dans l'admin, sauf si la pièce est petite.
+ */
+function sapi_conseiller_haute_volume(array $answers, array $rules) {
+  $pieces = (array) ($rules['haute_volume_pieces'] ?? []);
+  return in_array($answers['piece'] ?? '', $pieces, true)
+    && ($answers['hauteur'] ?? '') === 'haute'
+    && ($answers['taille'] ?? '') !== 'petite';
+}
+
+/**
+ * Dimensions lues dans les noms de taille (« 55 cm », « 25x40cm » = largeur x hauteur).
+ * largeur_min : largeur de la plus petite version. envergure : plus grande cote,
+ * toutes versions confondues. 0 si rien n'est lisible.
+ */
+function sapi_conseiller_dimensions(array $noms) {
+  $largeurs = [];
+  $cotes    = [0];
+  foreach ($noms as $nom) {
+    if (!preg_match_all('/\d+(?:[.,]\d+)?/', (string) $nom, $m)) continue;
+    $n = array_map(function ($x) { return (float) str_replace(',', '.', $x); }, $m[0]);
+    $largeurs[] = $n[0];
+    $cotes      = array_merge($cotes, $n);
+  }
+  return ['largeur_min' => $largeurs ? min($largeurs) : 0, 'envergure' => max($cotes)];
+}
 
 /**
  * Process query results into product data arrays
@@ -3921,7 +3987,8 @@ function sapi_guide_collect_results($query, array $answers, $skip_exclusions = f
         $taille_terms = wc_get_product_terms($product->get_id(), 'pa_taille', ['orderby' => 'menu_order']);
 
         // Grande pièce + suspension : exclure les produits avec 2 tailles ou moins (sauf en refine)
-        if ($grande_exclut_2 && !$skip_exclusions && $taille_answer === 'grande' && !empty($taille_terms) && count($taille_terms) <= 2 && array_intersect($cat_slugs, ['suspensions'])) {
+        // (sauf si l'on cherche du volume : Mireille n'a qu'une taille, 85 cm)
+        if ($grande_exclut_2 && !$skip_exclusions && !sapi_conseiller_haute_volume($answers, $sapi_rules) && $taille_answer === 'grande' && !empty($taille_terms) && count($taille_terms) <= 2 && array_intersect($cat_slugs, ['suspensions'])) {
           continue;
         }
 
@@ -4029,8 +4096,12 @@ function sapi_guide_collect_results($query, array $answers, $skip_exclusions = f
       $price_min_raw = is_numeric($raw) ? (float) $raw : 0.0;
     }
 
+    $dims = sapi_conseiller_dimensions((array) wc_get_product_terms($product->get_id(), 'pa_taille', ['fields' => 'names']));
+
     $products[] = [
       'id'              => $product->get_id(),
+      'largeur_min'     => $dims['largeur_min'],
+      'envergure'       => $dims['envergure'],
       'title'           => $product->get_name(),
       'price'           => $price,
       'price_min_raw'   => $price_min_raw,
@@ -4122,16 +4193,16 @@ function sapi_conseiller_default_rules() {
        n'est pas un refus de choisir, c'est une délégation. Le défaut disait
        encore « aucune essence », l'état d'avant cette décision. */
     'style_essence' => ['moderne' => 'peuplier', 'ancien' => 'okoume', 'neutre' => 'peuplier'],
-    /* ⚠️ `standard` → MOYENNE, ET NON PLUS « PETITE ». Le serveur choisissait
-       comme pour une petite pièce là où le navigateur choisissait la moyenne
-       (décision Robin du 27/08 : « recommander la taille moyenne par défaut »).
-       Deux visiteurs identiques recevaient donc deux recommandations
-       différentes selon le chemin emprunté. Cette table est désormais la SEULE
-       source : elle est transmise au navigateur dans `SAPI_PROJECT.escalierMap`.
-       `ouvert` reste `grande` côté moteur — c'est le vocabulaire des tailles,
-       que le moteur comprend. Le navigateur, lui, le traduit en « la plus
-       grande option disponible » : voir la note dans sapi-project.js. */
-    'escalier_map'  => ['standard' => 'moyenne', 'ouvert' => 'grande'],
+    // ── Couloir / Escalier : un passage étroit (Robin, 23/12/2026) ──
+    /* Hauteur sous plafond → taille conseillée. `inconnue` = au mur, sur prise ou
+       hauteur non donnée. SEULE source, transmise au navigateur dans
+       `SAPI_PROJECT.etroitTaille`. */
+    'etroit_taille_by_hauteur' => ['standard' => 'petite', 'confortable' => 'moyenne', 'haute' => 'moyenne', 'inconnue' => 'petite'],
+    'etroit_largeur_max'       => 60,    // cm, 0 = pas de limite
+    'vertical_etroit_bas'      => false, // vertical sous un plafond de moins de 2,50 m
+    'vertical_devant_etroit'   => true,  // vertical devant au-dessus de 3 m
+    // ── Grande hauteur : du volume d'abord, l'ampoule n'écarte plus personne ──
+    'haute_volume_pieces'      => ['entree'],
 
     // ── Filtre DUR : cuisine retire lampe à poser ET lampadaire (Tâche 2) ──
     'cuisine_remove' => ['lampesaposer', 'lampadaires'],
@@ -4199,8 +4270,9 @@ function sapi_conseiller_rank_products(array $products, array $answers, $rules =
 
   // Préférence ampoule : seulement si un filtre ampoule est actif ET que la
   // préférée en fait partie (cf. getAmpPref du simulateur).
+  $haute_volume = sapi_conseiller_haute_volume($answers, $rules);
   $amp_pref = '';
-  $amp_filter = function_exists('sapi_guide_get_ampoule_filter')
+  $amp_filter = (!$haute_volume && function_exists('sapi_guide_get_ampoule_filter'))
     ? sapi_guide_get_ampoule_filter($piece, $taille) : null;
   if ($amp_filter && is_array($amp_filter)) {
     $pp = isset($rules['ampoule_pref_by_piece'][$piece]) ? $rules['ampoule_pref_by_piece'][$piece] : '';
@@ -4213,6 +4285,9 @@ function sapi_conseiller_rank_products(array $products, array $answers, $rules =
   }
   $cat_pref = isset($rules['cat_priority_by_sortie'][$sortie]) ? $rules['cat_priority_by_sortie'][$sortie] : '';
   $fmt_pref = isset($rules['format_pref_by_piece'][$piece]) ? $rules['format_pref_by_piece'][$piece] : '';
+  if ($piece === 'escalier' && ($answers['hauteur'] ?? '') === 'haute' && !empty($rules['vertical_devant_etroit'])) {
+    $fmt_pref = 'vertical';
+  }
 
   // Rang + score par produit, en conservant l'index d'origine pour un tri stable.
   $tmp = [];
@@ -4229,12 +4304,20 @@ function sapi_conseiller_rank_products(array $products, array $answers, $rules =
       $rk = ($crit === 'ampoule') ? $r_amp : (($crit === 'categorie') ? $r_cat : $r_fmt);
       $score = $score * 10 + $rk;
     }
-    $tmp[] = ['score' => $score, 'idx' => $idx, 'p' => $p];
+    /* Grande hauteur : les suspensions plates passent derrière tout le reste, et
+       parmi les autres, la plus grande d'abord : une boule de 25 cm se perd sous
+       4 m, même si elle se vend bien. */
+    $envergure = 0;
+    if ($haute_volume && $is_susp) {
+      if (($p['format_slug'] ?? '') === 'horizontal') $score += 1000;
+      else $envergure = $p['envergure'] ?? 0;
+    }
+    $tmp[] = ['score' => $score, 'envergure' => $envergure, 'idx' => $idx, 'p' => $p];
   }
 
   usort($tmp, function ($a, $b) {
-    return [$a['score'], sapi_conseiller_rythme_ventes($b['p']), $b['p']['date_ts'] ?? 0, $a['idx']]
-       <=> [$b['score'], sapi_conseiller_rythme_ventes($a['p']), $a['p']['date_ts'] ?? 0, $b['idx']];
+    return [$a['score'], $b['envergure'], sapi_conseiller_rythme_ventes($b['p']), $b['p']['date_ts'] ?? 0, $a['idx']]
+       <=> [$b['score'], $a['envergure'], sapi_conseiller_rythme_ventes($a['p']), $a['p']['date_ts'] ?? 0, $b['idx']];
   });
 
   // Mode strict : ne garder que le(s) meilleur(s) score(s).
@@ -4321,15 +4404,7 @@ function sapi_conseiller_diversifier(array $products, $sortie = '') {
 function sapi_immersion_build_context(array $answers) {
   $piece = isset($answers['piece']) ? $answers['piece'] : '';
 
-  /* Escalier → taille. Cette conversion vivait en double (endpoint + ailleurs) ;
-     elle est ici pour que les deux appelants la subissent à l'identique. */
-  if ($piece === 'escalier' && !empty($answers['taille_escalier'])) {
-    $rules = function_exists('sapi_conseiller_get_rules') ? sapi_conseiller_get_rules() : [];
-    $map = isset($rules['escalier_map']) ? $rules['escalier_map'] : ['standard' => 'moyenne', 'ouvert' => 'grande'];
-    /* Repli sur `moyenne` et non `petite` : un type d'escalier inconnu n'est
-       pas une raison de proposer le plus petit modèle du catalogue. */
-    $answers['taille'] = isset($map[$answers['taille_escalier']]) ? $map[$answers['taille_escalier']] : 'moyenne';
-  }
+  $answers = sapi_conseiller_completer_reponses($answers);
 
   // ── La sélection (le moteur, inchangé : il est l'acquis, on ne le refait pas)
   $cats = function_exists('sapi_guide_get_categories') ? sapi_guide_get_categories($answers) : [];
@@ -4481,9 +4556,6 @@ function sapi_ajax_accueil_selection() {
   $raw = isset($_POST['answers']) ? json_decode(wp_unslash($_POST['answers']), true) : [];
   if (!is_array($raw)) $raw = [];
   list($answers) = sapi_megafilter_sanitize_project($raw, []);
-  if (isset($raw['taille_escalier']) && is_string($raw['taille_escalier'])) {
-    $answers['taille_escalier'] = sanitize_key($raw['taille_escalier']);
-  }
   $piece = isset($answers['piece']) ? $answers['piece'] : '';
   if ($piece === '') wp_send_json_error(['message' => 'piece']);
 
@@ -4508,7 +4580,7 @@ function sapi_ajax_immersion_selection() {
 
   // Ne garder que les clés du questionnaire, valeurs en slug.
   $whitelist = function_exists('sapi_megafilter_filters_whitelist') ? sapi_megafilter_filters_whitelist() : [];
-  $allowed = array_merge(array_keys($whitelist), ['taille_escalier']);
+  $allowed = array_keys($whitelist);
   $answers = [];
   foreach ($raw as $k => $v) {
     $key = sanitize_key($k);
@@ -5593,6 +5665,8 @@ function sapi_megafilter_admin_labels() {
     }
     $labels[$step['id']] = $map;
   }
+  // Question retirée le 23/12/2026 : gardée ici pour lire les anciennes lignes.
+  $labels['taille_escalier'] = ['standard' => 'Escalier standard', 'ouvert' => 'Grand escalier ouvert'];
   $cache = $labels;
   return $cache;
 }

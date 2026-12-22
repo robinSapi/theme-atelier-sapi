@@ -310,9 +310,11 @@
       if (m && window.sapiDemande) {
         var connue = demandeEnCours();
         var rep = config.answers || { piece: config.piece };
+        // Pour ces pièces, la hauteur est donnée avant l'email : ce n'est pas un détail ajouté après.
+        var hauteurApres = rep.hauteur && ((window.SAPI_PROJECT || {}).hauteurAvantEmail || []).indexOf(config.piece) === -1;
         window.sapiDemande.set(config.piece, {
           ref: m[1], answers: rep, recu: m[2] ? 1 : 0, apres: m[2] === '.apres' ? 1 : 0,
-          affine: (rep.style || rep.hauteur || (connue && connue.ref === m[1] && connue.affine)) ? 1 : 0
+          affine: (rep.style || hauteurApres || (connue && connue.ref === m[1] && connue.affine)) ? 1 : 0
         });
         arriveeDirecte = true;
         window.history.replaceState({}, '', window.location.pathname + window.location.search);

@@ -1,7 +1,7 @@
 /**
  * Sapi Modal Conseiller : la fenêtre « Projet personnalisé par mail ».
  *
- * Trois questions, l'email, « C'est envoyé ! », puis des détails facultatifs.
+ * Trois ou quatre questions, l'email, « C'est envoyé ! », puis des détails facultatifs.
  * Ouverte par l'événement 'sapi:open-modal' :
  *   detail.state = 'projet'    le parcours par mail (sélection, cartes « Tu hésites ? »)
  *   detail.state = 'surmesure' l'écran contact, depuis la carte sur-mesure
@@ -61,7 +61,7 @@
   var SURMESURE        = config.surmesure || {};
   var POSSESSIFS_MIENS = config.possessifsMiens || {};
   /* Landing « Conseil de Robin » (réseaux sociaux, nov. 2026). La modale
-     s'ouvre seule, pose 3 questions sur ses propres écrans (s-question) et ne
+     s'ouvre seule, pose 3 ou 4 questions sur ses propres écrans (s-question) et ne
      montre PAS la sélection : elle demande l'email (écran s-lead), et Robin
      envoie son conseil par mail. Toute sortie (croix, après le merci) mène à
      /mes-creations/. Textes et partie serveur : inc/sapi-conseil-reseaux.php. */
@@ -298,7 +298,7 @@
       if (project) {
         /* Envoyé même vide : le serveur efface les questions absentes. Et
            nettoyé, car le projet mémorisé garde la taille de pièce après un
-           passage à « Cage d'escalier ». */
+           passage à « Couloir / Escalier ». */
         if (aReponduIci && project.answers) {
           payload.answers = (!LANDING && window.sapiProject && window.sapiProject.cleanInvisibleAnswers)
             ? window.sapiProject.cleanInvisibleAnswers(project.answers, STEPS)
@@ -403,17 +403,30 @@
     return [];
   }
 
+  /* Entrée et Couloir / Escalier : la hauteur se demande AVANT l'email, elle
+     change le choix du modèle (23/12). Ailleurs, elle reste un détail d'après. */
+  function hauteurAvantEmail(answers) {
+    return (LANDING_T.hauteur_avant_email || []).indexOf(answers.piece) !== -1;
+  }
+  function estPosee(id, answers) {
+    if (id !== 'hauteur' || state.suite === 'tout') return true;
+    return state.suite === 'details' ? !state.hauteurDonnee : hauteurAvantEmail(answers);
+  }
+  /* Déjà donnée avant l'email ? Figé à l'ouverture des détails : sinon la question
+     disparaîtrait dès qu'on y répond. Une demande d'avant le 23/12 ne l'a pas. */
+  function hauteurDejaDonnee() {
+    return hauteurAvantEmail(state.answers) && !!state.answers.hauteur;
+  }
   // Questions réellement posées dans cette ouverture.
   function getVisibleStepIds(answers) {
     var visible = computeRawVisibleSteps(answers);
-    /* Landing réseaux : 3 questions seulement (Robin, 17/12), listées dans
-       sapi_conseil_landing_textes(). Le moteur de sélection se passe des
-       autres : sans « éclairage », la pièce compte en éclairage principal ;
-       sans style, l'essence n'est pas orientée ; sans hauteur, les suspensions
-       verticales ne sont proposées que pour un escalier. */
+    /* Peu de questions (Robin, 17/12), listées dans sapi_conseil_landing_textes().
+       Le moteur de sélection se passe des autres : sans « éclairage », la pièce
+       compte en éclairage principal ; sans style, l'essence n'est pas orientée ;
+       sans hauteur, pas de suspension verticale (sauf Couloir / Escalier). */
     if (LANDING) {
       var posees = state.questions || LANDING_T.questions;
-      visible = visible.filter(function (id) { return posees.indexOf(id) !== -1; });
+      visible = visible.filter(function (id) { return posees.indexOf(id) !== -1 && estPosee(id, answers); });
     }
     return visible;
   }
@@ -506,7 +519,7 @@
       var step = getStep(k);
       /* ⚠️ Seuls les slugs du questionnaire sortent de la modale. `autre`
          (pièce écrite) et `ne-sais-pas` sur une question qui ne l'a pas
-         (escalier, hauteur) resteraient sinon en mémoire après un
+         (la hauteur) resteraient sinon en mémoire après un
          rechargement, sans leur précision. */
       if (step && !(step.choices || []).some(function (c) { return c.slug === slug; })) return;
       a[k] = slug;
@@ -550,7 +563,7 @@
     answerCurrentQuestion(slug, precisionCourte(texte));
   }
 
-  /* ═══ LANDING RÉSEAUX : LES 3 QUESTIONS (17/12) ═══════════════════════
+  /* ═══ LANDING RÉSEAUX : LES QUESTIONS (17/12) ═══════════════════════
      Les réponses passent par answerCurrentQuestion() : mêmes slugs que le
      moteur de sélection. Les mots et les cases viennent de
      sapi_conseil_landing_textes(). */
@@ -655,21 +668,23 @@
     var visibles = getVisibleStepIds(state.answers);
     var premiere = stepId === 'piece';
     var accueil = visibles[0] === stepId && !state.suite;
-    /* Pièce pas encore choisie : taille et emplacement suivront, on annonce 3. */
-    var total = premiere ? 3 : visibles.length;
+    /* La hauteur ne se pose que si c'est au plafond : tant qu'on ne le sait pas,
+       on la compte. Au mur ou sur prise, il y en aura une de moins. */
+    var total = visibles.length
+      + (!state.suite && !state.answers.sortie && hauteurAvantEmail(state.answers) ? 1 : 0);
     landingTete('question', landingMot(stepId));
-    landingProgres('question', visibles.indexOf(stepId) + 1, premiere || state.suite ? 0 : visibles.length + 1);
+    landingProgres('question', visibles.indexOf(stepId) + 1, premiere || state.suite ? 0 : total + 1);
     landingTexte('sous', 'question', accueil || (state.suite === 'details' && visibles.length < 2) ? ''
       : (state.suite === 'details' ? 'Détail ' : 'Question ') + (visibles.indexOf(stepId) + 1) + ' sur ' + total);
     var promesse = els.modal.querySelector('[data-landing-promesse]');
     if (promesse) {
       promesse.hidden = !accueil;
       var nb = promesse.querySelector('span');
-      if (nb) nb.textContent = total + ' questions';
+      if (nb) nb.textContent = (premiere ? '3 ou 4' : total) + ' questions';
     }
     var titre = els.modal.querySelector('[data-landing-titre]');
     var piece = landingPiece();
-    if (titre) titre.textContent = insecable((LANDING_T.titres[stepId] || step.question).replace('%s', piece ? piece.ta : 'ta pièce'));
+    if (titre) titre.textContent = insecable((LANDING_T.titres[stepId + '-' + state.answers.piece] || LANDING_T.titres[stepId] || step.question).replace('%s', piece ? piece.ta : 'ta pièce'));
 
     cases.innerHTML = '';
     cases.classList.toggle('landing-cases--grandes', !premiere);
@@ -724,6 +739,12 @@
   function answerCurrentQuestion(slug, label) {
     var step = state.currentQuestion;
     if (!step) return;
+    /* Pièce changée après un « Retour » : la hauteur donnée pour l'ancienne ne vaut
+       plus, et la nouvelle ne la redemande pas forcément. */
+    if (step === 'piece' && state.answers.piece !== slug) {
+      delete state.answers.hauteur;
+      delete state.labels.hauteur;
+    }
     state.answers[step] = slug;
     state.labels[step] = label;
     noterReponse(step); // réponse donnée MAINTENANT, cf. REPONSES_DE_CETTE_SESSION
@@ -760,7 +781,6 @@
   var MOTS_QUESTIONS = {
     piece: 'Pièce',
     taille: 'Taille',
-    taille_escalier: 'Escalier',
     eclairage: 'Éclairage',
     sortie: 'Sortie électrique',
     hauteur: 'Hauteur sous plafond',
@@ -786,7 +806,7 @@
   function buildContactRecap(answers, labels) {
     var cles = (window.sapiProject && window.sapiProject.clesProjet)
       ? window.sapiProject.clesProjet()
-      : ['piece', 'taille', 'taille_escalier', 'eclairage', 'sortie', 'hauteur', 'style'];
+      : ['piece', 'taille', 'eclairage', 'sortie', 'hauteur', 'style'];
     var lines = [];
     cles.forEach(function (k) {
       var slug = answers && answers[k];
@@ -1119,6 +1139,7 @@
     if (opts.suite && opts.ref) {
       state.suite = opts.suite;
       state.ref = opts.ref;
+      state.hauteurDonnee = hauteurDejaDonnee();
       state.questions = opts.suite === 'details' ? LANDING_T.details : state.questions.concat(LANDING_T.details);
     }
   }
@@ -1402,7 +1423,9 @@
     var note = els.modal.querySelector('[data-merci-note]');
     if (voir) voir.textContent = a.piece ? 'Voir ma sélection' : 'Voir les créations';
     var n = (a.piece && state.ref)
-      ? computeRawVisibleSteps(state.answers).filter(function (id) { return LANDING_T.details.indexOf(id) !== -1; }).length : 0;
+      ? computeRawVisibleSteps(state.answers).filter(function (id) {
+        return LANDING_T.details.indexOf(id) !== -1 && !(id === 'hauteur' && hauteurDejaDonnee());
+      }).length : 0;
     if (details) details.hidden = !n;
     if (note) {
       note.hidden = !n;
@@ -1413,6 +1436,7 @@
 
   function ouvrirDetails() {
     state.suite = 'details';
+    state.hauteurDonnee = hauteurDejaDonnee();
     state.questions = LANDING_T.details;
     state.depuisMerci = true;
     var premiere = getVisibleStepIds(state.answers)[0];
