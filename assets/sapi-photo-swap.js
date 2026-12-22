@@ -22,7 +22,7 @@
   'use strict';
 
   var config = window.SAPI_PHOTO_SWAP || {};
-  if (!config.ajaxUrl || !config.nonce) return;
+  if (!config.ajaxUrl) return;
 
   /* La table vit dans `sapi-project.js`, source unique — c'est le seul fichier
      chargé partout où ce script tourne (sélection, catégories, accueil), là où
@@ -52,13 +52,34 @@
 
   // Swap d'une <img> : remplace src ET RESET srcset (cf CLAUDE.md règle #9 :
   // changer src sans reset srcset → le navigateur reste sur l'ancien srcset).
-  function applySwap(img, url) {
+  // `cadrage` = object-position de la NOUVELLE photo : il est réglé photo par
+  // photo, garder celui de l'ancienne coupait le luminaire.
+  function applySwap(img, url, cadrage) {
     if (!img || !url) return;
+    if (!img._sapiOrigine) {
+      img._sapiOrigine = { src: img.src, srcset: img.getAttribute('srcset'), cadrage: img.style.objectPosition };
+    }
+    img.style.objectPosition = cadrage || '';
     if (img.src === url && !img.srcset) return; // déjà à jour
     img.src = url;
     img.srcset = '';
     img.removeAttribute('srcset');
   }
+
+  // Remet la photo posée par le serveur (pièce changée ou effacée).
+  function restaurer(img) {
+    var o = img && img._sapiOrigine;
+    if (!o) return;
+    img.src = o.src;
+    if (o.srcset) img.setAttribute('srcset', o.srcset);
+    img.style.objectPosition = o.cadrage || '';
+    delete img._sapiOrigine;
+  }
+
+  /* Une réponse n'est appliquée que si la pièce n'a pas changé depuis la demande :
+     deux changements rapides, et la plus lente des réponses gagnait. */
+  var demande = 0;
+  var derniereCle = '';
 
   /* ─────────────────────────────────────────────
      Mode 1 — Cards (1 image par produit)
@@ -81,12 +102,86 @@
     return out;
   }
 
+  /* Pièce choisie : les modèles qui ont une photo dans cette pièce passent devant.
+     L'ordre de base (`data-ordre`, posé par le serveur) est gardé dans chaque
+     groupe, donc si TOUS les modèles ont une photo, on retrouve l'ordre normal.
+     Seules les cartes qui portent `data-ordre` bougent : réassurance, carte
+     cadeau et bouton « Affiner » restent à leur place. Accessoires à la fin. */
+  function reclasser(conteneur, map) {
+    if (!conteneur) return;
+    var enfants = Array.prototype.slice.call(conteneur.children);
+    var cartes = enfants.filter(function (el) { return el.hasAttribute('data-ordre'); });
+
+    function groupe(el) {
+      if (/(^|\s)accessoires(\s|$)/.test(el.getAttribute('data-categories') || '')) return 2;
+      var urls = map[el.getAttribute('data-product-id')];
+      return (urls && urls.length) ? 0 : 1;
+    }
+    var triees = cartes.slice().sort(function (a, b) {
+      return groupe(a) - groupe(b) || a.getAttribute('data-ordre') - b.getAttribute('data-ordre');
+    });
+    if (!triees.some(function (el, i) { return el !== cartes[i]; })) return; // déjà bon
+
+    var i = 0;
+    enfants.forEach(function (el) {
+      conteneur.appendChild(el.hasAttribute('data-ordre') ? triees[i++] : el);
+    });
+    // Pages de catégorie : photo à droite, puis à gauche, selon la NOUVELLE position.
+    triees.forEach(function (el, n) {
+      if (!el.classList.contains('sapi-showcase-card')) return;
+      el.classList.toggle('showcase-left', n % 2 === 0);
+      el.classList.toggle('showcase-right', n % 2 === 1);
+    });
+  }
+
+  /* Pages de catégorie : classement + photo de la pièce en premier dans le
+     diaporama. Si elle y était déjà plus loin, les deux photos échangent leur place. */
+  function nomPhoto(url) {
+    return String(url || '').split('?')[0].replace(/(-\d+x\d+|-scaled)?\.\w+$/, '');
+  }
+  function swapVitrine(piece, essence) {
+    var grille = document.querySelector('.sapi-showcase-grid');
+    if (!grille) return;
+    var cartes = Array.prototype.slice.call(grille.querySelectorAll('.sapi-showcase-card[data-product-id]'));
+    if (!cartes.length) return;
+    var maDemande = demande;
+    var url = buildUrl({
+      action:   'sapi_get_piece_photos',
+      piece:    piece,
+      essence:  essence || '',
+      type:     'ambiance',
+      size:     'large',
+      count:    1,
+      ids:      cartes.map(function (c) { return c.getAttribute('data-product-id'); }).join(','),
+    });
+    fetchWithTimeout(url, 5000)
+      .then(function (r) { return r.json(); })
+      .then(function (map) {
+        if (maDemande !== demande || !map || typeof map !== 'object') return;
+        var cadrages = map._cadrages || {};
+        reclasser(grille, map);
+        cartes.forEach(function (c) {
+          var urls = map[c.getAttribute('data-product-id')];
+          var photos = c.querySelectorAll('.showcase-bg');
+          Array.prototype.forEach.call(photos, restaurer);
+          if (!urls || !urls.length || !photos.length) return;
+          if (nomPhoto(photos[0].src) === nomPhoto(urls[0])) return;
+          for (var k = 1; k < photos.length; k++) {
+            if (nomPhoto(photos[k].src) === nomPhoto(urls[0])) { applySwap(photos[k], photos[0].src, photos[0].style.objectPosition); break; }
+          }
+          applySwap(photos[0], urls[0], cadrages[urls[0]]);
+        });
+      })
+      .catch(function () { if (maDemande === demande) derniereCle = ''; /* ordre et photos conservés, nouvel essai au prochain changement */ });
+  }
+
   function swapCards(piece, essence) {
     if (!piece) return; // pas de pièce → rien à faire, défaut reste
     var cards = collectCards();
     if (!cards.length) return;
 
     // Groupe par (type, size) → 1 AJAX par groupe
+    var maDemande = demande;
     var groups = {};
     cards.forEach(function (c) {
       var key = c.type + '|' + c.size;
@@ -105,22 +200,23 @@
         size:     g.size,
         count:    1,
         ids:      ids,
-        _wpnonce: config.nonce,
       });
 
       fetchWithTimeout(url, 5000)
         .then(function (r) { return r.json(); })
         .then(function (map) {
-          if (!map || typeof map !== 'object') return;
+          if (maDemande !== demande || !map || typeof map !== 'object') return;
+          var cadrages = map._cadrages || {};
+          if (g.type === 'ambiance') reclasser(document.getElementById('sapi-product-grid'), map);
           g.cards.forEach(function (c) {
             var urls = map[c.pid];
-            if (!urls || !urls.length) return; // pas de piece-photo → défaut conservé
             var img = c.el.querySelector('img');
             if (!img) return;
-            applySwap(img, urls[0]);
+            if (!urls || !urls.length) { restaurer(img); return; } // pas de photo de la pièce → celle du serveur
+            applySwap(img, urls[0], cadrages[urls[0]]);
           });
         })
-        .catch(function () { /* silencieux — défaut conservé */ });
+        .catch(function () { if (maDemande === demande) derniereCle = ''; /* défaut conservé */ });
     });
   }
 
@@ -153,6 +249,7 @@
     var data = collectSlides();
     if (!data) return;
 
+    var maDemande = demande;
     var url = buildUrl({
       action:   'sapi_get_piece_photos',
       piece:    piece,
@@ -161,22 +258,22 @@
       size:     'full',
       count:    data.count,
       ids:      data.pid,
-      _wpnonce: config.nonce,
     });
 
     fetchWithTimeout(url, 5000)
       .then(function (r) { return r.json(); })
       .then(function (map) {
-        if (!map || !map[data.pid]) return;
-        var urls = map[data.pid];
+        if (maDemande !== demande || !map || typeof map !== 'object') return;
+        var urls = map[data.pid] || [];
+        var cadrages = map._cadrages || {};
         // Swap chaque position avec l'URL correspondante (1-indexed → 0-indexed)
         Object.keys(data.byPosition).forEach(function (posStr) {
           var pos = parseInt(posStr, 10);
           var swapUrl = urls[pos - 1];
-          if (!swapUrl) return; // pièce a moins de photos que de positions demandées → on garde le défaut sur les positions restantes
           var el = data.byPosition[pos];
           var img = el.tagName === 'IMG' ? el : el.querySelector('img');
-          applySwap(img, swapUrl);
+          if (!swapUrl) { restaurer(img); return; } // moins de photos que de positions → photo du serveur
+          applySwap(img, swapUrl, cadrages[swapUrl]);
         });
       })
       .catch(function () { /* silencieux */ });
@@ -189,8 +286,19 @@
     var answers = (project && project.answers) || {};
     var piece   = answers.piece || '';
     var essence = deriveEssence(answers);
-    if (!piece) return; // sans pièce, rendu défaut conservé partout
+    var cle = piece + '|' + essence;
+    if (cle === derniereCle) return; // autre réponse du projet modifiée : rien à changer ici
+    derniereCle = cle;
+    demande++;
+    if (!piece) { // pièce effacée : on revient aux photos et à l'ordre du serveur
+      if (demande === 1) return; // premier passage : rien n'a encore été échangé
+      Array.prototype.forEach.call(document.querySelectorAll('[data-piece-swap] img, img[data-piece-swap-slide], [data-piece-swap-slide] img, .showcase-bg'), restaurer);
+      reclasser(document.getElementById('sapi-product-grid'), {});
+      reclasser(document.querySelector('.sapi-showcase-grid'), {});
+      return;
+    }
     swapCards(piece, essence);
+    swapVitrine(piece, essence);
     swapProductSlides(piece, essence);
   }
 
@@ -198,7 +306,8 @@
     // Pas d'éléments à swapper sur cette page → no-op total
     var hasCards  = !!document.querySelector('[data-piece-swap]:not([data-piece-swap-slide])');
     var hasSlides = !!document.querySelector('[data-piece-swap-slide]');
-    if (!hasCards && !hasSlides) return;
+    var hasVitrine = !!document.querySelector('.sapi-showcase-card[data-product-id]');
+    if (!hasCards && !hasSlides && !hasVitrine) return;
 
     if (!window.sapiProject) return;
 

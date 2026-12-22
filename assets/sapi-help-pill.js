@@ -9,7 +9,11 @@
  *   - projet + une option s'en écarte : « Ma recommandation pour ton bureau »,
  *     fond sombre, sans coche, avec un petit bouton « Appliquer » (.is-reco)
  *     qui remet la variante recommandée sans ouvrir la modale.
- *   Le clic sur la pastille ouvre le conseil dans les trois états.
+ *   Le clic sur la pastille DÉPLIE L'AIDE RAPIDE juste dessous, dans les trois
+ *   états (20/12/2026, maquette « Projet personnalisé par mail ») : deux
+ *   questions en un clic chacune, puis la bonne version est sélectionnée. Ni
+ *   modale, ni IA, ni email : c'est la seule aide donnée sans email au-delà de
+ *   la pièce.
  *   Les classes sont posées sur l'enveloppe [data-help-pill-wrap].
  *   « ton bureau » vient de SAPI_PROJECT.possessifs (repli : « ton projet »).
  *
@@ -64,6 +68,144 @@
     } catch (e) { return 'ton projet'; }
   }
 
+  /* ═══ L'AIDE RAPIDE ═══════════════════════════════════════════════════
+     Les réponses sont celles du questionnaire commun (`taille`,
+     `taille_escalier`, `style`) : c'est sapi-product-preselect.js qui choisit
+     la version, avec les mêmes règles qu'avant. On ne pose une question que si
+     ce luminaire a vraiment le choix. */
+  var QUESTIONS = {
+    taille: { titre: 'Ta pièce est plutôt…', choix: [
+      ['petite', 'Petite', 'moins de 12 m²'], ['moyenne', 'Moyenne', '12 à 25 m²'], ['grande', 'Grande', 'plus de 25 m²']] },
+    taille_escalier: { titre: 'Ton escalier est plutôt…', choix: [
+      ['standard', 'Standard', ''], ['ouvert', 'Grand et ouvert', '']] },
+    style: { titre: 'Et ton intérieur ?', seul: 'Ton intérieur est plutôt…', choix: [
+      ['moderne', 'Moderne', 'tons clairs'], ['ancien', 'Ancien', 'pierre, bois, tons chauds']] }
+  };
+
+  function aideRapide(pill) {
+    var boite = document.querySelector('[data-aide-rapide]');
+    var form  = document.querySelector('form.variations_form');
+    if (!boite || !form) return;
+
+    function options(noms) {
+      var s = null;
+      noms.some(function (n) { s = form.querySelector('select[name^="attribute_pa_' + n + '"]'); return !!s; });
+      return s ? [].slice.call(s.options).filter(function (o) { return o.value; }) : [];
+    }
+    function projet() {
+      try { return (window.sapiProject && window.sapiProject.get().answers) || {}; } catch (e) { return {}; }
+    }
+    function aPoser() {
+      var q = [];
+      if (options(['taille', 'format']).length > 1) q.push(projet().piece === 'escalier' ? 'taille_escalier' : 'taille');
+      if (options(['materiau', 'essence']).length > 1) q.push('style');
+      return q;
+    }
+    // Un seul format, une seule essence : il n'y a rien à choisir, donc rien à aider.
+    if (!aPoser().length) {
+      var wrap = pill.closest('[data-help-pill-wrap]');
+      if (wrap) wrap.hidden = true;
+      return;
+    }
+
+    var reponses = {};
+    function suivi(detail) { document.dispatchEvent(new CustomEvent('sapi:aide-rapide', { detail: detail })); }
+
+    function el(tag, classe, texte) {
+      var e = document.createElement(tag);
+      if (classe) e.className = classe;
+      if (texte) e.textContent = texte;
+      return e;
+    }
+
+    /* Les deux questions ensemble, la réponse dessous : on voit tout, on change
+       d'avis d'un clic. La version est posée dès que tout est répondu. */
+    var recu = null;
+    function dessiner() {
+      boite.innerHTML = '';
+      aPoser().forEach(function (id, i) {
+        suivi({ question: id });
+        var q = QUESTIONS[id];
+        boite.appendChild(el('p', 'aide-rapide__titre', (i === 0 && q.seul) || q.titre));
+        var cases = el('div', 'aide-rapide__choix');
+        q.choix.forEach(function (c) {
+          var b = el('button', 'aide-rapide__case');
+          b.type = 'button';
+          marquer(b, reponses[id] === c[0]);
+          b.appendChild(el('span', 'aide-rapide__nom', c[1]));
+          if (c[2]) b.appendChild(el('span', 'aide-rapide__sous', c[2]));
+          b.addEventListener('click', function () {
+            reponses[id] = c[0];
+            [].slice.call(cases.children).forEach(function (autre) { marquer(autre, autre === b); });
+            if (posees.every(function (k) { return !!reponses[k]; })) appliquer();
+          });
+          cases.appendChild(b);
+        });
+        boite.appendChild(cases);
+      });
+      recu = el('p', 'aide-rapide__resultat');
+      recu.setAttribute('role', 'status');
+      boite.appendChild(recu);
+    }
+    function marquer(b, oui) {
+      b.classList.toggle('is-selected', oui);
+      b.setAttribute('aria-pressed', oui ? 'true' : 'false');
+    }
+
+    var attente = null;
+    function appliquer() {
+      var tous = {};
+      var avant = projet();
+      Object.keys(avant).forEach(function (k) { tous[k] = avant[k]; });
+      Object.keys(reponses).forEach(function (k) { tous[k] = reponses[k]; });
+      /* Mémorisé comme le reste du projet : les autres fiches présélectionnent
+         la même taille et la même essence. */
+      if (window.sapiProject) window.sapiProject.update(reponses, {});
+      document.dispatchEvent(new CustomEvent('sapi:apply-product-selection', { detail: { answers: tous } }));
+      suivi({ fini: true, answers: reponses });
+      // La présélection pose l'essence tout de suite et la taille 400 ms plus tard.
+      clearTimeout(attente);
+      attente = setTimeout(conclure, 700);
+    }
+
+    /* On annonce ce qui est VRAIMENT sélectionné dans le formulaire, jamais ce
+       qu'on croyait avoir demandé. */
+    function conclure() {
+      var reco = {};
+      try { reco = JSON.parse(form.getAttribute('data-sapi-recommandation') || '{}') || {}; } catch (e) { /* swallow */ }
+      var essence = '', taille = '', rate = false;
+      [].slice.call(form.querySelectorAll('.variations select')).forEach(function (s) {
+        if (!reco[s.name]) return;
+        if (s.value !== reco[s.name]) { rate = true; return; }
+        var txt = s.options[s.selectedIndex].textContent.trim();
+        if (/materiau|essence/.test(s.name)) essence = txt.toLowerCase();
+        else taille = txt;
+      });
+      if (rate || (!essence && !taille)) {
+        recu.textContent = 'Cette version n’est pas disponible, choisis celle qui te plaît juste au-dessus.';
+        return;
+      }
+      var nom = boite.getAttribute('data-produit') || '';
+      var premier = nom.split(' ')[0];
+      if (premier && !/^(la|le|les)$/i.test(premier)) nom = premier; // « Olivia », mais « La Galaxie »
+      recu.textContent = '✓ Pour toi : ';
+      recu.appendChild(el('strong', '', nom + (essence ? ' en ' + essence : '') + (taille ? ', ' + taille : '')));
+      recu.appendChild(document.createTextNode('. C’est déjà sélectionné.'));
+    }
+
+    var posees = [];
+    pill.addEventListener('click', function () {
+      var ouvrir = boite.hidden;
+      boite.hidden = !ouvrir;
+      pill.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
+      if (!ouvrir) return;
+      posees = aPoser();
+      reponses = {};
+      posees.forEach(function (id) { if (projet()[id]) reponses[id] = projet()[id]; });
+      dessiner();
+    });
+  }
+
   /* Le même délai que WooCommerce s'impose avant de réafficher le bloc de
      variation. Trois effets : le texte de la pill et le prix juste en dessous
      bougent ensemble ; on absorbe le double `found_variation` que chaque
@@ -83,14 +225,7 @@
     if (pill.getAttribute('data-help-pill-ready') === '1') return;
     pill.setAttribute('data-help-pill-ready', '1');
 
-    pill.addEventListener('click', function () {
-      /* `trigger` : la modale ne peut pas le deviner (l'événement est envoyé
-         à `document`), et c'est lui qui doit récupérer le focus à la
-         fermeture. Sans ça, la navigation au clavier repart du haut de page. */
-      document.dispatchEvent(new CustomEvent('sapi:open-modal', {
-        detail: { state: 'product', trigger: pill }
-      }));
-    });
+    aideRapide(pill);
 
     /* « Appliquer » : le MÊME événement que le bouton de la modale, donc la
        même présélection (sapi-product-preselect.js), sans ouvrir la modale. */

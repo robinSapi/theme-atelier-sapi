@@ -4,6 +4,128 @@
 
 ---
 
+## [LIVRÉ, À TESTER : 2026-12-22] Conseiller mobile : page de la pièce directe
+**Par :** Claude · non commité. Maquette validée par Robin (« Conseiller : ma sélection sur mobile »).
+- Sous 768 px, /mes-creations/?piece= n'est plus une scène épinglée : titre, phrase, carrousel et bouton visibles à l'arrivée. `style.css` (bloc « MOBILE : PAGE DIRECTE ») et `pageDirecte()` dans `sapi-mescreations-immersion.js`, même point de rupture.
+- Ordinateur : le carrousel ne s'ouvrait plus seul quand un bandeau (congés) est au-dessus du hero. Corrigé, et le header ne recouvre plus le bandeau.
+- Modale : repère « Ma sélection pour ton salon », barre d'étapes, « mes conseils » au lieu de « ton projet ».
+- /conseil/ : logo et nom de l'atelier en haut, titre « Quel luminaire pour ta pièce ? ».
+- Le h1 de la page de la pièce est maintenant le titre de la sélection.
+
+---
+
+## [LIVRÉ, À TESTER : 2026-12-22] « Mon compte » : messages et factures reliés au hub
+**Par :** Cowork · non commité. Maquette validée par Robin (« Demandes des clients dans le hub »). ⚠️ Pousser le hub d'abord.
+- `inc/sapi-compte-echanges.php` (nouveau) : message ou facture noté sur la commande (`_sapi_hub_attente`), envoyé au hub, nouvel essai tous les quarts d'heure pendant 2 jours. L'e-mail d'alerte à Robin part dans tous les cas.
+- Réponse de Robin depuis le hub : route `POST /wp-json/sapi/v1/echanges` (preuve = clé de commande), qui relit le fil dans le hub et envoie l'e-mail « Réponse à un client » (`inc/class-sapi-email-reponse.php`, WooCommerce › Réglages › E-mails).
+- `inc/sapi-compte.php`, `assets/suivi-commande.css` : bloc « Vos échanges avec Robin », « Facture envoyée le… ».
+- Le site de test n'envoie rien au hub ni aux clients (`sapi_echanges_actifs`) : la recette se fait en prod.
+
+---
+
+## [LIVRÉ, À TESTER : 2026-12-22] « Mon compte » sans mot de passe
+**Par :** Cowork · non commité, jamais exécuté (syntaxe et relecture seulement) : passer par test avant prod.
+- `inc/sapi-compte.php`, `inc/class-sapi-email-code.php` (nouveaux) : page `[sapi_mon_compte]`, code à 6 chiffres par e-mail, client reconnu 6 mois, notice de montage en grisé.
+- Compte WordPress créé au premier code validé, pas à la commande (payer ne prouve pas l'adresse).
+- `inc/sapi-suivi-commande.php` : ne garde que les commandes retenues, l'affichage et les e-mails. Recherche par numéro supprimée. Commande terminée depuis plus d'un mois et inconnue du hub : affichée comme livrée.
+- `header.php`, `inc/sapi-menu-mobile.php` : icône et lien « Mon compte ». `thankyou.php` : une phrase.
+- Après le push : mettre `[sapi_mon_compte]` dans la page « Mon compte » (n° 14, test puis prod). Sans lui, l'ancienne page de suivi affiche le même espace.
+- En prod le 22/12/2026. Ajout du même jour (à commiter) : bloc Paiement, demande de facture, message à Robin (e-mail + note privée sur la commande), newsletter Brevo #6 ; style des pastilles corrigé.
+- ⚠️ Garder la page `suivre-ma-commande` publiée : elle traite les liens des e-mails déjà partis.
+
+---
+
+## [LIVRÉ — 2026-12-20] Conseiller : ancien questionnaire et chat IA retirés (étape 2)
+**Par :** Cowork · non commité. Suite de « Projet personnalisé par mail », en prod depuis le 20/12/2026.
+- `assets/sapi-modal-conseiller.js` : deux entrées seulement, `projet` (par mail) et `surmesure` (contact). Questionnaire, curseurs, chat, texte libre, transition et récap « Voici ton projet » supprimés.
+- `functions.php` : actions AJAX `sapi_megafilter_freetext`, `_chat`, `_advice` et leurs aides supprimées. ⚠️ `sapi_borner_conseil()` reste : le mail de conseil s'en sert.
+- Accueil, conseils éclairés, mes créations : champ « Décris ton projet en quelques mots » supprimé. Bouton de l'accueil : « Affiner ma sélection », lien `?affiner=1` qui ouvre les questions sur la sélection.
+- `style.css` : environ 1 200 lignes sans usage retirées.
+- Robin Conseiller : « Ancien questionnaire » et chiffres de l'IA visibles seulement si la période en contient.
+- `assets/guide-prompt-exemples.txt` n'est plus lu par le code, laissé en place.
+
+---
+
+## [LIVRÉ — 2026-12-20] Projet personnalisé par mail, sur tout le site (étape 1)
+**Par :** Cowork · non commité. Maquette validée par Robin (« Projet personnalisé par mail »). Règle : conseil par pièce seulement sur le site, le reste passe par l'email.
+- `assets/sapi-mescreations-immersion.js`, `archive-product.php` : phrase plus rapide, carrousel ouvert seul, « Affiner ma sélection » dessous. « Découvrir ma sélection » et « Décrire mon projet » supprimés.
+- `assets/sapi-modal-conseiller.js` : état `projet`. `PAGE_CONSEIL` = la page /conseil/ ; `LANDING` = parcours par mail en cours, remis à chaque ouverture.
+- Carte « Tu hésites ? » : `sapi_render_carte_projet()`, grille (à la place de « Service client réactif ») et catégories.
+- `inc/sapi-conseil-reseaux*.php` : table v6 (`edite_le`, `affine_le`, `affine_etat`), `sapi_conseil_jeton` (pages en cache), `sapi_conseil_affiner` (même demande complétée), lien `?demande=` des mails, escalier converti en taille comme sur la page.
+- `assets/sapi-help-pill.js` : aide rapide sur place, sans modale. `sapi-project.js` : `window.sapiDemande`.
+- Robin Conseiller : parcours `projet`, provenance `categorie`.
+
+---
+
+## [LIVRÉ — 2026-12-19] Offre −10 % : sortie de la popup cookies, posée sur la fiche produit
+**Par :** Cowork · en prod le 19/12/2026 (master 9fb4ceb6). Maquette validée par Robin (« Offre −10 % hors popup »).
+- `inc/sapi-offre-bienvenue.php` + `assets/sapi-offre-bienvenue.js` (nouveaux) : carte repliée sous « Ajouter au panier », sauf carte cadeau. Inscription Brevo #6, `SOURCE=ficheproduit`. Cookies `sapi_pending_coupon` (remise) et `sapi_offre_prise` (carte masquée).
+- `front-page.php` : ligne −10 % dans le bloc newsletter, mêmes cookies au succès.
+- `functions.php` : le coupon refusé par le panier (article exclu) ne fait plus perdre la remise, elle est retentée à l'ajout suivant.
+- Snippets « Sapi Cookie Popup » (cookies seuls) et « Sapi Trafic » (offre vue / ouverte / email laissé) : à jour sur test et en prod le 19/12/2026, cache vidé.
+- Reste : libellés « écran −10 % » et valeur `open` dans l'onglet Web du hub.
+
+---
+
+## [LIVRÉ — 2026-12-17] Robin Conseiller : décrochages par parcours, filtres dans les en-têtes
+**Par :** Cowork · non commité. Maquette validée par Robin (« Robin Conseiller : suivi par parcours »).
+- `inc/sapi-conseiller-parcours.php` (nouveau) : quatre blocs « où les gens décrochent » (page Conseil, questionnaire complet, fiche produit, sélecteur de pièce), filtres `f[colonne][]` du tableau, provenances (nom + couleur) en un seul endroit. « Réseaux sociaux » devient « Page Conseil ».
+- Table des sessions, schéma 2 : `parcours`, `questions_vues`, `derniere_question`, `parcours_fin`, `precisions` (texte de « Préciser ma réponse »). Migration automatique ; comptage à partir de ce moment-là.
+- `assets/sapi-modal-conseiller.js` : `noterQuestionVue()`, un envoi à chaque question. Une question absente de l'envoi est désormais effacée en base (pièce changée, projet vidé).
+- Période pour toute la page, filtres de colonnes pour le tableau et l'export seulement. « Contacts envoyés » ne compte plus les emails de la page Conseil.
+- ⚠️ `functions.php` n'a été contrôlé qu'à la lecture (pas de `php -l` possible cette fois) : passer par test avant prod.
+
+---
+
+## [LIVRÉ — 2026-12-17] Photos plein cadre : taille de fichier demandée au navigateur
+**Par :** Cowork · non commité.
+- `inc/sapi-image-sizes.php` (nouveau) : tableau classe CSS → cadre, `sizes` calculé avec le ratio de chaque photo (object-fit: cover). À tenir à jour si une mise en page change.
+- `functions.php` : include + preload photo de l'accueil retiré (il visait une autre photo que la première slide).
+- Chargement progressif du carrousel d'accueil (`assets/homepage-carousel.js`) et du diaporama produit (script de `single-product.php`) : slides non préparées en display:none (`style.css`), `.is-prete` posée sur la suivante seulement.
+- ⚠️ Ne pas activer « Lazy-load images » d'Autoptimize : son image provisoire fausserait la détection des photos chargées.
+- Reste hors thème : compression ShortPixel « Lossy » → « Glossy », petites photos à remplacer.
+
+---
+
+## [LIVRÉ — 2026-12-17] Page /conseil/ (réseaux) : 3 questions, email seul, plus de ruban cookies
+**Par :** Cowork · non commité. Maquette validée par Robin (« Page Conseil : premier écran »).
+- Plus d'écran d'accueil ni de question hauteur / style. Pièce, taille (ou type d'escalier), emplacement, puis email. Prénom et « Non merci » retirés (la croix sort).
+- Textes et cases : `sapi_conseil_landing_textes()` (`inc/sapi-conseil-reseaux.php`), seule source. Écran `s-question`, `showLandingQuestion()` dans `assets/sapi-modal-conseiller.js`. Le Conseiller du site n'est pas touché.
+- Robin, l'IA et le mail reçoivent les mots de la page (« Couloir », « Moyen (12 à 25 m²) »).
+- Ruban cookies retiré : pas de demande = refus. Vérifié en prod : ni Meta ni Pinterest. Microsoft Clarity se charge sans accord, réglage de son extension, à voir avec Robin.
+- ⚠️ `functions.php` contient AUSSI le lot « ventes par mois » ci-dessous : pousser les deux ensemble.
+
+---
+
+## [LIVRÉ — 2026-12-17] Ventes par mois : mesure unique de classement
+**Par :** Cowork · non commité. Décision de Robin : le ratio du Conseiller s'applique partout.
+- `functions.php` : `sapi_ventes_par_mois()` (la formule), `sapi_ordre_ventes_par_mois()` (le tri) ; **remplacent** l'alternance plus vendus / plus récents du bloc ci-dessous (`sapi_ordre_alterne_ventes_dates()` supprimée).
+- Appliqué à : Conseiller, « Toutes mes créations », catégories, panier vide, « Ça irait bien avec… », « Vous aimerez aussi » des accessoires, catalogue transmis à l'IA du chat.
+- Inchangé : pièce choisie = photos de la pièce devant, accessoires à la fin, carte cadeau au hasard.
+
+---
+
+## [LIVRÉ — 2026-12-17] Ordre de « Toutes mes créations » et des pages de catégorie
+**Par :** Cowork · non commité.
+- `functions.php` : `sapi_ordre_alterne_ventes_dates()`, source unique (catégories + grille).
+- `woocommerce/archive-product.php` : alternance plus vendus / plus récents, accessoires à la fin, carte cadeau au hasard, sous-titre corrigé, `data-ordre`.
+- `assets/sapi-photo-swap.js` : pièce choisie = modèles avec photo de la pièce devant (grille et catégories), photo de la pièce en premier dans le diaporama des catégories.
+- Après relecture indépendante : cadrage suivi photo par photo, nonce retiré de `sapi_get_piece_photos` (lecture seule, pages en cache), photos et ordre d'origine remis quand la pièce change, réponses croisées ignorées, « tamisée » filtrée aussi dans le chat et l'email.
+- Conseiller, lots 3 et 4 : recette OK sur test le 17/12, étiquettes provisoires retirées.
+
+---
+
+## [LIVRÉ — 2026-12-17] Conseiller : univers « Enfant » pour la chambre d'enfant
+**Par :** Cowork · non commité (Robin commit et pousse sur test).
+- `functions.php` : règle `univers_by_piece` (chambre-enfant → `enfant`), filtre sur l'attribut global `pa_univers` dans `sapi_guide_query_products()`, repli sur la sélection habituelle si aucun modèle étiqueté ne passe les règles. Univers transmis à l'IA (catalogue, email `inc/sapi-conseil-reseaux-envoi.php`).
+- Liste de Robin (17/12) : Simone, Gédéon (suspension + lampe), Odette, Mireille, Estelle → étiquetés en **prod** (attribut créé, sans effet tant que le code n'y est pas).
+- 2e lot (poussé sur test dans le commit « Contenu du coffret ») : l'étiquette passe avant le filtre ampoule (Mireille, Estelle) et, en grande pièce, avant la règle « 2 tailles ou moins » si elle écarte tout.
+- Recette sur test OK le 17/12, **en prod le 17/12**.
+- 3e lot (17/12, commité) : textes alignés sur la sélection. Plus jamais « tamisée » en chambre d'enfant (texte générique, consigne IA du chat, du conseil et de l'email, rejet si l'IA l'écrit quand même) ; « Cette grande taille… » seulement à partir de 50 cm (`assets/sapi-modal-conseiller.js`). Fiches prod corrigées : Gédéon suspension et Simone = ampoule entourée, Estelle sans « Description courte ».
+- 4e lot (17/12, à pousser), **toutes les pièces** : à score égal, ventes par mois depuis la publication (ventes + 1 / mois, aucun seuil) ; un seul modèle par nom ; types alternés tant que la sortie est inconnue (`sapi_conseiller_rythme_ventes()`, `sapi_conseiller_diversifier()`). Toutes les positions d'ampoule sont lues (Simone). Requête portée de 20 à 50 fiches. Les exclusions de format (vertical / horizontal) ne visent plus que les suspensions : Simone et Estelle, verticales, étaient écartées à tort. En chambre d'enfant, l'étiquette passe aussi avant la préférence d'ampoule dans le classement.
+
+---
+
 ## [AUDIT — 2026-11-24] Mise en prod : fusion `test-theme-sapi-maison` → `master`
 **Par :** Claude Code · **Audit seul** : aucun commit, aucun merge, aucun push. Robin fusionne et pousse depuis GitHub Desktop. Sauvegarde UpdraftPlus prod faite.
 

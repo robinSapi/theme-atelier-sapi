@@ -8,7 +8,7 @@
  *   1. (plus utilisé depuis le 25/11/2026 : l'ampoule a sa languette sous
  *      chaque luminaire du volet et de la page panier) l'ampoule recommandée ;
  *   2. le même modèle (même prénom) dans un autre type ;
- *   3. les meilleures ventes d'un type complémentaire (suspension -> lampe à
+ *   3. les meilleures ventes par mois d'un type complémentaire (suspension -> lampe à
  *      poser puis applique, etc.), puis n'importe quelle meilleure vente.
  * Sans luminaire au panier : les trois meilleures ventes.
  * Les luminaires mènent à leur fiche (« Voir ») : ils ont tailles et essences.
@@ -51,29 +51,28 @@ function sapi_suggest_model_key($name) {
 }
 
 /**
- * Index léger des luminaires publiés, trié par ventes : [id, key, type, sales].
+ * Index léger des luminaires publiés, trié par ventes par mois : [id, key, type].
  * En transient, purgé à chaque modification de produit ou de stock.
  */
 function sapi_suggest_index() {
   static $cache = null;
   if ($cache !== null) return $cache;
-  $cached = get_transient('sapi_suggest_index');
+  $cached = get_transient('sapi_suggest_index_mois');
   if (is_array($cached)) return $cache = $cached;
 
   $cats = function_exists('sapi_ampoule_luminaire_cats') ? sapi_ampoule_luminaire_cats() : [];
   $ids = $cats ? wc_get_products(['status' => 'publish', 'limit' => -1, 'category' => $cats, 'return' => 'ids']) : [];
   $index = [];
-  foreach ($ids as $id) {
+  foreach (sapi_ordre_ventes_par_mois($ids) as $id) {
     $type = sapi_suggest_type($id);
     $key  = sapi_suggest_model_key(get_the_title($id));
     if (!$type || !$key) continue;
-    $index[] = ['id' => (int) $id, 'key' => $key, 'type' => $type, 'sales' => (int) get_post_meta($id, 'total_sales', true)];
+    $index[] = ['id' => (int) $id, 'key' => $key, 'type' => $type];
   }
-  usort($index, function ($a, $b) { return $b['sales'] <=> $a['sales']; });
-  set_transient('sapi_suggest_index', $index, 12 * HOUR_IN_SECONDS);
+  set_transient('sapi_suggest_index_mois', $index, 12 * HOUR_IN_SECONDS);
   return $cache = $index;
 }
-function sapi_suggest_flush_index() { delete_transient('sapi_suggest_index'); }
+function sapi_suggest_flush_index() { delete_transient('sapi_suggest_index_mois'); }
 add_action('save_post_product', 'sapi_suggest_flush_index');
 add_action('woocommerce_update_product', 'sapi_suggest_flush_index');
 add_action('woocommerce_product_set_stock_status', 'sapi_suggest_flush_index');

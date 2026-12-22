@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette : nouveau menu mobile</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Square+Peg&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FEFDFB; --warm:#FBF6EA; --gray-light:#F1F1F1; --gray-mid:#717171; --gray:#585858; --dark:#323232;
+    --wood:#937D68; --wood-dark:#4A3F35; --orange:#E35B24; --line:rgba(147,125,104,.18);
+    --body:'Montserrat',sans-serif; --display:'Square Peg',Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9e5df;font-family:var(--body);color:var(--dark)}
+  .mk-bar{display:flex;gap:.5rem;align-items:center;padding:.6rem 1rem;background:#2b2b2b;color:#fff;font-size:.8rem}
+  .mk-bar button{font:inherit;padding:.35rem .8rem;border-radius:6px;border:1px solid #666;background:#3a3a3a;color:#fff;cursor:pointer}
+  .mk-wrap{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;padding:28px 16px 60px}
+  .mk-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .mk-col h4{margin:0;font-size:.78rem;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.06em}
+
+  /* Téléphone */
+  .phone{width:390px;height:800px;background:var(--cream);border-radius:38px;box-shadow:0 0 0 10px #1f1f1f,0 20px 50px rgba(0,0,0,.25);position:relative;overflow:hidden}
+
+  /* En-tête du site (simplifié) */
+  .site-header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#fff;border-bottom:1px solid var(--gray-light)}
+  .logo{width:42px;height:42px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-family:var(--display);font-size:20px}
+  .hdr-icons{display:flex;align-items:center;gap:14px;color:var(--dark)}
+  .burger{display:flex;align-items:center;gap:6px;background:none;border:0;font:600 .78rem var(--body);color:var(--dark);cursor:pointer;padding:6px}
+  .burger span.l{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;box-shadow:0 6px 0 currentColor,0 -6px 0 currentColor}
+  .page-ghost{padding:20px 16px}
+  .ghost{height:180px;border-radius:14px;background:linear-gradient(135deg,#e9dfcf,#d6c6ad);margin-bottom:14px}
+  .ghost.s{height:14px;border-radius:7px;background:var(--gray-light);margin:10px 0}
+
+  /* ===== Le menu ===== */
+  .menu{position:absolute;inset:0;background:var(--cream);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .menu.open{transform:none}
+  .menu-top{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--gray-light);background:#fff}
+  .menu-close{width:40px;height:40px;border-radius:50%;border:1px solid var(--gray-light);background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--dark)}
+  .menu-scroll{flex:1;overflow-y:auto;padding:16px 16px 24px}
+
+  .search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:11px 16px;color:var(--gray-mid);font-size:.88rem}
+
+  .sec-title{margin:22px 2px 10px;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--wood)}
+
+  /* Créations : tuiles */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{position:relative;height:96px;border-radius:14px;overflow:hidden;text-decoration:none;color:#fff;display:flex;align-items:flex-end;padding:10px 12px}
+  .tile .ph{position:absolute;inset:0;background:var(--g)}
+  .tile .ph::after{content:'photo';position:absolute;top:8px;right:10px;font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+  .tile::before{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(40,30,20,.55),rgba(40,30,20,0) 60%);z-index:1}
+  .tile span{position:relative;z-index:2;font-weight:700;font-size:.9rem;line-height:1.2}
+  .tile.wide{grid-column:span 2;height:70px}
+  .all{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);text-decoration:none;color:var(--dark);font-weight:600;font-size:.88rem}
+
+  /* Sur-mesure */
+  .surmesure{margin-top:14px;display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--warm);border:1px solid var(--line);text-decoration:none;color:var(--dark)}
+  .surmesure .ic{width:40px;height:40px;flex:none;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--wood)}
+  .surmesure b{display:block;font-size:.9rem}
+  .surmesure small{display:block;font-size:.76rem;color:var(--gray);margin-top:2px}
+
+  /* Liens */
+  .links{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .links li+li{border-top:1px solid var(--gray-light)}
+  .links a{display:flex;align-items:center;gap:12px;padding:14px;text-decoration:none;color:var(--dark);font-weight:600;font-size:.92rem}
+  .links a svg.i{color:var(--wood);flex:none}
+  .links a .chev{margin-left:auto;color:#bbb}
+
+  /* Pied du menu */
+  .menu-foot{flex:none;border-top:1px solid var(--gray-light);background:#fff;padding:12px 16px 18px}
+  .foot-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .fbtn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:999px;font:600 .84rem var(--body);text-decoration:none}
+  .fbtn.suivi{background:#fff;color:var(--wood-dark);border:1px solid rgba(147,125,104,.35)}
+  .fbtn.panier{background:var(--orange);color:#fff}
+  .socials{display:flex;justify-content:center;gap:18px;margin-top:12px;color:var(--gray)}
+</style>
+</head>
+<body>
+<div class="mk-bar"><strong>Maquette menu mobile</strong><button id="toggle">Ouvrir / fermer le menu (téléphone de gauche)</button></div>
+
+<div class="mk-wrap">
+  <div class="mk-col">
+    <h4>Animation : le menu arrive par la droite</h4>
+    <div class="phone" id="p1"></div>
+  </div>
+  <div class="mk-col">
+    <h4>Menu ouvert</h4>
+    <div class="phone" id="p2"></div>
+  </div>
+</div>
+
+<template id="tpl">
+  <header class="site-header">
+    <div class="logo">Sâpi</div>
+    <div class="hdr-icons">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <button class="burger js-open"><span class="l"></span>Menu</button>
+    </div>
+  </header>
+  <div class="page-ghost"><div class="ghost"></div><div class="ghost s"></div><div class="ghost s" style="width:70%"></div><div class="ghost"></div></div>
+
+  <div class="menu">
+    <div class="menu-top">
+      <div class="logo">Sâpi</div>
+      <button class="menu-close js-close" aria-label="Fermer le menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+
+    <div class="menu-scroll">
+      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Rechercher un luminaire…</div>
+
+      <p class="sec-title">Mes créations</p>
+      <div class="tiles">
+        <a class="tile" href="#" style="--g:linear-gradient(135deg,#c9b394,#8f7558)"><i class="ph"></i><span>Suspensions</span></a>
+        <a class="tile" href="#" style="--g:linear-gradient(135deg,#b9a58a,#7b6550)"><i class="ph"></i><span>Lampadaires</span></a>
+        <a class="tile" href="#" style="--g:linear-gradient(135deg,#d2c0a4,#9a8166)"><i class="ph"></i><span>Appliques et plafonniers</span></a>
+        <a class="tile" href="#" style="--g:linear-gradient(135deg,#c2ae92,#85705a)"><i class="ph"></i><span>Lampes à poser</span></a>
+        <a class="tile" href="#" style="--g:linear-gradient(135deg,#a8957c,#6b5848)"><i class="ph"></i><span>Accessoires</span></a>
+        <a class="tile" href="#" style="--g:linear-gradient(135deg,#dccab0,#a38a6e)"><i class="ph"></i><span>Carte cadeau</span></a>
+      </div>
+      <a class="all" href="#">Voir toutes les créations <span>→</span></a>
+
+      <a class="surmesure" href="#">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+        <span><b>Un luminaire sur mesure</b><small>Taille, bois, couleur : Robin le dessine avec vous</small></span>
+      </a>
+
+      <p class="sec-title">L'atelier</p>
+      <ul class="links">
+        <li><a href="#"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Galerie<span class="chev">›</span></a></li>
+        <li><a href="#"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>L'artisan<span class="chev">›</span></a></li>
+        <li><a href="#"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Conseils<span class="chev">›</span></a></li>
+        <li><a href="#"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Contact<span class="chev">›</span></a></li>
+      </ul>
+    </div>
+
+    <div class="menu-foot">
+      <div class="foot-btns">
+        <a class="fbtn suivi" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Ma commande</a>
+        <a class="fbtn panier" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Panier (2)</a>
+      </div>
+      <div class="socials">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><line x1="12" y1="14" x2="12" y2="21"/></svg>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  ['p1','p2'].forEach(function(id){
+    var ph=document.getElementById(id);
+    ph.appendChild(document.getElementById('tpl').content.cloneNode(true));
+    var m=ph.querySelector('.menu');
+    ph.querySelector('.js-open').onclick=function(){m.classList.add('open')};
+    ph.querySelector('.js-close').onclick=function(){m.classList.remove('open')};
+  });
+  document.querySelector('#p2 .menu').classList.add('open');
+  document.getElementById('toggle').onclick=function(){document.querySelector('#p1 .menu').classList.toggle('open')};
+</script>
+</body>
+</html>

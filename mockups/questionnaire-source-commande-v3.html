@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette : « Comment avez-vous connu l'atelier ? » (page de confirmation)</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Square+Peg&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-white:#fff; --color-cream:#FEFDFB; --color-warm:#FBF6EA; --color-gray-light:#F1F1F1;
+    --color-gray-mid:#717171; --color-gray:#585858; --color-dark:#323232; --color-wood:#937D68;
+    --color-wood-dark:#4A3F35; --color-orange:#E35B24; --color-green:#018501;
+    --font-display:'Square Peg',Georgia,serif; --font-body:'Montserrat',sans-serif; --radius-lg:16px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#e9e5df; font-family:var(--font-body); color:var(--color-dark); }
+
+  /* Barre d'outils de la maquette (hors design) */
+  .mk-bar { position:sticky; top:0; z-index:10; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;
+    padding:.6rem 1rem; background:#2b2b2b; color:#fff; font-size:.8rem; }
+  .mk-bar button { font:inherit; padding:.35rem .8rem; border-radius:6px; border:1px solid #666; background:#3a3a3a; color:#fff; cursor:pointer; }
+  .mk-bar button.on { background:#fff; color:#2b2b2b; }
+  .mk-bar .sep { width:1px; height:20px; background:#555; margin:0 .3rem; }
+
+  .mk-frame { margin:1.5rem auto; background:var(--color-cream); transition:width .3s; box-shadow:0 2px 20px rgba(0,0,0,.08); }
+  .mk-frame.desktop { width:min(1200px, 96vw); }
+  .mk-frame.mobile  { width:390px; }
+
+  /* ===== Page de confirmation (reprise simplifiée de l'existant) ===== */
+  .sapi-thankyou-outer { max-width:1100px; margin:0 auto; padding:2rem; }
+  .merci { text-align:center; font-family:var(--font-display); font-size:5rem; color:var(--color-wood); line-height:1; margin:.5rem 0 1rem; }
+  .thankyou-hero { text-align:center; margin-bottom:2rem; }
+  .thankyou-hero h1 { font-size:1.6rem; font-weight:600; margin:0 0 .6rem; }
+  .thankyou-hero p { color:var(--color-gray); font-size:.9rem; line-height:1.6; margin:0; }
+  .thankyou-reassurance { display:flex; gap:2rem; justify-content:center; margin-bottom:2.5rem; padding:0 2rem; }
+  .thankyou-reassurance-item { display:flex; gap:.75rem; flex:1; max-width:320px; }
+  .thankyou-reassurance-item svg { flex-shrink:0; color:var(--color-wood); margin-top:2px; }
+  .thankyou-reassurance-item strong { display:block; font-size:.85rem; margin-bottom:.2rem; }
+  .thankyou-reassurance-item span { font-size:.8rem; color:var(--color-gray); line-height:1.5; }
+  .thankyou-layout { display:flex; gap:2rem; }
+  .thankyou-main { width:65%; } .thankyou-sidebar { width:35%; }
+  .thankyou-card { background:#fff; border:1px solid #e8e2d9; border-radius:var(--radius-lg); padding:2rem; }
+  .ghost { color:var(--color-gray-mid); font-size:.8rem; }
+  .ghost-line { height:10px; border-radius:5px; background:var(--color-gray-light); margin:.8rem 0; }
+
+  /* ===== NOUVEAU : carte questionnaire ===== */
+  .thankyou-source {
+    max-width:760px; margin:0 auto 2.5rem; text-align:center;
+    background:var(--color-warm); border:1px solid rgba(147,125,104,.18);
+    border-radius:var(--radius-lg); padding:1.75rem 2rem;
+  }
+  .thankyou-source h2 { margin:0 0 .3rem; font-size:1rem; font-weight:700; color:var(--color-dark); }
+  .thankyou-source .sub { margin:0 0 1.2rem; font-size:.8rem; color:var(--color-gray); }
+  .source-pills { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; }
+  .source-pill {
+    font:500 .85rem var(--font-body); color:var(--color-wood-dark); background:#fff;
+    border:1px solid rgba(147,125,104,.35); border-radius:999px; padding:.55rem 1.05rem;
+    cursor:pointer; transition:background .15s, border-color .15s, color .15s;
+  }
+  .source-pill { display:inline-flex; align-items:center; gap:.45rem; }
+  .source-pill svg { flex-shrink:0; }
+  .source-pill:hover { border-color:var(--color-wood); }
+  .source-pill.is-active { background:var(--color-wood); border-color:var(--color-wood); color:#fff; }
+  .source-autre { display:none; gap:.5rem; justify-content:center; margin-top:1rem; }
+  .source-autre.open { display:flex; }
+  .source-autre input {
+    flex:1; max-width:380px; font:.85rem var(--font-body); padding:.6rem .9rem;
+    border:1px solid rgba(147,125,104,.35); border-radius:999px; background:#fff;
+  }
+  .source-autre input:focus { outline:2px solid var(--color-wood); outline-offset:1px; }
+  .source-autre button {
+    font:600 .85rem var(--font-body); color:#fff; background:var(--color-orange);
+    border:0; border-radius:999px; padding:.6rem 1.2rem; cursor:pointer;
+  }
+  .source-pill { position:relative; overflow:hidden; }
+  .source-pill .jauge { position:absolute; left:0; bottom:0; height:3px; width:0; background:rgba(255,255,255,.7); }
+  .source-pill.is-pending .jauge { animation:jauge 1.5s linear forwards; }
+  @keyframes jauge { to { width:100%; } }
+  .source-merci { display:none; font-size:.9rem; font-weight:600; color:var(--color-wood-dark); }
+  .source-modifier { font:500 .8rem var(--font-body); color:var(--color-gray); background:none; border:0;
+    text-decoration:underline; text-underline-offset:3px; cursor:pointer; margin-left:.6rem; padding:0; }
+  .source-modifier:hover { color:var(--color-wood-dark); }
+  .source-merci svg { vertical-align:-3px; margin-right:.35rem; color:var(--color-green); }
+  .thankyou-source.done h2, .thankyou-source.done .sub, .thankyou-source.done .source-pills,
+  .thankyou-source.done .source-autre { display:none; }
+  .thankyou-source.done .source-merci { display:block; }
+
+
+  /* ===== NOUVEAU v2 : écran d'attente avant le Merci ===== */
+  .attente { position:fixed; inset:0; z-index:5; display:flex; align-items:flex-start; justify-content:center; padding-top:22vh;
+    background:var(--color-cream); transition:opacity .5s; }
+  .mk-frame.mobile .attente, .mk-frame.desktop .attente { position:absolute; }
+  .mk-frame { position:relative; }
+  .attente.cachee { opacity:0; pointer-events:none; }
+  .attente-inner { width:min(680px, 92%); text-align:center; }
+  .attente .thankyou-source { margin-bottom:0; }
+  .attente-statut { display:flex; align-items:center; justify-content:center; gap:.6rem;
+    font-size:.85rem; color:var(--color-gray); margin-bottom:1.5rem; }
+  .points span { display:inline-block; width:6px; height:6px; margin:0 2px; border-radius:50%;
+    background:var(--color-wood); animation:pt 1.2s infinite ease-in-out; }
+  .points span:nth-child(2){ animation-delay:.2s } .points span:nth-child(3){ animation-delay:.4s }
+  @keyframes pt { 0%,80%,100%{ opacity:.25; transform:scale(.8) } 40%{ opacity:1; transform:scale(1) } }
+  .passer { margin-top:1.1rem; font:500 .8rem var(--font-body); color:var(--color-gray); background:none; border:0;
+    text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+  .page > :not(#slot-page) { opacity:0; transition:opacity .6s; }
+  .page.visible > :not(#slot-page) { opacity:1; }
+  .merci { opacity:0; transform:translateY(10px); transition:opacity .8s, transform .8s; }
+  .page.visible .merci { opacity:1; transform:none; }
+  .thankyou-source.dans-page { display:none; }
+  .thankyou-source.dans-page.montrer { display:block; }
+
+  /* v3 : bloc suivi en ligne */
+  .thankyou-suivi { max-width:760px; margin:0 auto 2.5rem; text-align:center; background:#fff; border:1px solid #e8e2d9; border-radius:var(--radius-lg); padding:1.75rem 2rem; }
+  .thankyou-suivi h2 { margin:0 0 .3rem; font-size:1rem; font-weight:700; }
+  .thankyou-suivi p { margin:0 0 1.2rem; font-size:.8rem; color:var(--color-gray); }
+  .suivi-btn { display:inline-flex; align-items:center; gap:.55rem; font:600 .9rem var(--font-body); color:#fff;
+    background:var(--color-wood); border-radius:999px; padding:.8rem 1.5rem; text-decoration:none; }
+  .suivi-btn:hover { background:var(--color-wood-dark); }
+  .mobile .thankyou-suivi { padding:1.4rem 1rem; }
+
+  .r3-retrait { display:none; }
+  .mode-retrait .r3-retrait { display:block; }
+  .mode-retrait p .r3-retrait { display:inline; }
+  .mode-retrait .r3-envoi { display:none !important; }
+  .mode-retrait .r3-envoi { display:none; }
+
+  /* Mobile (simulé par la classe du cadre) */
+  .mobile .sapi-thankyou-outer { padding:1rem .75rem; }
+  .mobile .merci { font-size:3.6rem; }
+  .mobile .thankyou-hero h1 { font-size:1.25rem; }
+  .mobile .thankyou-reassurance { flex-direction:column; align-items:center; gap:1.2rem; padding:0 .5rem; }
+  .mobile .thankyou-reassurance-item { max-width:100%; }
+  .mobile .thankyou-source { padding:1.4rem 1rem; }
+  .mobile .source-pill { font-size:.8rem; padding:.5rem .85rem; }
+  .mobile .source-autre { flex-direction:column; align-items:stretch; }
+  .mobile .source-autre input { max-width:none; }
+  .mobile .thankyou-layout { flex-direction:column; }
+  .mobile .thankyou-main, .mobile .thankyou-sidebar { width:100%; }
+</style>
+</head>
+<body>
+
+<div class="mk-bar">
+  <strong>Maquette</strong><span class="sep"></span>
+  <button data-view="desktop" class="on">Desktop</button>
+  <button data-view="mobile">Mobile</button><span class="sep"></span>
+    <button data-mode="envoi" class="on">Livraison</button>
+  <button data-mode="retrait">Retrait atelier</button><span class="sep"></span>
+  <button id="mk-reset">Rejouer l'arrivée sur la page</button>
+</div>
+
+<div class="mk-frame desktop" id="frame">
+<div class="attente" id="attente">
+  <div class="attente-inner">
+    <div class="attente-statut"><span class="points"><span></span><span></span><span></span></span>Votre commande file vers l'atelier…</div>
+    <div id="slot-attente"></div>
+    <button type="button" class="passer" id="passer">Passer</button>
+  </div>
+</div>
+<div class="sapi-thankyou-outer page" id="page">
+
+  <div class="merci">Merci !</div>
+
+  <div class="thankyou-hero">
+    <h1>Votre luminaire va bientôt voir le jour</h1>
+    <p>Merci Camille, votre commande <strong>#4182</strong> est confirmée.<br>
+    Un email de confirmation a été envoyé à <strong>camille@exemple.fr</strong>.</p>
+  </div>
+
+  <div class="thankyou-reassurance">
+    <div class="thankyou-reassurance-item">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <div><strong>Fabriqué à la main</strong><span>Découpé au laser puis poncé à la main dans l'atelier lyonnais de Robin</span></div>
+    </div>
+    <div class="thankyou-reassurance-item">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <div><strong>Une question ?</strong><span>Robin répond à toute question sur votre commande</span></div>
+    </div>
+    <div class="thankyou-reassurance-item">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      <div class="r3-envoi"><strong>Colis suivi jusqu'à chez vous</strong><span>Le numéro de suivi s'ajoute à votre page de suivi dès l'expédition</span></div>
+        <div class="r3-retrait"><strong>Retrait à l'atelier</strong><span>Robin vous contacte dès que votre luminaire est prêt</span></div>
+    </div>
+  </div>
+
+  <!-- ===== NOUVEAU ===== -->
+  <div id="slot-page"></div>
+  <section class="thankyou-source" id="source" aria-labelledby="source-titre">
+    <h2 id="source-titre">Comment avez-vous connu l'atelier ?</h2>
+    <p class="sub">Un clic suffit, et ça aide beaucoup Robin.</p>
+    <div class="source-pills" id="pills" role="group" aria-labelledby="source-titre"></div>
+    <div class="source-autre" id="autre">
+      <input type="text" id="autre-input" maxlength="200" placeholder="Dites-nous en deux mots…" aria-label="Précisez">
+      <button type="button" id="autre-ok">Envoyer</button>
+    </div>
+    <p class="source-merci" aria-live="polite">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>Merci, c'est noté !<button type="button" class="source-modifier" id="modifier">Modifier</button>
+    </p>
+  </section>
+  <!-- ===== /NOUVEAU ===== -->
+
+  <section class="thankyou-suivi">
+    <h2>Suivez la fabrication de votre luminaire</h2>
+    <p><span class="r3-envoi" style="display:inline">Découpe, ponçage, emballage, expédition</span><span class="r3-retrait">Découpe, ponçage, emballage, retrait</span> : chaque étape s'affiche en ligne au fil de l'atelier.</p>
+    <a class="suivi-btn" href="#" onclick="return false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>Suivre ma commande</a>
+  </section>
+
+  <div class="thankyou-layout">
+    <div class="thankyou-main"><div class="thankyou-card">
+      <span class="ghost">Détail de la commande (inchangé)</span>
+      <div class="ghost-line"></div><div class="ghost-line" style="width:70%"></div><div class="ghost-line" style="width:85%"></div>
+    </div></div>
+    <div class="thankyou-sidebar"><div class="thankyou-card">
+      <span class="ghost">Adresse (inchangée)</span>
+      <div class="ghost-line"></div><div class="ghost-line" style="width:60%"></div>
+    </div></div>
+  </div>
+
+</div>
+</div>
+
+<script>
+  var OPTIONS = ['Instagram','Pinterest','Google','Etsy','Bouche-à-oreille','Marché / salon','Facebook','Presse / blog'];
+  var I = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var ICONES = {
+    'Instagram': I+'<rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>',
+    'Facebook': I+'<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>',
+    'Pinterest': I+'<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><line x1="12" y1="14" x2="12" y2="21"/></svg>',
+    'Google': I+'<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    'Etsy': I+'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+    'Bouche-à-oreille': I+'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>',
+    'Marché / salon': I+'<path d="M3 9 5 4h14l2 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/></svg>',
+    'Presse / blog': I+'<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="17" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>',
+    'Autre': I+'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>'
+  };
+  var src = document.getElementById('source'), pills = document.getElementById('pills'),
+      autre = document.getElementById('autre'), input = document.getElementById('autre-input');
+
+  function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+
+  var DELAI = 1500, timer = null, choix = null, ordre = null;
+
+  var attente = document.getElementById('attente'), page = document.getElementById('page');
+  var slotA = document.getElementById('slot-attente'), slotP = document.getElementById('slot-page');
+  var auto = null, revele = false;
+
+  function reveler(){
+    if (revele) return; revele = true; clearTimeout(auto);
+    var repondu = src.classList.contains('done');
+    attente.classList.add('cachee');
+    // Répondu : la carte « Merci, c'est noté » reste dans la page. Pas répondu : la question reste dans la page.
+    if (repondu) { src.style.display = 'none'; }
+    else {
+      // Glissement : on mesure la carte avant et après le déplacement, puis on anime l'écart.
+      var avant = src.getBoundingClientRect();
+      src.style.display = ''; slotP.appendChild(src);
+      var apres = src.getBoundingClientRect();
+      src.style.position = 'relative'; src.style.zIndex = 10;
+      src.style.transition = 'none';
+      src.style.transform = 'translate(' + (avant.left - apres.left) + 'px,' + (avant.top - apres.top) + 'px)';
+      src.getBoundingClientRect();
+      src.style.transition = 'transform .8s cubic-bezier(.2,.8,.2,1)';
+      src.style.transform = '';
+    }
+    setTimeout(function(){ page.classList.add('visible'); }, 250);
+  }
+  function valider(){ clearTimeout(timer); src.classList.add('done'); setTimeout(reveler, 900); }
+
+  function render(nouvelOrdre){
+    if (nouvelOrdre || !ordre) { ordre = shuffle(OPTIONS).concat(['Autre']); choix = null; input.value=''; }
+    clearTimeout(timer);
+    src.classList.remove('done'); autre.classList.toggle('open', choix==='Autre');
+    pills.innerHTML='';
+    ordre.forEach(function(label){
+      var b=document.createElement('button'); b.type='button'; b.className='source-pill';
+      b.innerHTML = (ICONES[label]||'') + '<span>' + label + '</span>'; b.appendChild(document.createElement('span')).className='jauge';
+      if (label===choix) b.classList.add('is-active');
+      b.addEventListener('click', function(){
+        clearTimeout(timer); choix = label;
+        pills.querySelectorAll('.source-pill').forEach(function(p){p.classList.remove('is-active','is-pending');});
+        b.classList.add('is-active');
+        if(label==='Autre'){ autre.classList.add('open'); input.focus(); return; }
+        autre.classList.remove('open');
+        void b.offsetWidth; b.classList.add('is-pending');
+        timer = setTimeout(valider, DELAI);
+      });
+      pills.appendChild(b);
+    });
+  }
+  document.getElementById('autre-ok').addEventListener('click', valider);
+  input.addEventListener('keydown', function(e){ if(e.key==='Enter') valider(); });
+  document.getElementById('modifier').addEventListener('click', function(){ render(false); });
+
+  document.getElementById('passer').onclick = reveler;
+  function arrivee(){
+    revele = false; clearTimeout(auto);
+    page.classList.remove('visible'); attente.classList.remove('cachee');
+    src.style.display = ''; src.style.transition = 'none'; src.style.transform = ''; src.style.position = ''; src.style.zIndex = ''; slotA.appendChild(src); render(true);
+    auto = setTimeout(reveler, 9000); // le Merci arrive seul après 9 s
+  }
+  document.getElementById('mk-reset').onclick = arrivee;
+  document.querySelectorAll('[data-view]').forEach(function(b){
+    b.onclick=function(){
+      document.querySelectorAll('[data-view]').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on'); document.getElementById('frame').className='mk-frame '+b.dataset.view;
+    };
+  });
+  document.querySelectorAll('[data-mode]').forEach(function(b){
+    b.onclick=function(){
+      document.querySelectorAll('[data-mode]').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on'); document.body.classList.toggle('mode-retrait', b.dataset.mode==='retrait');
+    };
+  });
+  arrivee();
+</script>
+</body>
+</html>

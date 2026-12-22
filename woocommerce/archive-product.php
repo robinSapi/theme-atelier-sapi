@@ -17,8 +17,8 @@ $all_products = new WP_Query([
   'post_type' => 'product',
   'posts_per_page' => -1,
   'post_status' => 'publish',
-  'orderby' => 'menu_order date',
-  'order' => 'ASC',
+  'orderby' => 'date',
+  'order' => 'DESC',
 ]);
 
 // Pills catégorie (Chantier 3) — récupère les catégories WC avec leurs counts.
@@ -148,7 +148,11 @@ if ($imm_piece) {
 <section class="mescreations-immersion" data-immersion data-immersion-piece="<?php echo esc_attr($imm_piece); ?>" aria-label="<?php echo esc_attr($imm_title); ?>">
   <div class="mescreations-immersion__bg">
     <?php if ($imm_photo_url) : ?>
-      <img class="mescreations-immersion__bg-img" src="<?php echo esc_url($imm_photo_url); ?>" alt="" loading="eager" fetchpriority="high">
+      <?php /* Pas de photo de fond sur mobile (22/12) : on ne la télécharge pas. */ ?>
+      <picture>
+        <source media="(max-width: 768px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+        <img class="mescreations-immersion__bg-img" src="<?php echo esc_url($imm_photo_url); ?>" alt="" loading="eager" fetchpriority="high">
+      </picture>
     <?php else : ?>
       <?php echo sapi_image($imm_generic_fallback, 'full', ['alt' => '', 'class' => 'mescreations-immersion__bg-img', 'loading' => 'eager']); ?>
     <?php endif; ?>
@@ -189,20 +193,14 @@ if ($imm_piece) {
     </div>
 
     <!-- Phrase de conseil (machine à écrire au load, ne se réécrit jamais).
-         Le texte complet est dans data-immersion-phrase-text ; le JS l'écrit. -->
+         Le texte complet est dans data-immersion-phrase-text ; le JS l'écrit.
+         Il est aussi rendu ici : sur mobile il s'affiche tout de suite. -->
     <p class="mescreations-immersion__phrase" data-immersion-phrase data-immersion-phrase-text="<?php echo esc_attr($imm_phrase); ?>">
-      <span class="mescreations-immersion__phrase-content"></span>
+      <span class="mescreations-immersion__phrase-content"><?php echo esc_html($imm_phrase); ?></span>
     </p>
 
-    <!-- Bouton PRINCIPAL de l'écran d'accueil : descend jusqu'à la sélection.
-         Il remplace l'ancien indice « Découvre ta sélection », qui était un
-         petit texte gris en bas d'écran et que Robin trouvait trop discret.
-         Fond blanc plein : c'est l'action principale, elle doit primer sur le
-         bouton translucide (qui a migré au-dessus du carrousel). -->
-    <button type="button" class="mescreations-immersion__reveal-btn" data-immersion-reveal-btn hidden>
-      <?php esc_html_e('Découvrir ma sélection', 'theme-sapi-maison'); ?>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
+    <!-- Plus de bouton « Découvrir ma sélection » (20/12) : le carrousel
+         s'ouvre seul, juste après la phrase (sapi-mescreations-immersion.js). -->
   </div>
 
   <!-- Sélection : apparaît au scroll (flou photo), pièce-level rendue CÔTÉ
@@ -211,7 +209,11 @@ if ($imm_piece) {
     <div class="mescreations-immersion__selection-head">
       <?php /* [data-imm-title] : réécrit par le moment 2 — il dit la catégorie
                dès qu'elle est certaine (« ma sélection d'appliques pour… »). */ ?>
-      <span class="mescreations-immersion__selection-title" data-imm-title><?php echo esc_html($imm_title); ?></span>
+      <?php /* Photo : mobile seulement (style.css). */ ?>
+      <span class="mescreations-immersion__selection-photo"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'medium', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'loading' => 'lazy']); ?></span>
+      <div class="mescreations-immersion__selection-textes">
+        <h1 class="mescreations-immersion__selection-title" data-imm-title><?php echo esc_html($imm_title); ?></h1>
+      </div>
     </div>
 
     <div class="mescreations-immersion__slider-wrap">
@@ -270,47 +272,38 @@ if ($imm_piece) {
 
   </div>
 
-  <!-- Ouvre la modale Conseiller (questionnaire complet → sélection plus fine).
-       ⚠️ FRÈRE DE LA ZONE SÉLECTION, PLUS SON ENFANT (29/08). Il y a vécu deux
-       vies : d'abord sous la phrase de Robin, puis DANS la zone sélection —
-       ce déplacement corrigeait un défaut mobile réel, le bloc texte sortant
-       de l'écran au défilement emportait le bouton avec lui.
-       Il en sort aujourd'hui pour pouvoir remonter SUR DESKTOP à l'emplacement
-       du bouton « Découvrir ma sélection », devenu invisible une fois la
-       sélection révélée. Une feuille de style ne sait pas déplacer un élément
-       d'un conteneur à un autre : il fallait qu'il devienne voisin des deux.
-       ⚠️ SA POSITION DANS LE DOM EST CELLE DU MOBILE — après la sélection.
-       C'est desktop qui le remonte, par `order`. Écrit dans ce sens pour que
-       l'ordre de tabulation reste juste là où l'écran est le plus contraint,
-       et pour ne rien changer au parcours clavier existant.
-       Ce qu'il perd en sortant de la zone sélection, et qui lui est redonné
-       explicitement, ligne par ligne — aucun de ces trois points n'est
-       facultatif, et aucun ne se voit avant d'être en écran :
-         1. l'opacité au défilement (CSS, `--reveal`, comme la zone) ;
-         2. la cliquabilité (sapi-mescreations-immersion.js, même seuil) ;
-         3. un `z-index`, DESKTOP SEULEMENT. Il ne passait pas devant le bloc
-            texte par son ancien parent (les deux zones sont à 2) mais par
-            l'ordre du DOM. En remontant il se glisse sous ce bloc : sans le
-            `z-index: 4`, le voile sombre de la phrase salit son fond blanc et
-            le fantôme du bouton « Découvrir ma sélection » lui vole ses clics.
-            ⚠️ EN MOBILE IL RESTE SOUS LE BLOC TEXTE, et ça ne se voit que
-            parce que ce bloc est translaté hors écran au défilement. Le jour
-            où ce `-100%` est adouci, le bouton meurt sans un mot. Si ça
-            arrive : `pointer-events: none` sur `__inner` en mobile, plus rien
-            n'y est cliquable une fois le bouton blanc sorti de l'écran.
-       Et ce qu'il fallait rendre au mobile : le groupe centré dont il faisait
-       partie, reconstitué par deux marges auto (voir style.css). -->
-  <?php /* `data-modal-state` retiré : lu par personne. Le clic passe par
-           l'écouteur de sapi-mescreations-immersion.js, qui code l'état en dur. */ ?>
-  <button type="button" class="mescreations-immersion__describe" data-immersion-describe data-action="open-modal">
-    <?php esc_html_e('Décrire mon projet en détail', 'theme-sapi-maison'); ?>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-  </button>
+  <!-- « Projet personnalisé par mail » (20/12), sous le carrousel sur tous les
+       écrans. Deux états, choisis par le JS : l'invitation, puis, une fois
+       l'email donné pour CETTE pièce, « Mon conseil arrive par mail ».
+       La page est en cache : le serveur ne sait pas qui a déjà envoyé.
+       ⚠️ VOISIN de la zone sélection, pas son enfant : le bouton reste visible
+       quand le carrousel rétrécit sur un écran court. Opacité : --reveal,
+       comme la zone. Cliquabilité : sapi-mescreations-immersion.js. -->
+  <div class="mescreations-immersion__projet" data-immersion-projet>
+    <div class="mescreations-immersion__projet-etat" data-projet-etat="inviter">
+      <button type="button" class="mescreations-immersion__affiner" data-immersion-affiner>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span><?php esc_html_e('Recevoir mes conseils pour ton projet', 'theme-sapi-maison'); ?></span>
+      </button>
+    </div>
+    <div class="mescreations-immersion__projet-etat" data-projet-etat="envoye" hidden>
+      <p class="mescreations-immersion__projet-recu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span data-projet-texte></span>
+      </p>
+      <button type="button" class="mescreations-immersion__projet-lien" data-immersion-details></button>
+    </div>
+    <?php /* Mêmes deux actions que le bloc « projet entamé » de l'accueil
+             (front-page.php) : garder les libellés identiques. */ ?>
+    <div class="mescreations-immersion__projet-pied">
+      <p class="mescreations-immersion__projet-ligne"><?php esc_html_e('Par mail, après 2 questions.', 'theme-sapi-maison'); ?></p>
+      <a class="mescreations-immersion__changer" href="<?php echo esc_url(home_url('/mes-creations/')); ?>"><?php esc_html_e('Choisir une autre pièce', 'theme-sapi-maison'); ?></a>
+    </div>
+  </div>
 
   <div class="mescreations-immersion__scrollhint" data-immersion-scrollhint aria-hidden="true">
     <!-- Indice 1 : la FLÈCHE SEULE (décision Robin). Le texte « Découvre ta
-         sélection » a migré dans le bouton blanc du bloc de Robin ; le garder
-         ici ferait doublon. Il reste la suggestion du geste de scroll, pour
+         sélection » est parti avec son bouton (20/12). Il reste la suggestion du geste de scroll, pour
          qui ne lit pas les boutons. Le libellé accessible est porté par
          aria-label, puisqu'il n'y a plus de texte visible. -->
     <span class="mescreations-immersion__hint mescreations-immersion__hint--reveal mescreations-immersion__hint--arrow-only" role="button" tabindex="0" aria-label="<?php esc_attr_e('Découvrir ma sélection', 'theme-sapi-maison'); ?>">
@@ -318,7 +311,7 @@ if ($imm_piece) {
     </span>
     <!-- Indice 2 : apparaît une fois la sélection révélée (pause) → catalogue. -->
     <span class="mescreations-immersion__hint mescreations-immersion__hint--catalogue">
-      <span class="mescreations-immersion__hint-label"><?php esc_html_e('Voir le catalogue complet', 'theme-sapi-maison'); ?></span>
+      <span class="mescreations-immersion__hint-label"><?php esc_html_e('Voir toutes mes créations', 'theme-sapi-maison'); ?></span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
     </span>
   </div><!-- /.mescreations-immersion__scrollhint -->
@@ -376,16 +369,7 @@ if ($imm_piece) {
 </nav>
 <?php } // end état B immersion ?>
 
-<?php if ($imm_piece) : // ── ÉTAT B : hero artisan (h1, caché en CSS sous l'immersion). Zone cards conseiller retirée (Tâche 7, plus de sapi-cards-conseiller.js). ── ?>
-
-<section class="shop-hero-artisan">
-  <div class="shop-hero-artisan-inner">
-    <h1><?php esc_html_e('Mes créations', 'theme-sapi-maison'); ?></h1>
-  </div>
-</section>
-
-
-<?php else : // ── ÉTAT A (sans ?piece=) : le room-picker EST le hero (Tâche 4). ── ?>
+<?php if (!$imm_piece) : // ── En état B, le h1 est le titre de la sélection. ── ÉTAT A (sans ?piece=) : le room-picker EST le hero (Tâche 4). ── ?>
 
 <?php
 require_once get_template_directory() . '/inc/guide-data.php';
@@ -419,21 +403,6 @@ $picker_icons = sapi_guide_get_icons();
         </a>
       <?php endforeach; ?>
     </div>
-    <div class="room-picker-or" aria-hidden="true">
-      <span class="room-picker-or__text"><?php esc_html_e('ou', 'theme-sapi-maison'); ?></span>
-    </div>
-    <!-- Texte libre : formulaire GET natif → /mes-creations/?freetext=… ; la
-         modale s'auto-ouvre en chat sur ce param (sapi-modal-conseiller.js init).
-         Aucun JS requis ici. -->
-    <form class="room-picker-freetext" method="get" role="search" action="<?php echo esc_url(home_url('/mes-creations/')); ?>">
-      <input type="text" class="room-picker-freetext__input" name="freetext"
-             placeholder="<?php esc_attr_e('Décris ton projet en quelques mots…', 'theme-sapi-maison'); ?>"
-             maxlength="500"
-             aria-label="<?php esc_attr_e('Décris ton projet en quelques mots', 'theme-sapi-maison'); ?>">
-      <button type="submit" class="room-picker-freetext__submit" aria-label="<?php esc_attr_e('Envoyer', 'theme-sapi-maison'); ?>">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-      </button>
-    </form>
   </div>
 </section>
 
@@ -445,7 +414,7 @@ $picker_icons = sapi_guide_get_icons();
 <section class="mes-creations-catalogue" id="mes-creations-catalogue">
   <header class="mes-creations-catalogue__header">
     <h2 class="mes-creations-catalogue__title"><?php esc_html_e('Toutes mes créations', 'theme-sapi-maison'); ?></h2>
-    <p class="mes-creations-catalogue__sub"><?php esc_html_e('Le catalogue complet, classé par type de luminaire', 'theme-sapi-maison'); ?></p>
+    <p class="mes-creations-catalogue__sub"><?php esc_html_e('Le catalogue complet, entre modèles les plus vendus et nouveautés', 'theme-sapi-maison'); ?></p>
   </header>
 
   <!-- Pills catégorie (Chantier 3) — filtrage AJAX-less (toutes les cards
@@ -505,19 +474,17 @@ $picker_icons = sapi_guide_get_icons();
         'text' => 'Les bois proviennent de forêts gérées durablement (PEFC). Production locale, emballages recyclables, zéro gaspillage. Beauté et responsabilité vont de pair.',
       ],
       [
-        'icon' => '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
-        'title' => 'Service client réactif',
-        'text' => 'Une question ? Robin est là pour vous accompagner personnellement, du choix à l\'installation. Réponse rapide garantie.',
-      ],
-      [
         'icon' => '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
         'title' => 'Fabriqué avec amour à Lyon',
         'text' => 'Vous recevez bien plus qu\'un objet : vous recevez une histoire, un bout de son atelier, une pièce qui porte son attention aux détails.',
         'highlight' => true,
       ],
     ];
-    $sapi_card_zones = [[3, 6], [8, 11], [13, 16], [18, 21], [23, 26]];
-    $sapi_text_cards = [];
+    $sapi_card_zones = [[5, 6], [8, 11], [13, 16], [23, 26]];
+    /* Place fixe, après les 3 premiers luminaires : la carte « Tu hésites ? »
+       (20/12). Elle remplace « Service client réactif », qui disait la même
+       chose sans rien proposer. */
+    $sapi_text_cards = [3 => 'projet'];
     foreach ($sapi_card_zones as $i => $zone) {
       if (isset($sapi_card_contents[$i])) {
         $pos = wp_rand($zone[0], $zone[1]);
@@ -525,6 +492,48 @@ $picker_icons = sapi_guide_get_icons();
       }
     }
     $sapi_product_counter = 0;
+
+    /* Ordre de la grille (17/12) : ventes par mois, comme les pages de
+       catégorie ; accessoires à la fin ; carte cadeau au hasard parmi
+       les luminaires, comme les cartes de réassurance. Pièce choisie : les modèles
+       qui ont une photo dans cette pièce passent devant.
+       `data-ordre` garde le rang SANS la pièce : si le visiteur change de pièce sans
+       recharger, sapi-photo-swap.js reclasse à partir de lui. La carte cadeau n'en
+       porte pas : elle reste à sa place. */
+    $grille_posts = [];
+    foreach ($all_products->posts as $grille_post) $grille_posts[$grille_post->ID] = $grille_post;
+    $grille_luminaires = $grille_accessoires = $grille_cadeaux = [];
+    foreach (array_keys($grille_posts) as $grille_id) {
+      if (has_term('carte-cadeau', 'product_cat', $grille_id)) $grille_cadeaux[] = $grille_id;
+      elseif (has_term('accessoires', 'product_cat', $grille_id)) $grille_accessoires[] = $grille_id;
+      else $grille_luminaires[] = $grille_id;
+    }
+    $grille_luminaires  = sapi_ordre_ventes_par_mois($grille_luminaires);
+    $grille_accessoires = sapi_ordre_ventes_par_mois($grille_accessoires);
+    $grille_rang = array_flip(array_merge($grille_luminaires, $grille_accessoires));
+
+    $grille_piece = function_exists('sapi_mescreations_immersion_piece') ? sapi_mescreations_immersion_piece() : '';
+    if ($grille_piece) {
+      $grille_avec_photo = array_filter($grille_luminaires, function ($id) use ($grille_piece) {
+        return (bool) sapi_get_product_photo_ids($id, 'ambiance', 1, $grille_piece);
+      });
+      $grille_luminaires = array_merge($grille_avec_photo, array_diff($grille_luminaires, $grille_avec_photo));
+    }
+
+    // Carte cadeau : jamais en tête (index 2 au plus tôt), jamais collée à une
+    // carte de réassurance (celle-ci s'insère APRÈS le n-ième produit).
+    foreach ($grille_cadeaux as $grille_id) {
+      $grille_places = [];
+      for ($i = 2; $i < count($grille_luminaires); $i++) {
+        if (!isset($sapi_text_cards[$i]) && !isset($sapi_text_cards[$i + 1])) $grille_places[] = $i;
+      }
+      $grille_place = $grille_places ? $grille_places[wp_rand(0, count($grille_places) - 1)] : count($grille_luminaires);
+      array_splice($grille_luminaires, $grille_place, 0, [$grille_id]);
+    }
+
+    $all_products->posts = array_map(function ($id) use ($grille_posts) {
+      return $grille_posts[$id];
+    }, array_merge($grille_luminaires, $grille_accessoires));
     ?>
 
     <div class="product-grid" id="sapi-product-grid">
@@ -588,6 +597,7 @@ $picker_icons = sapi_guide_get_icons();
 
         // Data attributes pour le filtrage shop.js
         $data_attrs  = 'data-id="' . esc_attr($product_id) . '"';
+        if (isset($grille_rang[$product_id])) $data_attrs .= ' data-ordre="' . esc_attr($grille_rang[$product_id]) . '"';
         $data_attrs .= ' data-categories="' . esc_attr($filter_categories) . '"';
         $data_attrs .= ' data-name="' . esc_attr(strtolower(get_the_title())) . '"';
         $data_attrs .= ' data-price="' . esc_attr($filter_price) . '"';
@@ -657,6 +667,10 @@ $picker_icons = sapi_guide_get_icons();
         $sapi_product_counter++;
         if (isset($sapi_text_cards[$sapi_product_counter])) :
           $card = $sapi_text_cards[$sapi_product_counter];
+          if ($card === 'projet') {
+            sapi_render_carte_projet('carte');
+            continue;
+          }
           $card_class = 'product-text-card';
           if (!empty($card['highlight'])) $card_class .= ' product-text-card--highlight';
         ?>

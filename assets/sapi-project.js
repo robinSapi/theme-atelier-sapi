@@ -238,8 +238,7 @@
     }
 
     // Si les answers ont vraiment changé, on invalide l'advice_text précédent
-    // (il référence l'ancien projet). setAdviceText() écrit en direct via
-    // writeRaw — il ne passe pas par update() — donc pas de risque de boucle.
+    // (il référence l'ancien projet).
     var afterAnswersJson = JSON.stringify(p.answers || {});
     if (beforeAnswersJson !== afterAnswersJson) {
       p.advice_text = null;
@@ -308,24 +307,6 @@
       p.contact_subject = (typeof payload.contact_subject === 'string') ? payload.contact_subject : '';
       p.contact_message = (typeof payload.contact_message === 'string') ? payload.contact_message : '';
     }
-    p.updated_at = now;
-    var ok = writeRaw(p);
-    if (ok) notify();
-    return ok;
-  }
-
-  /**
-   * Définit le texte conseil IA (advice_text). Passer null pour l'effacer.
-   * Utilisé par la modale à la sortie d'un parcours abouti (F2a-bis).
-   */
-  function setAdviceText(text) {
-    var p = readRaw();
-    var now = Math.floor(Date.now() / 1000);
-    if (!p) {
-      p = { answers: {}, labels: {}, created_at: now, updated_at: now, session_id: null, advice_text: null };
-    }
-    if (!p.labels) p.labels = {};
-    p.advice_text = (typeof text === 'string' && text) ? text : null;
     p.updated_at = now;
     var ok = writeRaw(p);
     if (ok) notify();
@@ -659,6 +640,35 @@
     return null;
   }
 
+  /* ─────────────────────────────────────────────
+     Demandes de conseil envoyées par mail (20/12), une par pièce :
+     { ref, answers, ts, affine, recu, apres }. Séparées du projet : celui-ci est
+     remplacé à chaque nouvelle réponse et expire plus vite. Lu par
+     /mes-creations/ pour montrer « Mon conseil arrive par mail ».
+     ───────────────────────────────────────────── */
+  var CLE_DEMANDES = 'sapi_demandes';
+  var DEMANDE_JOURS = 30;
+  function lireDemandes() {
+    var d = null;
+    try { d = JSON.parse(window.localStorage.getItem(CLE_DEMANDES) || '{}'); } catch (e) { /* swallow */ }
+    if (!d || typeof d !== 'object') return {};
+    Object.keys(d).forEach(function (k) {
+      if (!d[k] || !d[k].ts || Date.now() - d[k].ts > DEMANDE_JOURS * 864e5) delete d[k];
+    });
+    return d;
+  }
+  window.sapiDemande = {
+    get: function (piece) { return (piece && lireDemandes()[piece]) || null; },
+    set: function (piece, demande) {
+      var d = lireDemandes();
+      var avant = d[piece];
+      // Même demande complétée : l'heure d'envoi d'origine reste.
+      demande.ts = (avant && avant.ref && avant.ref === demande.ref) ? avant.ts : Date.now();
+      d[piece] = demande;
+      try { window.localStorage.setItem(CLE_DEMANDES, JSON.stringify(d)); } catch (e) { /* swallow */ }
+    }
+  };
+
   // API publique
   window.sapiProject = {
     clesProjet: clesProjet,
@@ -673,7 +683,6 @@
     set: set,
     update: update,
     clear: clear,
-    setAdviceText: setAdviceText,
     setContactState: setContactState,
     subscribe: subscribe,
     pauseNotifications: pauseNotifications,

@@ -16,7 +16,7 @@
  * CE QUE FAIT CE FICHIER
  * Sur les fiches de la catégorie « accessoires » uniquement, il remplace les
  * produits similaires par des luminaires de la catégorie qui correspond
- * réellement à l'accessoire, les meilleures ventes d'abord.
+ * réellement à l'accessoire, les meilleures ventes par mois d'abord.
  *
  * Mapping, d'après l'usage décrit dans chaque fiche :
  *   - câble et douille pour lampe de chevet -> lampes à poser (1m50, interrupteur)
@@ -115,34 +115,10 @@ function sapi_related_args_requete( $exclus, $tax_clause ) {
 }
 
 /**
- * Trie des IDs produits par ventes décroissantes, date décroissante à égalité.
+ * Trie des IDs produits par ventes par mois (mesure commune à tout le site).
  */
 function sapi_related_tri_ventes( $ids, $limite ) {
-
-	$ids = array_values( array_unique( array_map( 'absint', (array) $ids ) ) );
-	if ( empty( $ids ) || $limite < 1 ) {
-		return array();
-	}
-
-	// Une seule requête pour toutes les métas : 'fields' => 'ids'
-	// n'amorce pas le cache, sinon chaque get_post_meta requêterait.
-	update_meta_cache( 'post', $ids );
-
-	$scores = array();
-	foreach ( $ids as $rang => $id ) {
-		// $rang conserve l'ordre par date, qui sert de départage.
-		$scores[ $id ] = array( (int) get_post_meta( $id, 'total_sales', true ), -$rang );
-	}
-
-	uasort(
-		$scores,
-		function ( $a, $b ) {
-			$cmp = $b[0] <=> $a[0];
-			return $cmp ? $cmp : ( $b[1] <=> $a[1] );
-		}
-	);
-
-	return array_slice( array_keys( $scores ), 0, $limite );
+	return $limite < 1 ? array() : array_slice( sapi_ordre_ventes_par_mois( (array) $ids ), 0, $limite );
 }
 
 function sapi_related_accessoires_vers_luminaires( $related, $product_id, $args ) {
@@ -176,6 +152,7 @@ function sapi_related_accessoires_vers_luminaires( $related, $product_id, $args 
 		'cable-et-douille-pour-lampe-de-chevet' => 'lampesaposer',
 		'pavillon-douille-et-cable'             => 'suspensions',
 		'pied-de-lampadaire'                    => 'lampadaires',
+		'platine-pour-applique-et-plafonniers'  => 'appliques',
 	);
 	$slug  = get_post_field( 'post_name', $product_id );
 	$cible = isset( $mapping[ $slug ] ) ? $mapping[ $slug ] : 'suspensions';

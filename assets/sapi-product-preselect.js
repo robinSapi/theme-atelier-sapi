@@ -4,8 +4,8 @@
  * Deux déclencheurs :
  *  1. AU LOAD : dès que le formulaire WooCommerce est prêt, on pose la taille et
  *     l'essence que le projet mémorisé désigne.
- *  2. ÉVÉNEMENT 'sapi:apply-product-selection', émis par la modale au clic sur
- *     « Appliquer cette sélection ».
+ *  2. ÉVÉNEMENT 'sapi:apply-product-selection', émis par l'aide rapide de la
+ *     fiche (sapi-help-pill.js) une fois les réponses données.
  *
  * Et une TROISIÈME chose, qui n'applique rien : à chaque changement du projet,
  * on réécrit l'étiquette `data-sapi-recommandation` sur le formulaire. C'est

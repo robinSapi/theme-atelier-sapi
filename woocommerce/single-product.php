@@ -205,6 +205,10 @@ get_header();
     <div class="product-slideshow-track">
       <?php foreach ($slideshow_photos as $ss_index => $ss_img_id) :
         $ss_attrs = ['class' => 'product-slideshow-img', 'alt' => get_the_title() . ' - photo ' . ($ss_index + 1)];
+        // Seule la 1re photo part avec la page. Les autres doivent rester lazy : le
+        // script du diaporama les charge une par une (voir « Chargement progressif »).
+        $ss_attrs['loading'] = $ss_index === 0 ? 'eager' : 'lazy';
+        if ($ss_index === 0) $ss_attrs['fetchpriority'] = 'high';
         if (isset($slideshow_swap_position[$ss_index])) {
           // S28 Phase 4b — slide swappable par pièce (positions 1 ou 2 ambiance)
           $ss_attrs['data-piece-swap-slide'] = (string) $slideshow_swap_position[$ss_index];
@@ -412,7 +416,7 @@ get_header();
         <div class="product-form-v2">
           <!-- Introduction aux variations -->
           <?php if ($product->is_type('variable')) : ?>
-          <p class="variations-intro">Composez votre luminaire :</p>
+          <p class="variations-intro"><?php echo $is_carte_cadeau ? 'Composez votre carte cadeau :' : ($is_accessoire ? 'Choisissez votre accessoire :' : 'Composez votre luminaire :'); ?></p>
           <?php endif; ?>
 
           <?php
@@ -429,16 +433,13 @@ get_header();
           // Le texte est mis à jour en live par sapi-help-pill.js selon sapiProject.
           if ($product->is_type('variable') && !$is_accessoire && !$is_carte_cadeau) {
             $render_help_pill = function () {
-              /* `data-action="open-modal"` : GARDÉ volontairement bien qu'aucun clic ne
-                 passe par lui (l'écouteur est dans sapi-help-pill.js). C'est le seul
-                 crochet qui permettra de réparer le retour du focus au clavier
-                 (questions_ouvertes §2.4). `data-modal-state` en revanche n'était lu
-                 par personne : la pill code son état en dur. Retiré. */
+              /* Depuis le 20/12 le clic déplie l'aide rapide juste dessous
+                 (deux questions, sans modale ni email) : sapi-help-pill.js. */
               /* 25/11/2026 : enveloppe = support des deux états (.is-ideal fond
                  blanc + coche verte / .is-reco fond sombre + bouton « Appliquer »,
                  frère de la pastille : un bouton ne peut pas en contenir un autre). */
               echo '<span class="conseiller-pill-wrap" data-help-pill-wrap>';
-              echo '<button type="button" class="conseiller-pill-secondary" id="robin-product-pill" data-action="open-modal" data-help-pill>';
+              echo '<button type="button" class="conseiller-pill-secondary" id="robin-product-pill" data-help-pill aria-expanded="false" aria-controls="sapi-aide-rapide">';
               echo '<span class="conseiller-pill-secondary__avatar">' . sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'thumbnail', ['alt' => '', 'class' => 'conseiller-pill-secondary__img', 'loading' => 'lazy']) . '</span>';
               /* Le texte normal est AUSSI porté par un attribut : le JS le
                  restaure depuis là, jamais depuis le contenu affiché. Lire le
@@ -452,6 +453,7 @@ get_header();
               echo '</button>';
               echo '<button type="button" class="conseiller-pill-apply" data-help-pill-apply hidden>' . esc_html__('Appliquer', 'theme-sapi-maison') . '</button>';
               echo '</span>';
+              echo '<div class="aide-rapide" id="sapi-aide-rapide" data-aide-rapide data-produit="' . esc_attr(get_the_title()) . '" hidden></div>';
             };
             add_action('woocommerce_before_single_variation', $render_help_pill, 5);
           }
@@ -475,8 +477,11 @@ get_header();
           ?>
         </div>
 
-        <!-- Réassurance inline (au-dessus du fold) -->
         <?php if (!$is_carte_cadeau) : ?>
+        <!-- Offre de bienvenue −10 % (inc/sapi-offre-bienvenue.php) -->
+        <?php sapi_offre_bienvenue_render(); ?>
+
+        <!-- Réassurance inline (au-dessus du fold) -->
         <div class="product-reassurance-v2">
           <?php if (!$is_accessoire) : ?>
           <div class="reassurance-item-v2">
@@ -558,7 +563,11 @@ get_header();
       $descriptif_right = function_exists('get_field') ? get_field('Descriptif') : '';
       if ($descriptif_right) : ?>
       <div class="product-why-right">
+        <?php if ($is_accessoire || $is_carte_cadeau) : ?>
         <span class="product-why-right-label">Caractéristiques</span>
+        <?php else : // luminaire : le champ Descriptif décrit le contenu du coffret (17/12/2026) ?>
+        <h3 class="product-why-right-title">Contenu du coffret</h3>
+        <?php endif; ?>
         <div class="product-why-specs">
           <?php echo wp_kses_post($descriptif_right); ?>
         </div>
@@ -792,36 +801,16 @@ get_header();
       // IMPORTANT : ne pas nommer cette variable $acf — c'est le nom du singleton global ACF !
       $has_acf = function_exists('get_field');
 
-      // ── Dimensions (champs ACF + WooCommerce en fallback) ──
+      // ── Dimensions et poids : WooCommerce seul ──
+      // Les anciennes métas ACF dimensions, poids, hauteur, largeur, profondeur
+      // ne sont plus des champs ACF (orphelines) : on ne les lit plus, sinon
+      // elles masquaient les valeurs WooCommerce, seules éditables (hub).
       $dimensions_str = '';
-      $poids = '';
-      if ($has_acf) {
-        $dimensions = get_field('dimensions');
-        $hauteur    = get_field('hauteur');
-        $largeur    = get_field('largeur');
-        $profondeur = get_field('profondeur');
-        $poids      = (string) get_field('poids');
-
-        if ($dimensions) {
-          $dimensions_str = (string) $dimensions;
-        } elseif ($hauteur || $largeur || $profondeur) {
-          $dim_parts = [];
-          if ($largeur)    $dim_parts[] = 'L ' . $largeur;
-          if ($profondeur) $dim_parts[] = 'P ' . $profondeur;
-          if ($hauteur)    $dim_parts[] = 'H ' . $hauteur;
-          $dimensions_str = implode(' × ', $dim_parts);
-        }
+      if ($product && $product->has_dimensions() && function_exists('wc_format_dimensions')) {
+        $dimensions_str = wc_format_dimensions($product->get_dimensions(false));
       }
-      if (!$dimensions_str && $product && function_exists('wc_format_dimensions')) {
-        $wc_dims = wc_format_dimensions($product->get_dimensions(false));
-        if ($wc_dims && $wc_dims !== 'N/A') {
-          $dimensions_str = $wc_dims;
-        }
-      }
-      if (!$poids) {
-        $weight = $product ? $product->get_weight() : '';
-        $poids  = $weight ? $weight . ' kg' : '';
-      }
+      $weight = $product ? $product->get_weight() : '';
+      $poids  = $weight ? $weight . ' kg' : '';
 
       // ── Champs ACF communs (avec fallbacks) ──
       $culot              = ($has_acf ? (string) get_field('culot') : '')                    ?: 'E27';
@@ -852,7 +841,16 @@ get_header();
       // Section 1 : Dimensions & Produit
       $specs_dimensions   = [];
       $specs_dimensions[] = ['label' => 'Dimensions', 'value' => $dimensions_str ?: 'Voir variations'];
-      if ($poids)                             $specs_dimensions[] = ['label' => 'Poids',              'value' => $poids];
+      // Produit variable : ligne Poids si au moins une variation a un poids,
+      // le JS la remplit au choix de la variation (carte cadeau : pas de ligne).
+      $var_has_weight = false;
+      if ($product && $product->is_type('variable')) {
+        foreach ($product->get_children() as $child_id) {
+          $child = wc_get_product($child_id);
+          if ($child && $child->get_weight() !== '') { $var_has_weight = true; break; }
+        }
+      }
+      if ($poids || $var_has_weight)          $specs_dimensions[] = ['label' => 'Poids',              'value' => $poids ?: 'Voir variations'];
       if ($is_lampadaire && $hauteur_totale)  $specs_dimensions[] = ['label' => 'Hauteur totale',     'value' => $hauteur_totale];
       if ($is_lampadaire && $hauteur_ampoule_ft) $specs_dimensions[] = ['label' => 'Hauteur ampoule', 'value' => $hauteur_ampoule_ft];
       if ($longueur_cable)                    $specs_dimensions[] = ['label' => 'Longueur câble',     'value' => $longueur_cable];
@@ -1283,8 +1281,53 @@ get_header();
       var currentSlide = 0;
       var slideDuration = 4500;
       var timer = null;
+      var demande = 0;        // dernier changement demandé : annule les précédents
+      var cible = 0;          // slide visée, même si sa photo n'est pas encore là
+      var pageChargee = document.readyState === 'complete';
+      var visible = true;     // diaporama à l'écran
+
+      // ── Chargement progressif (17/12/2026) ──
+      // Les photos sont empilées : sans ça, le navigateur les charge toutes d'un
+      // coup. Une slide sans .is-prete est en display:none (style.css), donc sa
+      // photo lazy n'est pas demandée. On ne prépare que la suivante.
+      function photoChargee(index) {
+        var img = slides[index].querySelector('img');
+        return !img || (img.complete && (slides[index].classList.contains('is-prete') || index === currentSlide));
+      }
+
+      function preparer(index) {
+        if (slides[index].classList.contains('is-prete')) return;
+        slides[index].classList.add('is-prete');
+        void slides[index].offsetWidth; // rendu à opacité 0 d'abord, pour garder le fondu
+      }
+
+      function preparerSuivante() {
+        if (pageChargee && visible) preparer((currentSlide + 1) % total);
+      }
+
+      // Clic ou tap : la photo demandée n'est peut-être pas chargée. On garde celle
+      // en cours le temps qu'elle arrive, 2,5 s au plus.
+      function allerA(index) {
+        var maDemande = ++demande;
+        cible = index;
+        clearTimeout(timer);
+        function afficher() {
+          if (maDemande !== demande) return;
+          demande++;
+          goToSlide(index);
+          timer = setTimeout(nextSlide, slideDuration);
+        }
+        preparer(index);
+        if (photoChargee(index)) { afficher(); return; }
+        var img = slides[index].querySelector('img');
+        img.addEventListener('load', afficher, { once: true });
+        img.addEventListener('error', afficher, { once: true });
+        setTimeout(afficher, 2500);
+      }
 
       function goToSlide(index) {
+        slides[currentSlide].classList.add('is-prete'); // reste rendue pendant son fondu
+        preparer(index);
         slides.forEach(function(s, i) { s.classList.toggle('is-active', i === index); });
         bars.forEach(function(b, i) {
           var fill = b.querySelector('.product-slideshow-bar__fill');
@@ -1308,10 +1351,20 @@ get_header();
           }
         });
         currentSlide = index;
+        cible = index;
+        preparerSuivante();
       }
 
+      // Défilement automatique : rien hors écran, et jamais vers une photo pas
+      // encore chargée (connexion lente), on réessaie une demi-seconde plus tard.
       function nextSlide() {
-        goToSlide((currentSlide + 1) % total);
+        var suivante = (currentSlide + 1) % total;
+        if (!visible || document.hidden || !photoChargee(suivante)) {
+          preparerSuivante();
+          timer = setTimeout(nextSlide, 500);
+          return;
+        }
+        goToSlide(suivante);
         timer = setTimeout(nextSlide, slideDuration);
       }
 
@@ -1319,24 +1372,36 @@ get_header();
       bars.forEach(function(bar, i) {
         bar.style.cursor = 'pointer';
         bar.addEventListener('click', function() {
-          clearTimeout(timer);
-          goToSlide(i);
-          timer = setTimeout(nextSlide, slideDuration);
+          allerA(i);
         });
       });
 
       // Zones tap Stories (mobile)
       slideshow.querySelectorAll('.product-slideshow-tap').forEach(function(tap) {
         tap.addEventListener('click', function() {
-          clearTimeout(timer);
           if (tap.dataset.dir === 'prev') {
-            goToSlide(currentSlide > 0 ? currentSlide - 1 : total - 1);
+            allerA(cible > 0 ? cible - 1 : total - 1);
           } else {
-            goToSlide((currentSlide + 1) % total);
+            allerA((cible + 1) % total);
           }
-          timer = setTimeout(nextSlide, slideDuration);
         });
       });
+
+      // La 2e photo attend que la page soit chargée : la 1re passe avant tout.
+      if (!pageChargee) {
+        var debloquer = function() {
+          pageChargee = true;
+          preparerSuivante();
+        };
+        window.addEventListener('load', debloquer, { once: true });
+        setTimeout(debloquer, 4000); // si un script tiers retarde « load »
+      }
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function(entries) {
+          visible = entries[entries.length - 1].isIntersecting;
+          preparerSuivante();
+        }).observe(slideshow);
+      }
 
       // Démarrer la première barre
       goToSlide(0);
@@ -1601,16 +1666,22 @@ get_header();
       if (materiauLabel) updateSpecLabel('Bois', materiauLabel);
 
       // Mettre à jour "Dimensions" — priorité aux données WooCommerce, sinon label attribut
-      if (variation.dimensions_html && variation.dimensions_html.trim()) {
-        updateSpecLabel('Dimensions', variation.dimensions_html.replace(/<[^>]*>/g, '').trim());
+      // dimensions_html / weight_html valent « ND » (N/A traduit) quand c'est vide :
+      // on se fie aux valeurs brutes de la variation, pas au texte formaté.
+      var rawDims = variation.dimensions || {};
+      var hasDims = !!(rawDims.length || rawDims.width || rawDims.height);
+      var varDims = (variation.dimensions_html || '').replace(/<[^>]*>/g, '').trim();
+      if (hasDims && varDims) {
+        updateSpecLabel('Dimensions', varDims);
       } else {
         var tailleLabel = getVariationAttributeLabel(variation, 'taille');
         if (tailleLabel) updateSpecLabel('Dimensions', tailleLabel);
       }
 
       // Mettre à jour "Poids" — priorité aux données WooCommerce formatées
-      if (variation.weight_html && variation.weight_html.trim()) {
-        updateSpecLabel('Poids', variation.weight_html.replace(/<[^>]*>/g, '').trim());
+      var varPoids = (variation.weight_html || '').replace(/<[^>]*>/g, '').trim();
+      if (variation.weight && varPoids) {
+        updateSpecLabel('Poids', varPoids);
       } else if (variation.weight) {
         updateSpecLabel('Poids', variation.weight + ' kg');
       }

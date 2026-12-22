@@ -571,8 +571,16 @@ foreach ($carousel_products as $product) {
       <span class="accueil-projet__vide"></span><span class="accueil-projet__vide"></span><span class="accueil-projet__vide"></span><span class="accueil-projet__vide"></span>
     </div>
     <div class="accueil-projet__actions">
-      <a class="accueil-projet__completer" href="<?php echo esc_url(home_url('/mes-creations/')); ?>" data-accueil-completer><?php esc_html_e('Compléter mon projet', 'theme-sapi-maison'); ?></a>
-      <button type="button" class="accueil-projet__autre" data-accueil-autre><?php esc_html_e('Choisir une autre pièce', 'theme-sapi-maison'); ?></button>
+      <a class="accueil-projet__completer" href="<?php echo esc_url(home_url('/mes-creations/')); ?>" data-accueil-completer>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span data-accueil-completer-texte><?php esc_html_e('Recevoir mes conseils pour ton projet', 'theme-sapi-maison'); ?></span>
+      </a>
+      <?php /* Mêmes deux actions que sous la sélection de /mes-creations/
+               (archive-product.php) : garder les libellés identiques. */ ?>
+      <div class="accueil-projet__pied">
+        <p class="accueil-projet__ligne" data-accueil-ligne><?php esc_html_e('Par mail, après 2 questions.', 'theme-sapi-maison'); ?></p>
+        <button type="button" class="accueil-projet__autre" data-accueil-autre><?php esc_html_e('Choisir une autre pièce', 'theme-sapi-maison'); ?></button>
+      </div>
     </div>
   </div>
 
@@ -602,17 +610,6 @@ foreach ($carousel_products as $product) {
           </a>
         <?php endforeach; ?>
       </div>
-      <div class="room-picker-or" aria-hidden="true">
-        <span class="room-picker-or__text">ou</span>
-      </div>
-      <form class="room-picker-freetext" data-room-picker-freetext>
-        <input type="text" class="room-picker-freetext__input" name="freetext"
-               placeholder="Décris ton projet en quelques mots…" maxlength="500"
-               aria-label="Décris ton projet en quelques mots">
-        <button type="submit" class="room-picker-freetext__submit" aria-label="Envoyer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-        </button>
-      </form>
     </div>
   </div>
 </section>
@@ -953,6 +950,7 @@ $process_steps = [
     <span class="newsletter__eyebrow">La lettre de l'atelier</span>
     <h2 class="newsletter__title">Reste dans la lumière</h2>
     <p class="newsletter-subtitle">Une fois par mois, je te raconte un nouveau modèle, un coin de l'atelier, une astuce déco. Pas de spam, juste l'essentiel.</p>
+    <p class="newsletter__offre" data-sapi-offre="accueil"><span>−10%</span> sur ta première commande, dans le premier email</p>
   <form class="newsletter-form" action="#" method="post" id="newsletter-form">
     <!-- Honeypot anti-spam -->
     <div style="display:none;" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
@@ -996,6 +994,12 @@ $process_steps = [
           feedback.style.color = '#018501';
           feedback.textContent = res.data.message;
           input.value = '';
+          // Remise appliquée seule au panier, et offre masquée sur les fiches produit
+          // (mêmes cookies que assets/sapi-offre-bienvenue.js).
+          var fin = '; expires=' + new Date(Date.now() + 365 * 864e5).toUTCString() + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+          document.cookie = 'sapi_pending_coupon=BIENVENUE10' + fin;
+          document.cookie = 'sapi_offre_prise=1' + fin;
+          document.dispatchEvent(new CustomEvent('sapi:offre', { detail: { etat: 'envoyee' } }));
         } else {
           feedback.style.color = '#E35B24';
           feedback.textContent = res.data.message;

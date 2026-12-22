@@ -8,8 +8,6 @@ $logo_alt = get_bloginfo('name');
 <head>
   <meta charset="<?php bloginfo('charset'); ?>">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
@@ -73,6 +71,16 @@ $logo_alt = get_bloginfo('name');
         <span class="cart-count<?php echo $cart_count === 0 ? ' cart-count--empty' : ''; ?>" aria-live="polite" aria-atomic="true"><?php echo $cart_count > 0 ? esc_html($cart_count) : ''; ?></span>
       </button>
 
+      <?php $sapi_suivi_url = function_exists('sapi_suivi_page_url') ? sapi_suivi_page_url() : ''; ?>
+      <?php if ($sapi_suivi_url) : ?>
+      <!-- Mon compte, après le panier (ordinateur ; au téléphone, dans le menu) -->
+      <a class="order-track-link" href="<?php echo esc_url($sapi_suivi_url); ?>" aria-label="<?php esc_attr_e('Mon compte', 'theme-sapi-maison'); ?>" data-tip="<?php esc_attr_e('Mon compte', 'theme-sapi-maison'); ?>">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+        </svg>
+      </a>
+      <?php endif; ?>
+
       <!-- Menu Burger Toggle -->
       <button class="menu-toggle" aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu">
         <span class="menu-burger">
@@ -86,23 +94,12 @@ $logo_alt = get_bloginfo('name');
   </div>
 
   <!-- Mobile Menu Overlay -->
-  <div class="mobile-menu-overlay" id="mobile-menu">
-    <button class="mobile-menu-close" aria-label="<?php esc_attr_e('Fermer le menu', 'theme-sapi-maison'); ?>">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      </svg>
-    </button>
+  <div class="mobile-menu-overlay mm" id="mobile-menu">
     <?php
-    wp_nav_menu([
-      'theme_location' => 'primary',
-      'container'      => 'nav',
-      'container_class' => 'mobile-menu-nav',
-      'container_aria_label' => __('Menu mobile', 'theme-sapi-maison'),
-      'menu_class'     => 'mobile-nav-menu',
-      'menu_id'        => 'mobile-nav-menu',
-      'fallback_cb'    => 'sapi_fallback_mobile_menu',
-    ]);
+    // Menu mobile (07/12/2026) : inc/sapi-menu-mobile.php
+    if (function_exists('sapi_menu_mobile_render')) {
+      sapi_menu_mobile_render($logo_url, $logo_alt, $sapi_suivi_url);
+    }
     ?>
   </div>
 

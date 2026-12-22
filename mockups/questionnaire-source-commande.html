@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette : « Comment avez-vous connu l'atelier ? » (page de confirmation)</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Square+Peg&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-white:#fff; --color-cream:#FEFDFB; --color-warm:#FBF6EA; --color-gray-light:#F1F1F1;
+    --color-gray-mid:#717171; --color-gray:#585858; --color-dark:#323232; --color-wood:#937D68;
+    --color-wood-dark:#4A3F35; --color-orange:#E35B24; --color-green:#018501;
+    --font-display:'Square Peg',Georgia,serif; --font-body:'Montserrat',sans-serif; --radius-lg:16px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#e9e5df; font-family:var(--font-body); color:var(--color-dark); }
+
+  /* Barre d'outils de la maquette (hors design) */
+  .mk-bar { position:sticky; top:0; z-index:10; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;
+    padding:.6rem 1rem; background:#2b2b2b; color:#fff; font-size:.8rem; }
+  .mk-bar button { font:inherit; padding:.35rem .8rem; border-radius:6px; border:1px solid #666; background:#3a3a3a; color:#fff; cursor:pointer; }
+  .mk-bar button.on { background:#fff; color:#2b2b2b; }
+  .mk-bar .sep { width:1px; height:20px; background:#555; margin:0 .3rem; }
+
+  .mk-frame { margin:1.5rem auto; background:var(--color-cream); transition:width .3s; box-shadow:0 2px 20px rgba(0,0,0,.08); }
+  .mk-frame.desktop { width:min(1200px, 96vw); }
+  .mk-frame.mobile  { width:390px; }
+
+  /* ===== Page de confirmation (reprise simplifiée de l'existant) ===== */
+  .sapi-thankyou-outer { max-width:1100px; margin:0 auto; padding:2rem; }
+  .merci { text-align:center; font-family:var(--font-display); font-size:5rem; color:var(--color-wood); line-height:1; margin:.5rem 0 1rem; }
+  .thankyou-hero { text-align:center; margin-bottom:2rem; }
+  .thankyou-hero h1 { font-size:1.6rem; font-weight:600; margin:0 0 .6rem; }
+  .thankyou-hero p { color:var(--color-gray); font-size:.9rem; line-height:1.6; margin:0; }
+  .thankyou-reassurance { display:flex; gap:2rem; justify-content:center; margin-bottom:2.5rem; padding:0 2rem; }
+  .thankyou-reassurance-item { display:flex; gap:.75rem; flex:1; max-width:320px; }
+  .thankyou-reassurance-item svg { flex-shrink:0; color:var(--color-wood); margin-top:2px; }
+  .thankyou-reassurance-item strong { display:block; font-size:.85rem; margin-bottom:.2rem; }
+  .thankyou-reassurance-item span { font-size:.8rem; color:var(--color-gray); line-height:1.5; }
+  .thankyou-layout { display:flex; gap:2rem; }
+  .thankyou-main { width:65%; } .thankyou-sidebar { width:35%; }
+  .thankyou-card { background:#fff; border:1px solid #e8e2d9; border-radius:var(--radius-lg); padding:2rem; }
+  .ghost { color:var(--color-gray-mid); font-size:.8rem; }
+  .ghost-line { height:10px; border-radius:5px; background:var(--color-gray-light); margin:.8rem 0; }
+
+  /* ===== NOUVEAU : carte questionnaire ===== */
+  .thankyou-source {
+    max-width:760px; margin:0 auto 2.5rem; text-align:center;
+    background:var(--color-warm); border:1px solid rgba(147,125,104,.18);
+    border-radius:var(--radius-lg); padding:1.75rem 2rem;
+  }
+  .thankyou-source h2 { margin:0 0 .3rem; font-size:1rem; font-weight:700; color:var(--color-dark); }
+  .thankyou-source .sub { margin:0 0 1.2rem; font-size:.8rem; color:var(--color-gray); }
+  .source-pills { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; }
+  .source-pill {
+    font:500 .85rem var(--font-body); color:var(--color-wood-dark); background:#fff;
+    border:1px solid rgba(147,125,104,.35); border-radius:999px; padding:.55rem 1.05rem;
+    cursor:pointer; transition:background .15s, border-color .15s, color .15s;
+  }
+  .source-pill:hover { border-color:var(--color-wood); }
+  .source-pill.is-active { background:var(--color-wood); border-color:var(--color-wood); color:#fff; }
+  .source-autre { display:none; gap:.5rem; justify-content:center; margin-top:1rem; }
+  .source-autre.open { display:flex; }
+  .source-autre input {
+    flex:1; max-width:380px; font:.85rem var(--font-body); padding:.6rem .9rem;
+    border:1px solid rgba(147,125,104,.35); border-radius:999px; background:#fff;
+  }
+  .source-autre input:focus { outline:2px solid var(--color-wood); outline-offset:1px; }
+  .source-autre button {
+    font:600 .85rem var(--font-body); color:#fff; background:var(--color-orange);
+    border:0; border-radius:999px; padding:.6rem 1.2rem; cursor:pointer;
+  }
+  .source-merci { display:none; font-size:.9rem; font-weight:600; color:var(--color-wood-dark); }
+  .source-merci svg { vertical-align:-3px; margin-right:.35rem; color:var(--color-green); }
+  .thankyou-source.done h2, .thankyou-source.done .sub, .thankyou-source.done .source-pills,
+  .thankyou-source.done .source-autre { display:none; }
+  .thankyou-source.done .source-merci { display:block; }
+
+  /* Mobile (simulé par la classe du cadre) */
+  .mobile .sapi-thankyou-outer { padding:1rem .75rem; }
+  .mobile .merci { font-size:3.6rem; }
+  .mobile .thankyou-hero h1 { font-size:1.25rem; }
+  .mobile .thankyou-reassurance { flex-direction:column; align-items:center; gap:1.2rem; padding:0 .5rem; }
+  .mobile .thankyou-reassurance-item { max-width:100%; }
+  .mobile .thankyou-source { padding:1.4rem 1rem; }
+  .mobile .source-pill { font-size:.8rem; padding:.5rem .85rem; }
+  .mobile .source-autre { flex-direction:column; align-items:stretch; }
+  .mobile .source-autre input { max-width:none; }
+  .mobile .thankyou-layout { flex-direction:column; }
+  .mobile .thankyou-main, .mobile .thankyou-sidebar { width:100%; }
+</style>
+</head>
+<body>
+
+<div class="mk-bar">
+  <strong>Maquette</strong><span class="sep"></span>
+  <button data-view="desktop" class="on">Desktop</button>
+  <button data-view="mobile">Mobile</button><span class="sep"></span>
+  <button id="mk-shuffle">Nouveau client (ordre mélangé)</button>
+  <button id="mk-reset">Réinitialiser</button>
+</div>
+
+<div class="mk-frame desktop" id="frame">
+<div class="sapi-thankyou-outer">
+
+  <div class="merci">Merci !</div>
+
+  <div class="thankyou-hero">
+    <h1>Votre luminaire va bientôt voir le jour</h1>
+    <p>Merci Camille, votre commande <strong>#4182</strong> est confirmée.<br>
+    Un email de confirmation a été envoyé à <strong>camille@exemple.fr</strong>.</p>
+  </div>
+
+  <div class="thankyou-reassurance">
+    <div class="thankyou-reassurance-item">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <div><strong>On fabrique dès que possible</strong><span>Votre pièce sera préparée avec soin dans l'atelier lyonnais de Robin</span></div>
+    </div>
+    <div class="thankyou-reassurance-item">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <div><strong>Contactez Robin si besoin</strong><span>Robin est disponible pour toute question sur votre commande</span></div>
+    </div>
+    <div class="thankyou-reassurance-item">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      <div><strong>Suivi de livraison par email</strong><span>Vous recevrez un email avec le suivi dès l'expédition</span></div>
+    </div>
+  </div>
+
+  <!-- ===== NOUVEAU ===== -->
+  <section class="thankyou-source" id="source" aria-labelledby="source-titre">
+    <h2 id="source-titre">Comment avez-vous connu l'atelier ?</h2>
+    <p class="sub">Un clic suffit, et ça aide beaucoup Robin.</p>
+    <div class="source-pills" id="pills" role="group" aria-labelledby="source-titre"></div>
+    <div class="source-autre" id="autre">
+      <input type="text" id="autre-input" maxlength="200" placeholder="Dites-nous en deux mots…" aria-label="Précisez">
+      <button type="button" id="autre-ok">Envoyer</button>
+    </div>
+    <p class="source-merci" aria-live="polite">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>Merci, c'est noté !
+    </p>
+  </section>
+  <!-- ===== /NOUVEAU ===== -->
+
+  <div class="thankyou-layout">
+    <div class="thankyou-main"><div class="thankyou-card">
+      <span class="ghost">Détail de la commande (inchangé)</span>
+      <div class="ghost-line"></div><div class="ghost-line" style="width:70%"></div><div class="ghost-line" style="width:85%"></div>
+    </div></div>
+    <div class="thankyou-sidebar"><div class="thankyou-card">
+      <span class="ghost">Adresse (inchangée)</span>
+      <div class="ghost-line"></div><div class="ghost-line" style="width:60%"></div>
+    </div></div>
+  </div>
+
+</div>
+</div>
+
+<script>
+  var OPTIONS = ['Instagram','Pinterest','Google','Etsy','Bouche-à-oreille','Marché / salon','Facebook','Presse / blog'];
+  var src = document.getElementById('source'), pills = document.getElementById('pills'),
+      autre = document.getElementById('autre'), input = document.getElementById('autre-input');
+
+  function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+
+  function render(){
+    src.classList.remove('done'); autre.classList.remove('open'); input.value='';
+    pills.innerHTML='';
+    shuffle(OPTIONS).concat(['Autre']).forEach(function(label){
+      var b=document.createElement('button'); b.type='button'; b.className='source-pill'; b.textContent=label;
+      b.addEventListener('click', function(){
+        pills.querySelectorAll('.source-pill').forEach(function(p){p.classList.remove('is-active');});
+        b.classList.add('is-active');
+        if(label==='Autre'){ autre.classList.add('open'); input.focus(); return; }
+        autre.classList.remove('open');
+        setTimeout(function(){ src.classList.add('done'); }, 250);
+      });
+      pills.appendChild(b);
+    });
+  }
+  document.getElementById('autre-ok').addEventListener('click', function(){ src.classList.add('done'); });
+  input.addEventListener('keydown', function(e){ if(e.key==='Enter') src.classList.add('done'); });
+
+  document.getElementById('mk-shuffle').onclick = render;
+  document.getElementById('mk-reset').onclick = render;
+  document.querySelectorAll('[data-view]').forEach(function(b){
+    b.onclick=function(){
+      document.querySelectorAll('[data-view]').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on'); document.getElementById('frame').className='mk-frame '+b.dataset.view;
+    };
+  });
+  render();
+</script>
+</body>
+</html>

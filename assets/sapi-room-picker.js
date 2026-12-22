@@ -9,11 +9,9 @@
  * Les deux premiers portent `[data-room-picker]`, le troisième
  * `[data-mes-creations-picker]` — ce fichier accepte les deux.
  *
- * Deux rôles :
- *   1. le champ texte libre redirige vers /mes-creations/?freetext=… — sur les
- *      deux premiers seulement, le troisième étant un formulaire GET natif ;
- *   2. si un projet est déjà en mémoire, on ajoute une ligne de rappel
- *      au-dessus des cases, sur les trois (variante A, décision Robin du 28/08).
+ * Son rôle : si un projet est déjà en mémoire, ajouter une ligne de rappel
+ * au-dessus des cases, sur les trois (variante A, décision Robin du 28/08).
+ * Sur l'accueil, il remplit aussi la sélection du projet en cours.
  */
 (function () {
   'use strict';
@@ -23,31 +21,6 @@
 
   function pickers() {
     return document.querySelectorAll('[data-room-picker], [data-mes-creations-picker]');
-  }
-
-  /* ─────────────────────────────────────────────
-     Le champ texte libre
-     ───────────────────────────────────────────── */
-  function brancherTexteLibre(picker) {
-    var forms = picker.querySelectorAll('[data-room-picker-freetext]');
-    forms.forEach(function (form) {
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var input = form.querySelector('input[name="freetext"]');
-        var text = (input && input.value || '').trim();
-        if (!text) return;
-        /* On transporte l'origine, comme les cartes de pièce juste à côté :
-           sans elle, ces visiteurs se confondent avec une arrivée directe.
-           ⚠️ Ne concerne QUE l'accueil et Conseils éclairés. Le champ libre du
-           troisième sélecteur, sur /mes-creations/, est un formulaire GET natif
-           sans JavaScript : il ne passe pas par ici, ne porte pas `from`, et sa
-           provenance est déduite du chemin côté modale. */
-        var origine = picker.getAttribute('data-room-picker-from') || '';
-        var url = CREATIONS_URL + '?freetext=' + encodeURIComponent(text)
-                + (origine ? '&from=' + encodeURIComponent(origine) : '');
-        window.location.href = url;
-      });
-    });
   }
 
   /* ─────────────────────────────────────────────
@@ -96,9 +69,7 @@
 
     /* Garde d'idempotence, pour CE bloc seulement. La production sert les
        scripts via un cache qui peut les combiner : sans elle, une double
-       exécution poserait deux rappels. (`brancherTexteLibre`, lui, n'est pas
-       protégé — un double écouteur `submit` y serait sans conséquence, le
-       premier redirigeant déjà la page.) */
+       exécution poserait deux rappels. */
     if (picker.querySelector('[data-picker-reprise]')) return;
 
     var cases = picker.querySelector('.room-picker-cards');
@@ -177,10 +148,19 @@
     if (!answers.piece || !possessifs[answers.piece] || !CFG.ajaxUrl) { afficherSelecteur(); return; }
     section.classList.add('has-projet');
 
-    // « Compléter mon projet » : la page de sélection, modale ouverte sur la prochaine question.
+    // « Recevoir mes conseils » : la page de sélection, fenêtre « projet par mail » ouverte.
     var completer = bloc.querySelector('[data-accueil-completer]');
     var href = adresseDeReprise();
-    if (completer && href) completer.href = href + (href.indexOf('?') === -1 ? '?' : '&') + 'completer=1';
+    if (completer && href) completer.href = href + (href.indexOf('?') === -1 ? '?' : '&') + 'affiner=1';
+    /* Email déjà donné pour cette pièce : même libellé que sur /mes-creations/
+       (majProjet, sapi-mescreations-immersion.js), on ne redemande pas. */
+    var demande = window.sapiDemande ? window.sapiDemande.get(answers.piece) : null;
+    if (demande && demande.ref) {
+      var libelle = bloc.querySelector('[data-accueil-completer-texte]');
+      var ligne = bloc.querySelector('[data-accueil-ligne]');
+      if (libelle) libelle.textContent = demande.affine ? 'Modifier mes réponses' : 'Donner plus de détails';
+      if (ligne) ligne.hidden = true;
+    }
 
     var fd = new FormData();
     fd.append('action', 'sapi_accueil_selection');
@@ -192,11 +172,8 @@
         if (!d || !d.count || !d.html) { afficherSelecteur(); return; }
         var titre = bloc.querySelector('[data-accueil-titre]');
         if (titre && d.title) titre.textContent = d.title;
-        /* Le conseil rédigé pour CE projet s'il existe (court), sinon la
-           phrase de Robin pour la pièce. */
-        var conseil = (typeof projet.advice_text === 'string' && projet.advice_text.length <= 400) ? projet.advice_text : '';
         var phrase = bloc.querySelector('[data-accueil-phrase]');
-        if (phrase) phrase.textContent = conseil || d.phrase || '';
+        if (phrase) phrase.textContent = d.phrase || '';
         var cartes = bloc.querySelector('[data-accueil-cartes]');
         if (cartes) cartes.innerHTML = d.html; // rendu serveur, mêmes cards que /mes-creations/
       })
@@ -215,7 +192,6 @@
     var liste = pickers();
     if (!liste.length) return; // pas de sélecteur sur cette page
     liste.forEach(function (picker) {
-      brancherTexteLibre(picker);
       poserRappel(picker);
     });
   }

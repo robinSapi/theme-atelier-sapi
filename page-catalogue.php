@@ -204,11 +204,8 @@ function sapi_catalogue_render_specs($sections) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Catalogue — <?php echo esc_html(get_bloginfo('name')); ?></title>
-<?php // Montserrat via Google Fonts (comme le reste du site ; Square Peg reste local — fix Safari).
-      // Ressources de police EXTERNES : ne créent aucun chemin vers le site (étanchéité préservée). ?>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;900&display=swap">
+<?php // Montserrat et Square Peg : polices locales déclarées dans assets/catalogue.css
+      // (plus de Google Fonts depuis le 01/12/2026). ?>
 <?php wp_print_styles(['sapi-catalogue']); ?>
 </head>
 <body class="catalogue-b2b<?php echo $show_prices ? ' has-prices' : ''; ?>">

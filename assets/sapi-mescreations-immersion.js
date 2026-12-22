@@ -49,8 +49,9 @@
       phrase:        section.querySelector('[data-immersion-phrase]'),
       phraseText:    '',
       phraseContent: section.querySelector('.mescreations-immersion__phrase-content'),
-      describe:      section.querySelector('[data-immersion-describe]'),
-      revealBtn:     section.querySelector('[data-immersion-reveal-btn]'),
+      projet:        section.querySelector('[data-immersion-projet]'),
+      affiner:       section.querySelector('[data-immersion-affiner]'),
+      details:       section.querySelector('[data-immersion-details]'),
       selection:     section.querySelector('[data-immersion-selection]'),
       slider:        section.querySelector('[data-immersion-slider]'),
       prev:          section.querySelector('[data-immersion-prev]'),
@@ -59,19 +60,16 @@
       scrollhint:    section.querySelector('[data-immersion-scrollhint]')
     };
     if (els.phrase) els.phraseText = els.phrase.getAttribute('data-immersion-phrase-text') || '';
-    var genericPhrase = els.phraseText; // conseil générique par pièce (repli si l'IA échoue)
-    // Au chargement : si un commentaire IA personnalisé existe déjà pour CETTE
-    // pièce (ex. après rechargement suite à un changement de pièce dans la
-    // modale), on le tape d'emblée au lieu du générique.
-    try {
-      var proj0 = (window.sapiProject && window.sapiProject.get) ? window.sapiProject.get() : null;
-      if (proj0 && typeof proj0.advice_text === 'string' && proj0.advice_text &&
-          proj0.answers && proj0.answers.piece === (config.piece || '')) {
-        els.phraseText = proj0.advice_text;
-      }
-    } catch (e) { /* swallow */ }
 
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ── Mobile : page directe (22/12, maquette « Conseiller : ma sélection
+       sur mobile ») ─ Titre, phrase et sélection sont visibles dès l'arrivée :
+       ni scène épinglée, ni frappe, ni ancrage au défilement. La mise en page
+       est dans style.css, au MÊME point de rupture (768 px). Lu à chaque
+       appel : une tablette qu'on tourne change de mode sans recharger. */
+    var ecranMobile = window.matchMedia ? window.matchMedia('(max-width: 768px)') : { matches: false };
+    function pageDirecte() { return ecranMobile.matches; }
     var typeTimer = null;
     var seqTimers = [];
     function later(fn, ms) { var t = setTimeout(fn, ms); seqTimers.push(t); return t; }
@@ -84,9 +82,10 @@
        la frappe démarre compte tout autant (voir `attenteFrappe`, en bas de la
        séquence) : c'est du temps où il ne se passe RIEN, donc du temps qui
        paraît plus long que la frappe elle-même. Descendre les deux ensemble.
-       ⚠️ Plancher raisonnable : sous ~15 ms la lecture ne suit plus, on ne voit
-       plus une main qui écrit mais un bloc qui apparaît par saccades. */
-    var CHAR_DELAY = 22;
+       Passée à 12 ms le 20/12 (demande de Robin, maquette validée) : la même
+       phrase s'écrit en moins de 2 secondes, puis le carrousel s'ouvre seul. */
+    var CHAR_DELAY = 12;
+    var ATTENTE_OUVERTURE = 500; // ms entre la dernière lettre et l'ouverture du carrousel
 
     /* ─────────────────────────────────────────────
        « J'ai compris, montre-moi » — sauter la frappe
@@ -96,7 +95,7 @@
 
        ⚠️ ON N'INTERCEPTE RIEN. Aucun `preventDefault`, aucun `stopPropagation`,
        et l'écoute est passive là où le navigateur le permet. Un clic sur
-       « Décrire mon projet en détail » termine donc le texte ET ouvre la
+       un bouton du hero termine donc le texte ET ouvre la
        modale — dans cet ordre, parce que `pointerdown` précède toujours
        `click`. L'ordre compte : le texte se termine (et déverrouille le
        défilement) AVANT que la modale ne pose son propre verrou. L'inverse
@@ -169,6 +168,7 @@
       charSpans = [];
       if (!els.phraseContent) return;
       els.phraseContent.innerHTML = '';
+      els.phraseContent.classList.add('is-prete');
       if (!text) return;
       var words = text.split(' ');
       var frag = document.createDocumentFragment();
@@ -241,70 +241,106 @@
       });
     }
 
-    /* ── Commentaire IA personnalisé (fin de questionnaire modale) ──
-       La modale émet 'sapi:advice-loading' DÈS le début du calcul (encore
-       ouverte) → on vide la phrase et on affiche un loader 3 points. Puis
-       'sapi:advice-ready' avec le texte → on le tape (ou repli générique). */
-    function showPhraseDots() {
-      if (!els.phraseContent) return;
-      /* ⚠️ PENDANT QUE ROBIN RÉFLÉCHIT, IL N'Y A RIEN À SAUTER. Un saut armé
-         ici n'effacerait pas les points — il ne toucherait qu'à des lettres
-         déjà retirées du DOM — mais il appellerait `done` en avance, et `done`
-         c'est le bouton blanc. On le verrait donc réapparaître PENDANT que
-         l'IA rédige, c'est-à-dire exactement ce que `hideRevealBtn` empêche
-         trois lignes plus haut : proposer une sélection qui n'est pas encore
-         la bonne. */
-      desarmerSaut();
-      clearInterval(typeTimer);
-      charSpans = [];
-      els.phraseContent.innerHTML =
-        '<span class="mescreations-immersion__dots" role="status" aria-label="Robin rédige son conseil">' +
-        '<span></span><span></span><span></span></span>';
+    /* ── Le carrousel s'ouvre seul, une fois la phrase écrite (20/12) ──────
+       Remplace le bouton « Découvrir ma sélection ». On n'emmène jamais
+       quelqu'un qui a déjà bougé, ni derrière un panneau ouvert : il faut être
+       resté sur la première étape, défilement libre. */
+    var ouvertureTimer = null;
+    function ouvrirCarrousel(attente) {
+      /* Mouvement réduit : la phrase s'affiche d'un coup, l'emmener 0,5 s après
+         la rendrait illisible. La flèche du bas suffit. */
+      if (reduceMotion) return;
+      clearTimeout(ouvertureTimer);
+      ouvertureTimer = setTimeout(function () {
+        if (pageDirecte() || scrollLocked() || progScroll) return;
+        var stops = stopPositions();
+        /* « Plus bas que la 1re étape », et pas « ailleurs que sur elle » : un
+           bandeau au-dessus du hero (congés) décale l'étape vers le bas, la
+           page arrive alors AU-DESSUS et le carrousel ne s'ouvrait jamais. */
+        if (!stops || window.pageYOffset > stops[0] + 8) return;
+        scrollToReveal();
+      }, attente == null ? ATTENTE_OUVERTURE : attente);
     }
-    function retypePhrase(text, done, instantane) {
-      els.phraseText = text || '';
-      buildChars(els.phraseText);
-      revealChars(done, instantane);
+
+    /* ── « Projet personnalisé par mail » sous le carrousel (20/12) ─────────
+       Avant l'email : « Affiner ma sélection » ouvre les questions, pièce déjà
+       connue. Après : la demande mémorisée pour cette pièce (`sapiDemande`,
+       dans sapi-project.js) change le texte et propose de la compléter. */
+    function demandeEnCours() {
+      return window.sapiDemande ? window.sapiDemande.get(config.piece || '') : null;
     }
-    /* Le bouton blanc suit le texte : il s'efface pendant que l'IA rédige, et
-       ne revient qu'une fois la phrase ÉCRITE — exactement comme à l'arrivée
-       sur la page. Le proposer pendant que les trois points tournent laisserait
-       découvrir une sélection qui n'est pas encore la bonne. */
-    function hideRevealBtn() { if (els.revealBtn) els.revealBtn.classList.remove('is-in'); }
-    function showRevealBtn() { if (els.revealBtn) els.revealBtn.classList.add('is-in'); }
-    var advicePending = false; // true entre 'advice-loading' et 'advice-ready' (questionnaire terminé)
-    document.addEventListener('sapi:advice-loading', function () {
-      advicePending = true;
-      if (els.phraseContent) showPhraseDots();
-    });
-    document.addEventListener('sapi:advice-ready', function (e) {
-      advicePending = false;
-      var advice = (e && e.detail && typeof e.detail.advice === 'string') ? e.detail.advice.trim() : '';
-      /* Révélation SIMULTANÉE (décision Robin) : la sélection a été préchargée
-         pendant le calcul IA mais volontairement PAS affichée. On la libère ici,
-         à l'instant où le conseil est prêt → le texte et les nouvelles cards
-         arrivent ensemble, jamais la sélection en avance sur le conseil.
-         Sûr par construction : fetchAdviceFromIA a un timeout de 25 s et un
-         .catch qui résout à null → cet événement est TOUJOURS émis, échec IA
-         compris. Aucun risque de sélection bloquée indéfiniment. */
-      flushPendingSelection();
-      if (!els.phraseContent) { showRevealBtn(); return; }
-      retypePhrase(advice || genericPhrase, showRevealBtn);
+    function ouvrirProjet(extra, bouton) {
+      var detail = { state: 'projet', piece: config.piece || '', origine: 'selection', trigger: bouton };
+      Object.keys(extra || {}).forEach(function (k) { detail[k] = extra[k]; });
+      document.dispatchEvent(new CustomEvent('sapi:open-modal', { detail: detail }));
+    }
+    var TROIS_JOURS = 3 * 864e5; // promesse du mail ; après, la page ne sait pas s'il est parti
+    function majProjet() {
+      if (!els.projet) return;
+      var d = demandeEnCours();
+      els.projet.querySelector('[data-projet-etat="inviter"]').hidden = !!d;
+      els.projet.querySelector('[data-projet-etat="envoye"]').hidden = !d;
+      if (!d) return;
+      els.projet.querySelector('[data-projet-texte]').textContent =
+        d.apres ? 'C’est noté, je regarde tes nouvelles réponses.'
+        : d.recu ? 'Mon conseil est dans ta boîte mail.'
+        : Date.now() - d.ts > TROIS_JOURS ? 'Pas encore reçu mon conseil ? Regarde dans tes indésirables.'
+        : d.affine ? 'C’est noté, j’en tiens compte dans mon conseil par mail.'
+        : 'Mon conseil arrive par mail.';
+      if (els.details) {
+        els.details.hidden = !d.ref; // sans référence, rien à compléter
+        els.details.textContent = d.affine ? 'Modifier mes réponses' : 'Donner plus de détails';
+      }
+    }
+    if (els.affiner) els.affiner.addEventListener('click', function () { ouvrirProjet(null, els.affiner); });
+    if (els.details) els.details.addEventListener('click', function () {
+      var d = demandeEnCours();
+      if (!d || !d.ref) return;
+      ouvrirProjet({ suite: d.affine ? 'tout' : 'details', ref: d.ref, answers: d.answers || config.answers }, els.details);
     });
 
-    /* Bouton « Décrire mon projet en détail » → ouvre la modale Conseiller
-       (questionnaire complet) pour un produit plus adapté. */
-    function openModale() {
-      /* `trigger` : c'est ce bouton qui doit reprendre le focus quand la
-         modale se referme. Voir la note dans sapi-modal-conseiller.js. */
-      document.dispatchEvent(new CustomEvent('sapi:open-modal', {
-        detail: { state: 's0', trigger: els.describe || null }
-      }));
-    }
-    if (els.describe) els.describe.addEventListener('click', openModale);
-    // Le bouton blanc fait ce que faisait l'indice du bas : descendre jusqu'à
-    // la sélection. Il vise la position d'ancrage 2, donc il arrive pile.
-    if (els.revealBtn) els.revealBtn.addEventListener('click', function () { scrollToReveal(); });
+    /* Arrivée par « Revoir ma sélection » (mails) : le serveur a mis les
+       dernières réponses dans l'adresse et la référence après le #. On la
+       mémorise, ce qui fait marcher le lien sur un autre appareil, puis on la
+       retire de l'adresse. `.recu` : le mail de conseil est déjà parti ;
+       `.apres` : et des détails ont été donnés depuis. */
+    var arriveeDirecte = false;
+    try {
+      var m = /^#demande=(\d+-[a-f0-9]{24})(\.recu|\.apres)?$/.exec(window.location.hash || '');
+      if (m && window.sapiDemande) {
+        var connue = demandeEnCours();
+        var rep = config.answers || { piece: config.piece };
+        window.sapiDemande.set(config.piece, {
+          ref: m[1], answers: rep, recu: m[2] ? 1 : 0, apres: m[2] === '.apres' ? 1 : 0,
+          affine: (rep.style || rep.hauteur || (connue && connue.ref === m[1] && connue.affine)) ? 1 : 0
+        });
+        arriveeDirecte = true;
+        window.history.replaceState({}, '', window.location.pathname + window.location.search);
+      }
+      // « Voir ma sélection », juste après l'email (sapi-modal-conseiller.js).
+      if (window.sessionStorage.getItem('sapi_selection_directe') === (config.piece || '')) arriveeDirecte = true;
+      window.sessionStorage.removeItem('sapi_selection_directe');
+    } catch (e) { /* swallow */ }
+    majProjet();
+    /* « Affiner ma sélection » sur l'accueil : on arrive sur le carrousel,
+       fenêtre ouverte sur les questions. ⚠️ 900 ms : après le second calage du
+       carrousel (650 ms), qui ne se fait pas quand la fenêtre est ouverte. */
+    try {
+      var adresse = new URL(window.location.href);
+      if (adresse.searchParams.has('affiner')) {
+        adresse.searchParams.delete('affiner');
+        window.history.replaceState({}, '', adresse.pathname + adresse.search + adresse.hash);
+        arriveeDirecte = true;
+        setTimeout(function () {
+          var bouton = demandeEnCours() && els.details && !els.details.hidden ? els.details : els.affiner;
+          if (bouton) bouton.click();
+        }, 900);
+      }
+    } catch (e) { /* swallow */ }
+    // Email donné puis modale fermée sans recharger, ou demande faite dans un autre onglet.
+    document.addEventListener('sapi:conseiller-closed', majProjet);
+    document.addEventListener('sapi:demande-memorisee', majProjet);
+    window.addEventListener('storage', majProjet);
 
     /* Indices du bas cliquables : « Découvre ta sélection » → scrolle pour
        révéler la sélection ; « Voir le catalogue complet » → scrolle au
@@ -340,6 +376,11 @@
     }
     function scrollToCatalogue() {
       if (progScroll) return;
+      if (pageDirecte()) {
+        var y = catalogueSnapY();
+        if (y != null) programmaticScrollTo(y);
+        return;
+      }
       var stops = stopPositions();
       if (!stops) return;
       lastStopIndex = 2;
@@ -437,6 +478,8 @@
     function currentIndex() {
       var offs = cardOffsets();
       if (!offs.length) return 0;
+      // En butée à droite, c'est la dernière card, même si elle ne peut pas venir se caler à gauche.
+      if (sliderEl.scrollLeft > 0 && sliderEl.scrollLeft >= sliderEl.scrollWidth - sliderEl.clientWidth - 2) return offs.length - 1;
       var cur = sliderEl.scrollLeft, idx = 0, best = Infinity;
       offs.forEach(function (o, i) { var d = Math.abs(o - cur); if (d < best) { best = d; idx = i; } });
       return idx;
@@ -509,20 +552,6 @@
     setTimeout(function () { buildDots(); updateArrows(); }, 600);
     window.addEventListener('resize', function () { buildDots(); updateArrows(); oublierEtapes(); }, { passive: true });
 
-    /* ── Moment 2 (refonte filtrage) : à la FERMETURE de la modale Conseiller,
-       window.sapiProject émet UNE notification (resume) avec les réponses
-       finales. On re-filtre + classe CÔTÉ SERVEUR (même moteur que le
-       chargement) et on remplace les cards du slider. On ignore « pièce seule »
-       (état initial / modale sans affinage) et les répétitions identiques. ── */
-    /* Baseline de dédup = ce que le SERVEUR a déjà rendu, c.-à-d. la sélection
-       pour la pièce seule (archive-product.php : $imm_answers = ['piece' => …]).
-       Ainsi « aucun changement » est détecté par la signature, et un changement
-       de pièce (recommencer le projet) produit une signature différente → recharge. */
-
-    /* Le fetch et l'AFFICHAGE sont volontairement séparés. Au moment 2 on veut
-       précharger la sélection pendant que l'IA calcule (les deux attentes se
-       recouvrent) mais ne la révéler qu'avec le conseil — d'où fetch d'un côté,
-       apply de l'autre, reliés par pendingSelection. */
     function fetchSelectionHtml(answers) {
       if (!sliderEl || !config.ajaxUrl) return Promise.resolve(null);
       var fd = new FormData();
@@ -591,18 +620,11 @@
     /* ── AU CHARGEMENT : affiner la sélection avec TOUT le projet ──────────
        ⚠️ LA PAGE NE CONNAÎT QUE LA PIÈCE. Le rendu serveur part de
        `['piece' => $imm_piece]` et rien d'autre (archive-product.php) : c'est
-       une sélection « niveau pièce », prévue pour être affinée ensuite par le
-       moment 2, quand la modale se ferme sans recharger la page.
-       Or depuis qu'un projet sans pièce peut RECHARGER vers `?piece=`, ce
-       moment 2 n'a jamais lieu : la page arrive neuve, avec la seule pièce.
-       Défaut constaté par Robin : le conseil disait « ma sélection d'appliques
-       pour ton couloir » — juste, il tenait compte de la sortie murale — tandis
-       que le slider affichait les suspensions génériques de l'entrée. Le texte
-       et les images ne parlaient pas du même projet.
-       On rejoue donc ici l'affinage, à partir du projet mémorisé, en réutilisant
-       exactement le mécanisme du moment 2 (même endpoint, même dédup). Le
-       carrousel est invisible à ce stade (`--reveal` à 0), donc le remplacement
-       ne se voit pas.
+       une sélection « niveau pièce ».
+       Défaut constaté par Robin : le conseil parlait d'appliques pour son
+       couloir tandis que le slider affichait des suspensions génériques. On
+       affine donc ici à partir du projet mémorisé. Le carrousel est invisible à
+       ce stade (`--reveal` à 0), le remplacement ne se voit pas.
        La signature de dédup fait le tri : si le projet ne contient que la
        pièce, elle est identique à la baseline et rien n'est demandé.
        ⚠️ Cette comparaison ne fonctionnait PAS avant le 27/08 : l'appel
@@ -633,193 +655,9 @@
       });
     }
 
-    /* Sélection préchargée en attente du conseil IA : { promise, sig }. */
-    var pendingSelection = null;
-    function flushPendingSelection() {
-      if (!pendingSelection) return;
-      var p = pendingSelection;
-      pendingSelection = null;
-      p.promise.then(function (data) { applySelectionHtml(data, p.sig); });
-    }
-
-    /* Questionnaire terminé : l'appel IA vient de partir et la modale est encore
-       ouverte (il reste ~1,9 s d'animation de sortie). On lance la sélection MAINTENANT
-       pour que ses ~300 ms disparaissent dans cette fenêtre : au moment où le
-       conseil arrive, les cards sont déjà prêtes et la révélation est instantanée. */
-    document.addEventListener('sapi:advice-loading', function (e) {
-      var answers = (e && e.detail && e.detail.answers) ? e.detail.answers : null;
-      if (!answers || !answers.piece) return;
-      // Pièce différente → la page sera rechargée : précharger ne servirait à rien.
-      if (answers.piece !== (config.piece || '')) return;
-      var sig = signatureCanonique(answers); // même ordre que la baseline serveur
-      if (sig === lastAnswersSig) return; // identique à ce qui est déjà affiché
-      pendingSelection = { promise: fetchSelectionHtml(answers), sig: sig };
-
-      /* Remontée IMMÉDIATE, pendant que la modale est encore à l'écran.
-         Avant, on attendait sa fermeture (`sapi:conseiller-closed`, ~1,9 s plus
-         tard) : le visiteur restait donc quelques secondes devant l'ANCIENNE
-         sélection, déjà périmée. Robin : « ça fait bizarre ».
-         On ne pouvait pas simplement scroller : la modale tient le verrou
-         (`overflow: hidden` sur html+body) et un scrollTo n'aurait aucun effet.
-         Mais elle COUVRE l'écran — donc on peut lever le verrou le temps d'un
-         saut instantané, que personne ne voit, et le remettre aussitôt. Quand
-         la modale s'efface, la page est déjà en haut, sur les trois points.
-         Aucun mouvement visible : c'est mieux qu'une remontée animée. */
-      hideRevealBtn();
-      if (track) {
-        var html = document.documentElement, body = document.body;
-        var hPrev = html.style.overflow, bPrev = body.style.overflow;
-        html.style.overflow = ''; body.style.overflow = '';
-        jumpTo(Math.round(track.getBoundingClientRect().top + window.pageYOffset));
-        /* ⚠️ DIRE À L'ANCREUR OÙ L'ON VIENT D'ATTERRIR. Depuis le 29/08 il
-           mémorise l'étape au lieu de l'oublier en sortie de plage : sans cette
-           ligne, quelqu'un qui ouvre la modale depuis le catalogue garde un
-           index à 2, et l'ancreur conclut « il vient de remonter de deux
-           crans » — il redescendrait la page sur le carrousel juste après ce
-           saut, au moment le plus scénographié. */
-        lastStopIndex = 0;
-        html.style.overflow = hPrev; body.style.overflow = bPrev;
-      }
-    });
-
-    function refreshSelection(answers, sig) {
-      fetchSelectionHtml(answers).then(function (data) { applySelectionHtml(data, sig); });
-    }
-
-    /* ── Chorégraphie rejouée à chaque affinage (demande produit de Robin) ──
-       Sans ça, on restait scrollé sur l'ANCIENNE sélection pendant que l'IA
-       calculait : on la donnait donc à voir alors qu'elle était déjà périmée. On
-       remonte en haut du track → --reveal repasse à 0 → il ne reste que le décor,
-       les 3 points de chargement et le futur texte en grand. Le visiteur re-scrolle
-       ensuite pour découvrir la nouvelle sélection, exactement comme à l'arrivée.
-       Effet de bord recherché : le swap des cards (sur 'advice-ready') se fait
-       alors HORS ÉCRAN.
-
-       ⚠️ CE CHEMIN N'EST PLUS LE PRINCIPAL. Quand le questionnaire est TERMINÉ,
-       la remontée se fait maintenant beaucoup plus tôt, d'un saut instantané et
-       invisible derrière la modale, dès 'sapi:advice-loading' (voir ce
-       listener). Ce qui reste ici sert :
-         · à l'ABANDON en cours de questionnaire, où aucun conseil n'est calculé
-           et où 'advice-loading' n'est donc jamais émis ;
-         · de filet, si le saut invisible n'a pas eu lieu.
-       Dans le cas terminé, `rewindToTop()` ne fait rien : on est déjà en haut,
-       et le test ci-dessous sort immédiatement.
-
-       On ne verrouille volontairement PAS le scroll pendant la frappe du conseil
-       (contrairement à la séquence de chargement) : bloquer la page juste après une
-       interaction se lit comme un plantage, et le verrou par overflow est de toute
-       façon inopérant au toucher sur iOS. Au pire le visiteur scrolle pendant la
-       frappe et découvre la nouvelle sélection un peu plus tôt — jamais l'ancienne. */
-    var REWIND_ON_ABANDON = true; // abandon en cours de questionnaire = un affinage comme un autre
-    function rewindToTop() {
-      if (!track) return;
-      var top = Math.round(track.getBoundingClientRect().top + window.pageYOffset);
-      if (window.pageYOffset <= top + 2) return; // déjà en haut : rien à faire
-      // Position d'ancrage 1. Passe par le drapeau : sinon l'ancreur se
-      // déclencherait à la fin de cette remontée, au moment le plus
-      // scénographié de la page.
-      // ⚠️ Et on lui dit où l'on arrive — même raison que pour le saut
-      // invisible plus haut : un index resté à 2 le ferait redescendre.
-      lastStopIndex = 0;
-      programmaticScrollTo(top);
-    }
-    /* On écoute l'événement déterministe émis par la modale à CHAQUE fermeture
-       (fin ou abandon), porteur des réponses finales. Fiable contrairement au
-       subscribe sapiProject dont le notify dépend du flush pendingNotify du
-       resume (cause du « ne se recharge pas tout le temps »). */
-    document.addEventListener('sapi:conseiller-closed', function (e) {
-      /* ⚠️ LE VERROU DE DÉFILEMENT EST PARTAGÉ, DONC L'INDICATEUR AUSSI, et
-         c'est le seul endroit où le rallumer.
-         Sa visibilité se lit sur `overflow: hidden`, que la modale pose comme
-         notre machine à écrire. Le saut invisible du moment 2 lève le verrou,
-         saute, et le REPOSE dans le même souffle ; le `scroll` qu'il provoque,
-         lui, arrive après — `majEtapes` le voit donc verrouillé et éteint
-         l'indicateur. Ses deux autres appelants étant le défilement et la fin
-         de la frappe, plus rien ne le rallumait : il restait absent pendant
-         toute la scène d'après-questionnaire, précisément quand le visiteur
-         lit son conseil tout frais et cherche quoi faire. */
-      majEtapes();
-      var answers = (e && e.detail && e.detail.answers) ? e.detail.answers : {};
-      if (!answers.piece) return; // jamais sans pièce
-      // Changement de pièce (le projet recommence sur une autre pièce) : on
-      // recharge la page vers ?piece=<nouvelle> pour que le décor du hero
-      // (photo, phrase, pill) ET la sélection restent cohérents.
-      if (answers.piece !== (config.piece || '')) {
-        var go = function () {
-          /* ⚠️ ON RECONSTRUIT L'ADRESSE, ON NE LA RETOUCHE PAS.
-             On ne remplaçait que `piece`, donc TOUS les autres critères de
-             l'ancienne adresse survivaient. Depuis que le serveur les lit,
-             ils redeviennent actifs : un visiteur qui passait d'un salon avec
-             sortie murale à une cuisine au plafond rechargeait vers
-             `?piece=cuisine&sortie=mur` — la sortie du salon. Le serveur
-             servait des appliques, le projet fraîchement rempli était écrasé,
-             et le conseil de Robin détruit avec lui.
-             On efface donc TOUTES les clés du questionnaire, puis on écrit
-             celles du projet courant, dans l'ordre canonique. Les paramètres
-             étrangers (utm, fbclid) sont préservés. */
-          try {
-            var url = new URL(window.location.href);
-            if (window.sapiProject && window.sapiProject.ecrireProjetDansUrl) {
-              window.sapiProject.ecrireProjetDansUrl(url, answers);
-            } else {
-              /* ⚠️ REPLI INATTEIGNABLE (`sapi-project` est dépendance dure),
-                 mais il ne doit PAS réintroduire le défaut d'origine. Se
-                 contenter d'écrire `piece` laisserait survivre les critères de
-                 l'ancienne pièce — exactement ce que ce bloc répare. On repart
-                 donc d'une adresse propre : on perd les paramètres de campagne
-                 dans ce cas de figure, ce qui vaut mieux qu'une sélection
-                 fausse. */
-              url.search = '';
-              url.searchParams.set('piece', answers.piece);
-            }
-            window.location.assign(url.toString());
-          } catch (err) {
-            window.location.search = '?piece=' + encodeURIComponent(answers.piece);
-          }
-        };
-        if (advicePending) {
-          // Questionnaire TERMINÉ : un commentaire IA est en cours de calcul.
-          // On attend qu'il soit stocké dans sapiProject (juste avant
-          // 'sapi:advice-ready') AVANT de recharger, pour que la nouvelle page
-          // l'affiche d'emblée. Garde-fou : recharge quand même après 4 s.
-          var reloaded = false;
-          var reload = function () { if (reloaded) return; reloaded = true; go(); };
-          document.addEventListener('sapi:advice-ready', reload, { once: true });
-          /* Garde-fou porté de 4 s à 26 s : on attend le conseil DANS TOUS LES CAS
-             (décision Robin). L'appel IA a lui-même un timeout de 25 s et résout
-             toujours → ce délai n'est qu'un filet ultime si l'événement se perd,
-             jamais le chemin normal. À 4 s il coupait une IA simplement lente et
-             la nouvelle page repartait sans le conseil. */
-          setTimeout(reload, 26000);
-        } else {
-          // Abandon (pas de commentaire IA) → rechargement immédiat.
-          go();
-        }
-        return;
-      }
-      // Même pièce, seuls les affinages changent.
-      var sig = signatureCanonique(answers); // même ordre que la baseline serveur
-      if (sig === lastAnswersSig) return; // identique à ce qui est déjà affiché
-
-      /* La sélection VA changer → on rejoue la chorégraphie d'arrivée. Placé
-         APRÈS le test de signature : si rien ne change, on ne bouge pas la page. */
-      if (advicePending || REWIND_ON_ABANDON) rewindToTop();
-
-      /* Questionnaire TERMINÉ : la sélection a déjà été préchargée sur
-         'sapi:advice-loading' et attend le conseil. On ne l'affiche surtout pas
-         ici — ce serait précisément la désynchronisation qu'on corrige (la
-         sélection arrivait ~300 ms après la fermeture, le texte 1 à 4 s plus tard).
-         C'est 'sapi:advice-ready' qui révèle les deux ensemble. */
-      if (advicePending) {
-        // Filet : si le préchargement n'a pas eu lieu (event sans réponses,
-        // signature égale au moment du calcul…), on l'amorce maintenant. Il sera
-        // libéré par advice-ready comme les autres.
-        if (!pendingSelection) pendingSelection = { promise: fetchSelectionHtml(answers), sig: sig };
-        return;
-      }
-      // Abandon en cours de questionnaire : pas d'appel IA, donc rien à attendre.
-      refreshSelection(answers, sig);
-    });
+    /* La modale pose le même verrou `overflow: hidden` que notre machine à
+       écrire, et l'indicateur d'étapes s'éteint avec lui : on le rallume. */
+    document.addEventListener('sapi:conseiller-closed', function () { majEtapes(); });
 
     /* ── Header + bandeau : MÊME mécanisme que la home (front-page.php). Le
        bandeau global est déplacé juste après le track et reçoit
@@ -861,49 +699,26 @@
     var rafPending = false;
     function applyScroll() {
       rafPending = false;
+      if (pageDirecte()) { // rien ne dépend du défilement : on rend la main au CSS
+        section.style.removeProperty('--reveal');
+        [els.selection, els.projet, hintRevealEl, hintCatalogueEl].forEach(function (el) {
+          if (el) el.style.pointerEvents = '';
+        });
+        return;
+      }
       if (track) {
         var rect = track.getBoundingClientRect();
         // La révélation se termine sur le repère ; le reste de la zone
         // épinglée (le track est plus haut) = PAUSE à --reveal 1.
         var p = clamp((-rect.top) / revealSpan, 0, 1);
         section.style.setProperty('--reveal', p.toFixed(4));
-        /* ⚠️ LES CINQ SEUILS CI-DESSOUS SONT INDEXÉS SUR DES FORMULES CSS.
-           Ils ont tous bougé le 29/08 avec le réétalement du fondu croisé
-           (style.css, notes sur `--reveal`). Les toucher d'un seul côté produit
-           des boutons invisibles mais cliquables, ou visibles mais morts —
-           deux pannes qui ne se voient pas en relisant le code.
-           0,50 : instant où le bouton « Découvrir » devient totalement
-           transparent (1 - --reveal × 2). Le carrousel et « Décrire » prennent
-           la main exactement là où lui la rend : aucun recouvrement. */
+        /* ⚠️ LES SEUILS CI-DESSOUS SONT INDEXÉS SUR DES FORMULES CSS (style.css,
+           notes sur `--reveal`) : les toucher d'un seul côté produit des
+           boutons invisibles mais cliquables, ou visibles mais morts. */
         if (els.selection) els.selection.style.pointerEvents = p > 0.5 ? 'auto' : 'none';
-        /* ⚠️ LE BOUTON « DÉCRIRE » A BESOIN DU MÊME RELAIS, DEPUIS LE 29/08.
-           Il vivait DANS la zone sélection et héritait de sa cliquabilité sans
-           qu'aucune ligne ne le dise. Il en est sorti pour pouvoir remonter sur
-           desktop — sans cette ligne il serait cliquable dès le chargement,
-           invisible, en plein sur la phrase de Robin.
-           Même seuil que la zone, pour que les deux deviennent cliquables au
-           même instant. */
-        if (els.describe) els.describe.style.pointerEvents = p > 0.5 ? 'auto' : 'none';
-        /* ⚠️ ET IL FAUT COUPER LE FANTÔME DU BOUTON « DÉCOUVRE TA SÉLECTION ».
-           Celui-ci s'efface en opacité mais GARDE SA PLACE dans le flux (voir sa
-           note dans style.css) — et sa règle `.is-in` lui laisse
-           `pointer-events: auto` pour toujours. Depuis que « Décrire » remonte
-           À SON EMPLACEMENT en desktop, les deux boîtes se superposent : sans
-           cette ligne, les clics partent dans un bouton invisible qui rescrolle
-           vers une position déjà atteinte. Rien ne casse, rien ne bouge, et le
-           bouton visible paraît simplement mort.
-           ⚠️ Le `z-index: 4` posé côté CSS protège la partie RECOUVERTE ; ce
-           qui reste à couvrir ici, c'est ce que le fantôme laisse DÉPASSER en
-           bas — 49 px de haut contre 33 à 39 px pour le bouton visible, soit
-           une bande morte de 10 à 16 px juste dessous. Les deux sont
-           nécessaires, chacun pour une zone différente.
-           Seuil 0,50 : son opacité tombe à zéro exactement là
-           (clamp(0, 1 - --reveal * 2, 1)). On le neutralise dès qu'il est
-           invisible, pas plus tard. Réglé sur 0,4 jusqu'au 29/08, quand son
-           coefficient valait 2,6.
-           La chaîne vide rend la main au CSS : en haut de page il redevient
-           cliquable de lui-même, sans qu'on ait à réécrire 'auto'. */
-        if (els.revealBtn) els.revealBtn.style.pointerEvents = p > 0.5 ? 'none' : '';
+        // Même relais pour « Affiner ma sélection », voisin de la zone et pas
+        // son enfant : sinon il serait cliquable, invisible, sur la phrase.
+        if (els.projet) els.projet.style.pointerEvents = p > 0.5 ? 'auto' : 'none';
         // Indices cliquables seulement quand ils sont visibles (sinon ils
         // capteraient les clics par-dessus l'autre). 0,50 et 0,72 suivent leurs
         // formules CSS respectives, réétalées le 29/08.
@@ -1309,7 +1124,7 @@
        dernière étape retiendrait le visiteur dans les premiers écrans du
        catalogue, ce qui est exactement l'inverse du but. */
     function inHeroRange(y, stops) {
-      return y >= stops[0] - 8 && y <= stops[2] + 8;
+      return !pageDirecte() && y >= stops[0] - 8 && y <= stops[2] + 8;
     }
     /* ── Le chemin du RETOUR, et pourquoi il diffère ───────────────────────
        Le verrou `touch-action` ne vaut que pour les gestes NÉS dans le hero.
@@ -1687,6 +1502,38 @@
     /* ── Séquence d'entrée (au load) : pill → phrase qui s'écrit → question →
        hint. La révélation de la sélection, elle, se joue au scroll. ── */
     function playSequence() {
+      if (pageDirecte()) {
+        if (els.phraseContent) {
+          els.phraseContent.textContent = els.phraseText;
+          els.phraseContent.classList.add('is-prete');
+        }
+        if (els.sig) els.sig.classList.add('is-in');
+        if (els.scrollhint) els.scrollhint.classList.add('is-in');
+        return;
+      }
+      /* Retour après l'email ou depuis un mail : la phrase est déjà lue, on
+         arrive sur la sélection. */
+      if (arriveeDirecte) {
+        buildChars(els.phraseText);
+        revealChars(null, true);
+        if (els.sig) els.sig.classList.add('is-in');
+        if (els.scrollhint) els.scrollhint.classList.add('is-in');
+        var allerAuCarrousel = function () {
+          measureRevealSpan(); oublierEtapes();
+          var stops = stopPositions();
+          if (!stops || scrollLocked()) return;
+          lastStopIndex = 1;
+          jumpTo(stops[1]);
+          applyScroll();
+        };
+        allerAuCarrousel();
+        // Une seconde fois, mise en page posée, si le visiteur n'a pas bougé.
+        later(function () {
+          var stops = stopPositions(); // position du hero comprise : un bandeau peut le décaler
+          if (stops && lastStopIndex === 1 && Math.abs(window.pageYOffset - stops[1]) < 120) allerAuCarrousel();
+        }, 650);
+        return;
+      }
       buildChars(els.phraseText); // lettres présentes (opacity 0) → hauteur réservée
       var safety = null;
       if (!reduceMotion) {
@@ -1743,20 +1590,7 @@
             unlockScroll();
           }
           if (safety) clearTimeout(safety);
-          /* Le bouton blanc « Découvrir ma sélection » prend le rôle que
-             tenait « Décrire mon projet » dans cette séquence : il apparaît
-             une fois la phrase écrite. L'autre a migré au-dessus du
-             carrousel, où c'est l'opacité de la zone sélection qui le révèle. */
-          /* ⚠️ SANS DÉCALAGE QUAND ON A SAUTÉ. Ces 250 et 650 ms sont une
-             chorégraphie : le bouton puis l'indice arrivent après la phrase,
-             posément. Mais quelqu'un qui vient de cliquer pour aller plus vite
-             ne veut pas d'une chorégraphie — il veut tout, maintenant. Robin :
-             « le texte et le bouton d'un coup ». */
-          var pose = (reduceMotion || instantane) ? 0 : 250;
-          if (els.revealBtn) {
-            els.revealBtn.hidden = false;
-            later(function () { els.revealBtn.classList.add('is-in'); }, pose);
-          }
+          ouvrirCarrousel(); // une demi-seconde après la dernière lettre
           later(function () { if (els.scrollhint) els.scrollhint.classList.add('is-in'); },
                 (reduceMotion || instantane) ? 0 : 650);
           sautParDefilement = false; // la séquence est finie, on repart à plat

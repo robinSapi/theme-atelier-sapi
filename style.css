@@ -34,6 +34,32 @@ Text Domain: theme-sapi-maison
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* ----------------------------------------
+   Self-hosted Montserrat (police variable, OFL) — plage 300-900 déclarée
+   pour garder le rendu d'avant : un font-weight 100 s'affiche en 300 comme
+   avec Google Fonts.
+   Remplace Google Fonts depuis le 01/12/2026 : plus aucun appel à
+   fonts.googleapis.com, donc plus d'IP visiteur envoyée à Google (RGPD).
+   Source : @fontsource-variable/montserrat 5.3.0 (fichiers Google d'origine).
+   ---------------------------------------- */
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('./assets/fonts/Montserrat-Variable-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('./assets/fonts/Montserrat-Variable-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   /* ========================================
      SAPI CINÉTIQUE - Design Tokens
@@ -1620,8 +1646,6 @@ button:hover,
 }
 
 /* ─── Desktop ─── */
-@media (min-width: 601px) {
-}
 
 /* ─── Responsive mobile ─── */
 @media (max-width: 600px) {
@@ -1673,8 +1697,6 @@ button:hover,
 /* Body modale en mode reco — pas de scroll, pas de padding (photo plein bord) */
 
 /* Modale agrandie — transition cinématique */
-@media (max-width: 600px) {
-}
 
 /* Overlay sombre en mode reco */
 
@@ -1749,9 +1771,6 @@ button:hover,
   color: var(--color-wood, #937D68);
 }
 
-@media (max-width: 600px) {
-}
-
 /* ─── Card Robin dans grille catégorie ─── */
 
 /* ─── Bandeau projet dans formulaire contact ─── */
@@ -1819,16 +1838,8 @@ button:hover,
 
 
 /* --- Responsive Tablet --- */
-@media (max-width: 900px) {
-
-
-}
 
 /* --- Responsive Mobile --- */
-@media (max-width: 600px) {
-
-
-}
 
 /* ========================================
    PAGES - Shop & WooCommerce
@@ -2124,16 +2135,6 @@ ul.products li.product {
 }
 
 /* Recap card — visible only when filters are active */
-
-
-@media (max-width: 900px) {
-
-}
-
-@media (max-width: 480px) {
-
-
-}
 
 /* EXCEPTION: Carousel slides have fixed width */
 .products-carousel-track > li.products-carousel-slide,
@@ -2899,7 +2900,7 @@ ul.products.products-carousel-track > li.products-carousel-slide {
 
 .product-why-grid {
   display: grid;
-  grid-template-columns: 2fr 3fr;
+  grid-template-columns: 3fr 2fr; /* texte plus large, carte « Contenu du coffret » plus étroite (17/12/2026) */
   gap: 4rem;
   align-items: start;
 }
@@ -2936,10 +2937,28 @@ ul.products.products-carousel-track > li.products-carousel-slide {
   border-radius: 12px;
   padding: 1.75rem;
   border: 1px solid rgba(147, 125, 104, 0.15);
+  position: sticky; /* la carte suit la lecture de la description, sous l'en-tête collant */
+  top: 110px;
 }
 
 .product-why-right-label {
   display: none;
+}
+
+/* Titre de la carte pour un luminaire : « Contenu du coffret » (champ ACF Descriptif) */
+.product-why-right-title {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-wood-dark);
+}
+
+/* « L'ampoule n'est pas incluse » : paragraphe en italique sous la liste */
+.product-why-specs ul + p,
+.star-descriptif__card ul + p {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--color-gray-mid);
 }
 
 .product-why-specs {
@@ -3015,6 +3034,7 @@ ul.products.products-carousel-track > li.products-carousel-slide {
 
   .product-why-right {
     padding: 2rem 1.5rem;
+    position: static;
   }
 }
 
@@ -7223,22 +7243,7 @@ li.carousel-editorial-slide,
 
 /* Formulaire contact inline — Contacter Robin */
 
-
-@media (max-width: 900px) {
-
-
-}
-
-@media (max-width: 600px) {
-
-
-}
-
 /* Conseils — Bouton refresh */
-
-
-@media (hover: hover) {
-}
 
 /* Tips Section */
 .advice-tips-section {
@@ -9599,6 +9604,14 @@ a.single-post-category:hover {
   }
 }
 
+/* Galeries d'article : les photos restent dans leur colonne. Sans ça, la règle
+   mobile ci-dessus (photo pleine largeur, marges -20px) s'applique à chaque
+   photo de la galerie, qui déborde à gauche et laisse un vide à droite. */
+.single-post-content .wp-block-gallery img {
+  margin: 0;
+  border-radius: 12px;
+}
+
 .single-post-content blockquote {
   background: var(--color-warm, #FBF6EA);
   border: 1px solid rgba(147, 125, 104, 0.1);
@@ -10214,6 +10227,13 @@ a.single-post-category:hover {
   opacity: 1;
   z-index: 1;
   pointer-events: auto;
+}
+
+/* Chargement progressif (17/12/2026) : une slide pas encore préparée est hors
+   rendu, donc sa photo (loading="lazy") n'est pas téléchargée. homepage-carousel.js
+   pose .is-prete sur la suivante pendant que la slide en cours est affichée. */
+.carousel-slides > .carousel-slide:not(.active):not(.is-prete) {
+  display: none;
 }
 
 /* Critique : empêcher les slides non-actives (opacity: 0) de capturer
@@ -10853,91 +10873,6 @@ button.room-card {
   }
 }
 
-/* Round 4 — Séparateur "ou" entre les pièces et le champ texte libre
-   (pattern identique au S0 modale). */
-.room-picker-or {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-}
-.room-picker-or::before,
-.room-picker-or::after {
-  content: '';
-  -webkit-flex: 1;
-  flex: 1;
-  height: 1px;
-  background: rgba(139, 115, 85, 0.25);
-}
-.room-picker-or__text {
-  margin: 0 14px;
-  padding: 4px 12px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-  background: var(--color-white);
-  border-radius: 50px;
-  border: 1px solid rgba(139, 115, 85, 0.25);
-}
-
-/* Round 4 — Champ texte libre sous les pièces (room picker homepage) */
-.room-picker-freetext {
-  position: relative;
-  width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-}
-.room-picker-freetext__input {
-  width: 100%;
-  padding: 13px 52px 13px 20px;
-  border: 1.5px solid var(--color-line);
-  border-radius: 50px;
-  background: var(--color-white);
-  font-family: var(--font-body);
-  font-size: 14.5px;
-  color: var(--color-wood-dark);
-  -webkit-transition: border-color 0.2s ease;
-  transition: border-color 0.2s ease;
-  box-sizing: border-box;
-}
-.room-picker-freetext__input:focus {
-  outline: none;
-  border-color: var(--color-wood);
-}
-.room-picker-freetext__submit {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  -webkit-transform: translateY(-50%);
-  transform: translateY(-50%);
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--color-orange);
-  border: none;
-  color: var(--color-white);
-  cursor: pointer;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  flex-shrink: 0;
-  -webkit-transition: background 0.18s ease;
-  transition: background 0.18s ease;
-}
-.room-picker-freetext__submit:hover { background: var(--color-orange-hover); }
-.room-picker-freetext__submit svg { width: 16px; height: 16px; display: block; }
-
 /* CTA Card */
 /* (refonte #9) bloc .bento-cta* / .cta-title retiré — CTA = .hero-cta + .creations-cta */
 
@@ -11424,28 +11359,9 @@ button.room-card {
     font-size: 20px;
   }
 
-  /* Mobile — rapprocher le séparateur OU des cartes pour un rythme
-     vertical plus serré (le gap parent à 18px crée un trou visuel ici). */
-  .room-picker-or {
-    margin-top: -6px;
-  }
-
   /* Mobile — placeholder "Décris ton projet en quelques mots…" tronqué
      à cause du padding-right (espace bouton orange). On réduit la police
      et les paddings de l'input pour que le texte tienne. */
-  .room-picker-freetext__input {
-    font-size: 12px;
-    padding: 12px 44px 12px 14px;
-  }
-  .room-picker-freetext__submit {
-    width: 34px;
-    height: 34px;
-    right: 5px;
-  }
-  .room-picker-freetext__submit svg {
-    width: 14px;
-    height: 14px;
-  }
 
   .menu-overlay-inner,
   .newsletter-kinetic {
@@ -16559,6 +16475,9 @@ body.woocommerce-order-pay .woocommerce-privacy-policy-text a {
   margin: 0.5rem 0 0.25rem 0;
 }
 
+/* WooCommerce ajoute 2em sous le formulaire : l'espacement vient déjà du gap de .product-info-v2 */
+.woocommerce .product-info-v2 .product-form-v2 form.cart { margin-bottom: 0; }
+
 /* Override WooCommerce variations */
 .product-form-v2 .variations_form {
   margin: 0;
@@ -17163,7 +17082,9 @@ body.woocommerce-order-pay .woocommerce-privacy-policy-text a {
   border-top: 1px solid rgba(0, 0, 0, 0.05);
 }
 
-.product-quick-pay:empty {
+.product-quick-pay:empty,
+/* Pas de paiement rapide affiché : il ne reste que la balise invisible de GTM */
+.product-quick-pay:not(:has(> :not(.gtm4wp_single_productdata))) {
   display: none;
 }
 
@@ -17173,13 +17094,16 @@ body.woocommerce-order-pay .woocommerce-privacy-policy-text a {
   margin: 0;
 }
 
+/* Apple Pay / Google Pay (WooPayments) : sans bouton affiché, pas de marge vide */
+.woocommerce .product-info-v2 .wcpay-express-checkout-wrapper:not(:has(.is-ready)) { margin: 0; }
+
 /* ---- REASSURANCE V2 - Bloc Premium ---- */
 .product-reassurance-v2 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.75rem;
   padding: 1.25rem;
-  margin: 1rem 0;
+  margin: 0; /* espacement : gap de .product-info-v2 */
   background: linear-gradient(135deg, rgba(147, 125, 104, 0.06) 0%, rgba(251, 246, 234, 0.8) 100%);
   border-radius: 12px;
   border: 1px solid rgba(147, 125, 104, 0.12);
@@ -17907,6 +17831,7 @@ body.woocommerce-cart div.woocommerce-wrapper {
 /* Phase 3 : le reste de la page apparaît progressivement */
 .sapi-thankyou-outer .thankyou-hero,
 .sapi-thankyou-outer .thankyou-reassurance,
+.sapi-thankyou-outer .thankyou-source,
 .sapi-thankyou-outer .thankyou-layout,
 .sapi-thankyou-outer .thankyou-social,
 .sapi-thankyou-outer .thankyou-cta {
@@ -17917,6 +17842,7 @@ body.woocommerce-cart div.woocommerce-wrapper {
 
 .sapi-thankyou-outer .thankyou-hero { animation-delay: 7s; }
 .sapi-thankyou-outer .thankyou-reassurance { animation-delay: 7.3s; }
+.sapi-thankyou-outer .thankyou-source { animation-delay: 7.45s; }
 .sapi-thankyou-outer .thankyou-layout { animation-delay: 7.6s; }
 .sapi-thankyou-outer .thankyou-social { animation-delay: 7.9s; }
 .sapi-thankyou-outer .thankyou-cta { animation-delay: 8.2s; }
@@ -17933,6 +17859,7 @@ body.woocommerce-cart div.woocommerce-wrapper {
   .thankyou-merci-svg text,
   .sapi-thankyou-outer .thankyou-hero,
   .sapi-thankyou-outer .thankyou-reassurance,
+  .sapi-thankyou-outer .thankyou-source,
   .sapi-thankyou-outer .thankyou-layout,
   .sapi-thankyou-outer .thankyou-social,
   .sapi-thankyou-outer .thankyou-cta {
@@ -18272,6 +18199,264 @@ body.woocommerce-cart div.woocommerce-wrapper {
   font-size: 0.8rem;
   color: var(--color-gray);
   line-height: 1.5;
+}
+
+/* « Comment avez-vous connu l'atelier ? » (inc/sapi-source-commande.php) */
+.thankyou-source {
+  max-width: 760px;
+  margin: 0 auto 2.5rem;
+  text-align: center;
+  background: var(--color-warm);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg, 16px);
+  padding: 1.75rem 2rem;
+  box-sizing: border-box;
+}
+.thankyou-source h2 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-dark);
+}
+.thankyou-source .source-sub {
+  margin: 0 0 1.2rem;
+  font-size: 0.8rem;
+  color: var(--color-gray);
+}
+.source-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.source-pill {
+  position: relative;
+  overflow: hidden;
+  font: 500 0.85rem var(--font-body);
+  color: var(--color-wood-dark);
+  background: var(--color-white);
+  border: 1px solid rgba(var(--color-wood-rgb), 0.35);
+  border-radius: 999px;
+  padding: 0.55rem 1.05rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.source-pill { display: inline-flex; align-items: center; gap: 0.45rem; }
+.source-pill svg { flex-shrink: 0; }
+.source-pill:hover { border-color: var(--color-wood); }
+.source-pill.is-active {
+  background: var(--color-wood);
+  border-color: var(--color-wood);
+  color: var(--color-white);
+}
+.source-pill .jauge {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0;
+  background: rgba(255, 255, 255, 0.7);
+}
+.source-pill.is-pending .jauge { animation: sourceJauge 1.5s linear forwards; }
+@keyframes sourceJauge { to { width: 100%; } }
+.source-autre {
+  display: none;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+.source-autre.open { display: flex; }
+.source-autre input {
+  flex: 1;
+  max-width: 380px;
+  font: 0.85rem var(--font-body);
+  padding: 0.6rem 0.9rem;
+  border: 1px solid rgba(var(--color-wood-rgb), 0.35);
+  border-radius: 999px;
+  background: var(--color-white);
+}
+.source-autre input:focus { outline: 2px solid var(--color-wood); outline-offset: 1px; }
+.source-autre-ok {
+  font: 600 0.85rem var(--font-body);
+  color: var(--color-white);
+  background: var(--color-orange);
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6rem 1.2rem;
+  cursor: pointer;
+}
+.source-autre-ok:hover { background: var(--color-orange-hover); }
+.source-erreur {
+  margin: 0.9rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-error);
+}
+.source-merci {
+  display: none;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-wood-dark);
+}
+.source-merci svg { vertical-align: -3px; margin-right: 0.35rem; color: var(--color-green); }
+.source-modifier {
+  font: 500 0.8rem var(--font-body);
+  color: var(--color-gray);
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-left: 0.6rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.source-modifier:hover { color: var(--color-wood-dark); }
+.thankyou-source.done h2,
+.thankyou-source.done .source-sub,
+.thankyou-source.done .source-pills,
+.thankyou-source.done .source-autre,
+.thankyou-source.done .source-erreur { display: none; }
+.thankyou-source.done .source-merci { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .source-pill.is-pending .jauge { animation: none; width: 100%; }
+}
+/* Bloc « Suivez la fabrication » : lien vers le suivi en ligne (07/12/2026) */
+.sapi-thankyou-outer .thankyou-suivi {
+  max-width: 760px;
+  margin: 0 auto 2.5rem;
+  text-align: center;
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg, 16px);
+  padding: 1.75rem 2rem;
+  box-sizing: border-box;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: thankyouFadeUp 0.6s ease forwards;
+  animation-delay: 7.5s;
+}
+.thankyou-suivi h2 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-dark);
+}
+.thankyou-suivi p {
+  margin: 0 0 1.2rem;
+  font-size: 0.8rem;
+  color: var(--color-gray);
+}
+.thankyou-suivi-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font: 600 0.9rem var(--font-body);
+  color: var(--color-white);
+  background: var(--color-wood);
+  border-radius: 999px;
+  padding: 0.8rem 1.5rem;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.thankyou-suivi-btn:hover,
+.thankyou-suivi-btn:focus-visible { background: var(--color-wood-dark); color: var(--color-white); }
+@media (prefers-reduced-motion: reduce) {
+  .sapi-thankyou-outer .thankyou-suivi { opacity: 1; transform: none; animation: none; }
+}
+@media (max-width: 768px) {
+  .sapi-thankyou-outer .thankyou-suivi { padding: 1.4rem 1rem; }
+}
+
+/* Écran d'attente : la question avant le « Merci » (07/12/2026).
+   Affiché seulement quand le script en ligne a posé .sapi-attente. Pendant
+   l'attente, les animations de la page sont en pause (délais compris) : elles
+   démarrent du début quand l'écran se retire. */
+.sapi-attente-ecran { display: none; }
+.sapi-attente .sapi-attente-ecran,
+.sapi-attente-sortie .sapi-attente-ecran {
+  display: flex;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 100000; /* au-dessus du popup cookies (99999), qui apparaît au dévoilement */
+  align-items: flex-start;
+  justify-content: center;
+  padding: 22vh 1rem 2rem;
+  background: var(--color-cream);
+  overflow-y: auto;
+  box-sizing: border-box;
+  transition: opacity 0.5s ease;
+}
+/* Sortie : l'écran s'efface pendant que la page apparaît */
+.sapi-attente-sortie .sapi-attente-ecran { opacity: 0; pointer-events: none; }
+/* La question qui glisse de l'écran vers la page : visible tout de suite.
+   Le glissement, et le passage au-dessus de l'écran qui s'efface le temps du
+   glissement, sont posés par le script de sapi_source_commande_attente(). */
+.sapi-thankyou-outer .thankyou-source.depuis-attente {
+  opacity: 1 !important;
+  animation: none !important;
+  transform: none;
+}
+.attente-inner { width: min(760px, 100%); text-align: center; }
+.attente-statut {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 0 1.5rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--color-gray);
+}
+.attente-points span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: var(--color-wood);
+  animation: attentePoint 1.2s infinite ease-in-out;
+}
+.attente-points span:nth-child(2) { animation-delay: 0.2s; }
+.attente-points span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes attentePoint {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+.attente-passer {
+  margin-top: 1.1rem;
+  font: 500 0.8rem var(--font-body);
+  color: var(--color-gray);
+  background: none;
+  border: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.attente-passer:hover { color: var(--color-wood-dark); }
+.sapi-attente-ecran .thankyou-source {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  margin-bottom: 0;
+}
+.sapi-attente > :not(.sapi-attente-ecran),
+.sapi-attente > :not(.sapi-attente-ecran) * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .attente-points span { animation: none; opacity: 0.6; }
+}
+@media (max-width: 768px) {
+  .thankyou-source { padding: 1.4rem 1rem; }
+  .source-pill { font-size: 0.8rem; padding: 0.5rem 0.85rem; }
+  .source-autre { flex-direction: column; align-items: stretch; }
+  .source-autre input { max-width: none; }
 }
 
 /* Réseaux sociaux */
@@ -18657,6 +18842,12 @@ body.woocommerce-cart div.woocommerce-wrapper {
 
 .product-slideshow-slide.is-active {
   opacity: 1;
+}
+
+/* Chargement progressif (17/12/2026) : même principe que le carrousel d'accueil,
+   .is-prete est posée par le script de woocommerce/single-product.php. */
+.product-slideshow-slide:not(.is-active):not(.is-prete) {
+  display: none;
 }
 
 .product-slideshow-slide .product-slideshow-img {
@@ -20405,6 +20596,36 @@ body.woocommerce-cart div.woocommerce-wrapper {
 
 .single-product .wc-pao-subtotal-line p.price .amount {
   font-size: 1.5rem;
+}
+
+/* Sous-total des fiches accessoires sans options (inc/sapi-plain-total.php) :
+   même rendu que la ligne Product Add-Ons des luminaires ci-dessus */
+.sapi-plain-total {
+  width: 100%;
+  margin-bottom: 10px; /* même écart avec la quantité que sur un luminaire */
+}
+/* Produit variable : le conteneur a déjà son espacement (gap) */
+.woocommerce-variation-add-to-cart .sapi-plain-total {
+  margin-bottom: 0;
+}
+.sapi-plain-total[hidden] {
+  display: none;
+}
+.sapi-plain-total p.price {
+  color: #018501 !important;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 30px;
+  margin: 0;
+}
+.sapi-plain-total p.price .amount {
+  font-size: 1.5rem;
+}
+/* Le sous-total remplace le prix de variation de WooCommerce sur ces fiches seulement,
+   une fois le script en place (sinon le prix de variation reste visible) */
+.sapi-plain-total-page form.sapi-plain-total-ready .woocommerce-variation-price {
+  display: none !important;
 }
 
 /* Retire bordures du bloc totals — fiche produit uniquement */
@@ -22320,9 +22541,7 @@ body.woocommerce-cart div.woocommerce-wrapper {
 }
 .conseiller-card--conseil .conseiller-badge,
 .conseiller-card--conseil .room-picker-title,
-.conseiller-card--conseil .room-picker-cards,
-.conseiller-card--conseil .room-picker-or,
-.conseiller-card--conseil .room-picker-freetext {
+.conseiller-card--conseil .room-picker-cards {
   margin: 0;
 }
 .conseiller-card--conseil .room-picker-cards {
@@ -22337,24 +22556,16 @@ body.woocommerce-cart div.woocommerce-wrapper {
    l'interaction (translateY + badge orange). Hauteur verrouillée pour
    accepter n'importe quel texte sans changer de gabarit. */
 
-/* L'attribut [hidden] doit garder son effet display:none malgré
-   notre display:flex plus spécifique ci-dessous. */
-.conseiller-card--mon-projet[hidden] {
-  display: none;
-}
-
 /* Fade-in à l'entrée des cards Conseil / Mon projet (proposition #4) —
    classe .is-entering posée par JS au moment du toggle hidden → false,
    puis retirée à la frame suivante → transition opacity 0→1 + scale
    subtile pour signaler l'apparition. */
-.conseiller-card--conseil,
-.conseiller-card--mon-projet {
+.conseiller-card--conseil {
   opacity: 1;
   -webkit-transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease;
   transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease;
 }
-.conseiller-card--conseil.is-entering,
-.conseiller-card--mon-projet.is-entering {
+.conseiller-card--conseil.is-entering {
   opacity: 0;
   -webkit-transform: scale(0.985);
   transform: scale(0.985);
@@ -22474,56 +22685,8 @@ body.woocommerce-cart div.woocommerce-wrapper {
   }
 }
 
-.conseiller-card--mon-projet {
-  position: relative; /* F2a-sexies : pour positionner .conseiller-mon-projet__edit */
-  padding: 26px;
-  text-align: center;
-  min-height: 280px;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  width: 100%;
-  background: var(--color-warm);
-  font-family: var(--font-body);
-  font-size: inherit;
-  color: inherit;
-  /* F2a-sexies-bis : la card entière reste cliquable (ouvre s0 sur la 1re
-     question non répondue). Les chips et le lien Modifier captent leur
-     propre clic via délégation, donc cliquer dessus ne déclenche pas
-     l'ouverture s0 doublement. */
-  cursor: pointer;
-  -webkit-transition: -webkit-transform 0.2s ease, box-shadow 0.25s ease;
-  transition: transform 0.2s ease, box-shadow 0.25s ease;
-}
-
-.conseiller-card--mon-projet:hover {
-  -webkit-transform: translateY(-2px);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(147, 125, 104, 0.18);
-}
-
-/* Inner devient flex column pour permettre le centrage vertical de la citation.
-   align-items: center pour que la pill badge garde sa taille naturelle (sans
-   ce reset, elle serait étirée pleine largeur par le default flex stretch). */
-.conseiller-card--mon-projet .conseiller-card__inner {
-  -webkit-flex: 1;
-  flex: 1;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  -webkit-align-items: center;
-  align-items: center;
-}
-
 /* Citation : largeur pleine (jusqu'au max-width 820px de la règle de base)
    + centrée verticalement dans la card via margin auto top+bottom */
-.conseiller-card--mon-projet .conseiller-mon-projet__text {
-  width: 100%;
-  margin-top: auto;
-  margin-bottom: auto;
-}
 
 
 .conseiller-mon-projet__text {
@@ -22610,27 +22773,6 @@ body.woocommerce-cart div.woocommerce-wrapper {
 /* F2a-bis : Loading state de la phrase IA supprimé — la card "Mon projet"
    lit synchronement advice_text ou texte générique, plus de pulse au load. */
 
-/* F2a-quater : pendant l'animation morph "modale → card" et tant que l'IA
-   n'a pas répondu, la card affiche 3 dots pulsants à la place de la
-   citation, et la signature est masquée. Quand l'IA arrive, le JS retire
-   la classe et déclenche le typewriter normalement. */
-.conseiller-card--mon-projet.is-awaiting-advice .conseiller-mon-projet__text-content::before {
-  content: '';
-}
-/* Container des dots : block centré, on neutralise le quote::before */
-.conseiller-card--mon-projet.is-awaiting-advice .conseiller-mon-projet__text-content {
-  display: block;
-  text-align: center;
-}
-.conseiller-card--mon-projet.is-awaiting-advice .conseiller-mon-projet__text-content::after {
-  content: none; /* plus de '· · ·' : on a 3 vrais ronds .conseiller-awaiting-dot */
-}
-.conseiller-card--mon-projet.is-awaiting-advice .conseiller-signature {
-  /* display: none (au lieu d'opacity: 0) pour libérer l'espace inline et
-     laisser les dots se centrer proprement dans le bloc text. */
-  display: none;
-}
-
 /* F2a-sexies : lien "Modifier" coin haut-droit de la card "Mon projet"
    (visible uniquement quand le projet est complet — toggled par JS). */
 .conseiller-mon-projet__edit {
@@ -22687,75 +22829,12 @@ body.woocommerce-cart div.woocommerce-wrapper {
   text-align: center;
 }
 
-/* Override .choice DANS la chip-question : layout horizontal compact —
-   icône à gauche du label (pas de dim affiché, retiré côté JS).
-   Le modale garde son layout vertical natif (.choice base CSS).
-   Le grid .choices garde la responsivité native via .choices--2col /
-   .choices--4col (set par le JS renderInlineQuestion selon nb de choix). */
-.conseiller-mon-projet__inline-question .choices {
-  /* width: max-content fait rétracter le container à la largeur de ses
-     colonnes 1fr = N × le plus large bouton. Le groupe ne prend que la
-     place strictement nécessaire et se centre via margin auto. Si jamais
-     ça dépasse le parent, max-width: 100% clamp et 1fr revient en relatif. */
-  width: -webkit-max-content;
-  width: -moz-max-content;
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto;
-  padding: 24px;
-}
-.conseiller-mon-projet__inline-question .choice {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: row;
-  flex-direction: row;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  -webkit-flex-wrap: nowrap;
-  flex-wrap: nowrap;
-  gap: 10px;
-  padding: 12px 14px;
-  min-height: 0;
-  min-width: 0;
-  text-align: center;
-}
-/* Icône réduite (32×32 avec SVG 18px) pour libérer de la place au texte */
-.conseiller-mon-projet__inline-question .choice__icon {
-  width: 32px;
-  height: 32px;
-  margin: 0;
-  -webkit-flex-shrink: 0;
-  flex-shrink: 0;
-}
-.conseiller-mon-projet__inline-question .choice__icon svg {
-  width: 18px;
-  height: 18px;
-}
-.conseiller-mon-projet__inline-question .choice__label {
-  text-align: center;
-}
-
 /* Mobile (≤768px) : forcer grid 2 colonnes (au lieu de 4) pour que les
    boutons aient assez de largeur. 2×2 = 4 choix sur 2 lignes, plus compact
    verticalement que 1 par ligne mais lisible. Override .choices--4col.
    Width 100% (au lieu de max-content desktop) clampé à 360px : force le
    container à respecter la largeur du parent → cols 1fr ajustées, le texte
    wrappe à l'intérieur sans déborder. */
-@media (max-width: 768px) {
-  .conseiller-mon-projet__inline-question .choices {
-    width: 100%;
-    max-width: 360px;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    padding: 16px;
-  }
-  /* Label réduit pour tenir mieux dans la largeur réduite des boutons */
-  .conseiller-mon-projet__inline-question .choice__label {
-    font-size: 12px;
-  }
-}
 .inline-question__answers {
   display: -webkit-flex;
   display: flex;
@@ -22897,9 +22976,6 @@ body.woocommerce-cart div.woocommerce-wrapper {
 
   .conseiller-card--conseil {
     padding: 36px 20px 40px;
-  }
-  .conseiller-card--mon-projet {
-    padding: 36px 22px 34px;
   }
 }
 
@@ -23118,30 +23194,6 @@ body.woocommerce-cart div.woocommerce-wrapper {
 }
 .badge svg { width: 11px; height: 11px; flex-shrink: 0; }
 
-/* Progress bar — sticky en bas du __body (s1 uniquement) */
-.progress {
-  position: -webkit-sticky;
-  position: sticky;
-  bottom: 0;
-  width: 100%;
-  max-width: 320px;
-  height: 4px;
-  background: rgba(139, 115, 85, 0.15);
-  border-radius: 2px;
-  overflow: hidden;
-  margin: 8px auto 0;
-  -webkit-align-self: center;
-  align-self: center;
-  z-index: 5;
-}
-.progress__bar {
-  height: 100%;
-  background: var(--color-orange);
-  border-radius: 2px;
-  -webkit-transition: width 0.3s ease;
-  transition: width 0.3s ease;
-}
-
 /* Titres */
 .h1 {
   font-family: 'Square Peg', cursive;
@@ -23176,197 +23228,11 @@ body.woocommerce-cart div.woocommerce-wrapper {
   text-align: center;
   max-width: 460px;
 }
-
-/* Choix (s0, s1) */
-.choices {
-  display: -ms-grid;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  width: 100%;
-  max-width: 480px;
-}
-.choices--2col { grid-template-columns: repeat(2, 1fr); max-width: 360px; }
-.choices--4col { grid-template-columns: repeat(4, 1fr); }
-.choice {
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  padding: 18px 12px 15px;
-  min-height: 116px;
-  cursor: pointer;
-  -webkit-transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-  font-family: inherit;
-  color: inherit;
-  text-align: center;
-  text-transform: none; /* override règle button global text-transform: uppercase */
-  box-shadow: var(--shadow-card);
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-}
-.choice:hover {
-  -webkit-transform: translateY(-2px);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
-  border-color: var(--color-wood);
-}
 /* Phase 4 — hover des cartes de choix en accent orange (comme la home), scopé modale */
-@media (hover:hover){
-  .conseiller-card--modal .choice:hover{border-color:var(--color-orange)}
-  .conseiller-card--modal .choice:hover .choice__icon{background:rgba(227,91,36,.12);color:var(--color-orange)}
-}
-.choice__icon {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto 8px;
-  background: var(--color-warm);
-  border-radius: 12px;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  color: var(--color-wood);
-}
-.choice__icon svg { width: 24px; height: 24px; }
-.choice__label {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-wood-dark);
-  line-height: 1.3;
-}
-
-/* État sélectionné — appliqué par JS quand state.answers[stepId] === choice.slug.
-   Utilisé notamment pour le feedback "ta réponse est prise" quand on ouvre
-   la modale sur la question répondue depuis la chip-question de la card. */
-.choice.is-selected {
-  border-color: var(--color-wood-dark);
-  background: var(--color-warm);
-  box-shadow: var(--shadow-card-hover);
-}
-.choice.is-selected .choice__icon {
-  background: var(--color-wood-dark);
-  color: #fff;
-}
-.choice.is-selected .choice__label {
-  color: var(--color-wood-dark);
-}
-
-/* Phase 4 — option neutre (« Je ne sais pas » / « Pas de préférence ») :
-   carte à part, pleine largeur sous la grille, compacte (horizontale, moins haute). */
-.conseiller-card--modal .choices .choice[data-choice="ne-sais-pas"],
-.conseiller-card--modal .choices .choice[data-choice="neutre"] {
-  grid-column: 1 / -1;
-  -webkit-flex-direction: row;
-  flex-direction: row;
-  min-height: 0;
-  padding: 10px 16px;
-  gap: 10px;
-}
-.conseiller-card--modal .choices .choice[data-choice="ne-sais-pas"] .choice__icon,
-.conseiller-card--modal .choices .choice[data-choice="neutre"] .choice__icon {
-  width: 30px;
-  height: 30px;
-  margin: 0;
-}
-.conseiller-card--modal .choices .choice[data-choice="ne-sais-pas"] .choice__icon svg,
-.conseiller-card--modal .choices .choice[data-choice="neutre"] .choice__icon svg { width: 18px; height: 18px; }
 /* Desktop : les 3 vraies réponses des questions taille/sortie occupent la
    ligne (la grille .choices--4col = toujours « 3 réponses + 1 option neutre »),
    l'option neutre passant en pleine largeur dessous via grid-column:1/-1.
    (Pas de :has() — coûteux en perf sur les pages à fort remaniement DOM.) */
-@media (min-width: 601px) {
-  .conseiller-card--modal .choices--4col { grid-template-columns: repeat(3, 1fr); }
-}
-
-/* Texte libre input */
-.text-input-wrap {
-  position: relative;
-  width: 100%;
-  max-width: 440px;
-}
-.text-input {
-  width: 100%;
-  padding: 13px 52px 13px 18px;
-  border: 1.5px solid var(--color-line);
-  border-radius: 50px;
-  font-family: inherit;
-  font-size: 14px;
-  background: #fff;
-  color: var(--color-wood-dark);
-}
-.text-input:focus { outline: none; border-color: var(--color-wood); }
-.text-submit {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  -webkit-transform: translateY(-50%);
-  transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
-  padding: 0; /* override règle button global padding: 10px 25px */
-  border-radius: 50%;
-  background: var(--color-orange);
-  border: none;
-  color: #fff;
-  cursor: pointer;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.text-submit svg {
-  width: 14px;
-  height: 14px;
-  display: block; /* évite l'inline gap navigateur sur svg */
-}
-
-/* Séparateur "ou" */
-.separator-or {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 440px;
-  margin: 4px 0;
-}
-.separator-or::before,
-.separator-or::after {
-  content: '';
-  -webkit-flex: 1;
-  flex: 1;
-  height: 1px;
-  background: rgba(139, 115, 85, 0.25);
-}
-.separator-or__text {
-  margin: 0 14px;
-  padding: 4px 12px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-  background: var(--color-warm);
-  border-radius: 50px;
-  border: 1px solid rgba(139, 115, 85, 0.25);
-}
 
 /* Chips récap */
 .chips {
@@ -23395,113 +23261,6 @@ body.woocommerce-cart div.woocommerce-wrapper {
   letter-spacing: 0.02em;
 }
 .chips--project { gap: 8px; max-width: 500px; }
-.chip--project {
-  padding: 9px 14px 9px 10px;
-  font-size: 13px;
-  gap: 9px;
-  background: #FBF8F2;
-  border-color: rgba(139, 115, 85, 0.3);
-  box-shadow: 0 1px 3px rgba(147,125,104,0.08);
-  line-height: 1.25;
-}
-
-/* Round 4 — chip cliquable sur S3 (button édition d'une réponse).
-   Override styles button global (padding/text-transform/color) +
-   cursor pointer + hover state. */
-button.chip--project {
-  font-family: inherit;
-  text-transform: none;
-  letter-spacing: 0.02em;
-  /* ⚠️ Les navigateurs centrent le contenu d'un <button> par défaut. Ça ne se
-     voyait que sur la pastille « Éclairage » : son libellé (« Ce sera la
-     principale source d'éclairage ») est le seul assez long pour passer à la
-     ligne, et ses deux lignes se centraient au milieu de pastilles par
-     ailleurs alignées à gauche. Relevé par Robin en recette. */
-  text-align: left;
-  cursor: pointer;
-  -webkit-transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
-  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
-}
-button.chip--project:hover,
-button.chip--project:focus-visible {
-  -webkit-transform: translateY(-1px);
-  transform: translateY(-1px);
-  border-color: var(--color-wood);
-  box-shadow: 0 4px 10px rgba(147,125,104,0.15);
-  outline: none;
-}
-.chip__icon {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: var(--color-warm);
-  color: var(--color-wood);
-  display: -webkit-flex;
-  display: flex;
-  -webkit-align-items: center;
-  align-items: center;
-  -webkit-justify-content: center;
-  justify-content: center;
-  -webkit-flex-shrink: 0;
-  flex-shrink: 0;
-}
-.chip__icon svg { width: 14px; height: 14px; }
-.chip__label {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-wood);
-  margin-right: 5px;
-}
-.chip__value {
-  font-weight: 700;
-  color: var(--color-wood-dark);
-}
-
-/* Pastille « empilée » : mot-clé AU-DESSUS de la valeur.
-   ⚠️ Réservée au récap de la fiche produit, où le mot-clé « Taille de la
-   pièce » est long : côte à côte, la pastille ferait à elle seule plus de la
-   moitié d'un écran d'iPhone. L'écran « Voici ton projet » garde la forme
-   côte à côte, il n'est pas concerné.
-   Le mot-clé DOIT rester affiché : c'est ce qui distingue la taille de la
-   PIÈCE (ici) de la taille du LUMINAIRE (dans l'encart juste en dessous).
-   Deux autres endroits de la modale l'ont laissé tomber et affichent « Grand »
-   tout seul, ce qui ne veut rien dire. */
-.chip--stacked .chip__label {
-  display: block;
-  margin-right: 0;
-  margin-bottom: 1px;
-  line-height: 1.1;
-}
-.chip--stacked {
-  padding-top: 7px;
-  padding-bottom: 7px;
-  -webkit-align-items: center;
-  align-items: center;
-}
-
-/* ⚠️ CADRAGE DU RÉCAP FICHE PRODUIT — ne pas retirer.
-   `.modal__body-content` est en `align-items: center` : chaque bloc prend sa
-   largeur de contenu et se centre. Sur l'écran S3, `.recap-group__chips` est
-   enveloppée dans `.recap-groups`, qui porte la contrainte de largeur. Ici on
-   réutilise la classe SANS son enveloppe : sans ces règles, le bloc de
-   pastilles s'étale sur toute la largeur dès qu'elles passent à la ligne,
-   pendant que le titre « TON PROJET » reste centré — et le titre se retrouve
-   à 138 px de la première pastille qu'il est censé coiffer.
-   Les trois blocs partagent la largeur de `.recap-card` (380 px) pour que
-   titres, pastilles et encart s'alignent sur le même bord gauche. */
-[data-screen="s-product-recap"] .chips-label,
-[data-screen="s-product-recap"] [data-product-recap-project] {
-  width: 100%;
-  max-width: 380px;
-  text-align: left;
-}
-[data-screen="s-product-recap"] [data-product-recap-project] {
-  -webkit-justify-content: flex-start;
-  justify-content: flex-start;
-}
 /* ── Les trois respirations de l'écran ────────────────────────────────────
    Il n'y a pas UN écart uniforme mais trois moments : ce que tu as dit, ce que
    Robin en fait, et ce que tu peux faire. L'écart de bloc générique (10 px en
@@ -23510,13 +23269,6 @@ button.chip--project:focus-visible {
    Financées par la sortie des deux phrases de conseil, passées DANS la carte :
    elles ne coûtent plus deux écarts de bloc. Le contenu tient avec de la marge,
    la place existe. */
-/* Le surtitre est dans la carte depuis le 25/11 : plus de marge au-dessus. */
-[data-screen="s-product-recap"] [data-product-recap-reco-label] {
-  margin-top: 0;
-}
-[data-screen="s-product-recap"] .actions-3 {
-  margin-top: 18px;
-}
 
 /* ── Densité mobile du récap produit ──────────────────────────────────────
    Recette Robin sur iPhone SE : l'écran déborde et oblige à faire défiler.
@@ -23539,55 +23291,8 @@ button.chip--project:focus-visible {
    rattrapable au défilement. Le premier élément à disparaître serait le titre
    « TON PROJET ». Le vrai correctif est un `justify-content: flex-start` scopé
    sur cet écran en mobile — noté dans questions_ouvertes.md. */
-@media (max-width: 600px) {
-  [data-screen="s-product-recap"] .modal__body-content { gap: 10px; }
-  [data-screen="s-product-recap"] .recap-card {
-    grid-template-columns: auto 1fr;
-    gap: 4px 12px;
-  }
-  /* Le raccourci rabote aussi l'horizontal (10→8 à gauche, 14→12 à droite). */
-  [data-screen="s-product-recap"] .chip--stacked {
-    padding: 5px 12px 5px 8px;
-    gap: 7px;
-  }
-}
 
 /* Récap projet groupé par thème (s3) */
-.recap-groups {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  gap: 14px;
-  width: 100%;
-  max-width: 500px;
-}
-.recap-group {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  gap: 8px;
-}
-.recap-group__title {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-  opacity: 0.75;
-  padding-left: 4px;
-  border-left: 3px solid var(--color-orange);
-  padding-top: 2px;
-  padding-bottom: 2px;
-}
-.recap-group__chips {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .chips-label {
   font-size: 10.5px;
   font-weight: 700;
@@ -23598,15 +23303,6 @@ button.chip--project:focus-visible {
 }
 
 /* Actions */
-.actions-3 {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  max-width: 360px;
-}
 .action-btn {
   display: -webkit-flex;
   display: flex;
@@ -23628,32 +23324,11 @@ button.chip--project:focus-visible {
   border: none;
 }
 .action-btn:hover { -webkit-transform: translateY(-1px); transform: translateY(-1px); }
-.action-btn--primary {
-  background: var(--color-orange);
-  color: #fff;
-}
-.action-btn--primary:hover { background: var(--color-orange-hover); }
 /* Sortie secondaire du chat (« En parler à Robin ») : présente mais discrète,
    elle ne doit pas concurrencer la sélection. Sans fond, juste un liseré. */
-.action-btn--ghost {
-  background: transparent;
-  color: var(--color-wood-dark);
-  border: 1px solid var(--color-line);
-}
-.action-btn--ghost:hover { background: rgba(147, 125, 104, .08); }
 .action-btn[hidden] { display: none; }
 /* Les deux sorties du chat côte à côte. Elles s'empilent d'elles-mêmes quand
    la place manque — donc en mobile, sans media query. */
-.modal__foot--duo {
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-wrap: wrap;
-  flex-wrap: wrap;
-  -webkit-justify-content: center;
-  justify-content: center;
-  gap: 8px;
-}
-.modal__foot--duo .action-btn { -webkit-flex: 1 1 auto; flex: 1 1 auto; }
 .action-btn--secondary {
   background: #fff;
   color: var(--color-wood-dark);
@@ -23661,141 +23336,6 @@ button.chip--project:focus-visible {
   box-shadow: var(--shadow-card);
 }
 .action-btn svg { width: 14px; height: 14px; }
-
-/* Footer link */
-.footer-link {
-  background: none;
-  border: none;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-wood-mid);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.footer-link:hover { color: var(--color-orange); }
-
-/* Chat (s2-chat) — déviation justifiée : les classes .conseiller-chat-*
-   sont conservées car générées dynamiquement par sapi-modal-conseiller.js
-   (addRobinBubble / addUserBubble). Le squelette extérieur __head/__body/
-   __foot du mockup-11 est appliqué via le markup PHP. */
-.chat-bubbles {
-  width: 100%;
-  max-width: 460px;
-  display: -webkit-flex;
-  display: flex;
-  -webkit-flex-direction: column;
-  flex-direction: column;
-  gap: 8px;
-}
-.chat-bubble {
-  padding: 11px 15px;
-  border-radius: 14px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  max-width: 85%;
-}
-.chat-bubble--robin {
-  background: #fff;
-  border: 1px solid var(--color-line);
-  color: var(--color-wood-dark);
-  -webkit-align-self: flex-start;
-  align-self: flex-start;
-  border-bottom-left-radius: 4px;
-}
-.chat-bubble--visitor {
-  background: var(--color-wood-dark);
-  color: #fff;
-  -webkit-align-self: flex-end;
-  align-self: flex-end;
-  border-bottom-right-radius: 4px;
-}
-
-/* Phase 4 — écran chat : zone des bulles encadrée qui remplit l'espace,
-   champ de saisie poussé en bas du body. */
-.conseiller-card--modal [data-screen="s2-chat"] .chat-bubbles {
-  -webkit-flex: 1;
-  flex: 1;
-  width: 100%;
-  max-width: 480px;
-  overflow-y: auto;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.5);
-  padding: 16px;
-  margin-bottom: 12px;
-}
-.conseiller-card--modal [data-screen="s2-chat"] .text-input-wrap {
-  max-width: 480px;
-}
-
-/* Phase 4 — écran récap projet (s3) : récap en haut, disclaimer + boutons en bas. */
-.conseiller-card--modal [data-screen="s3"] .recap-hint {
-  margin-top: auto;
-  margin-bottom: 4px;
-  font-size: 11.5px;
-  font-style: italic;
-  color: var(--color-wood-mid);
-  text-align: center;
-}
-
-/* Round 4 — Classes dynamiques générées par sapi-modal-conseiller.js
-   (filters appliqués sous bulle Robin, dots animés "réflexion"). Non
-   couvertes par le mockup-11 (cas dynamiques). Documentées comme
-   déviation justifiée. */
-.chat-bubble-filters {
-  -webkit-align-self: flex-start;
-  align-self: flex-start;
-  max-width: 85%;
-  margin-top: -4px;
-  padding: 8px 14px;
-  background: rgba(147, 125, 104, 0.08);
-  border-left: 3px solid var(--color-wood);
-  border-radius: 4px 12px 12px 4px;
-  font-size: 12px;
-  color: var(--color-wood-dark);
-}
-.chat-bubble-filters__label {
-  display: block;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-size: 10px;
-  color: var(--color-wood);
-  margin-bottom: 3px;
-}
-.chat-bubble-filters__chips {
-  font-weight: 500;
-}
-
-.chat-bubble-thinking {
-  display: -webkit-inline-flex;
-  display: inline-flex;
-  -webkit-align-items: center;
-  align-items: center;
-  gap: 5px;
-  padding: 14px 18px !important;
-}
-.chat-bubble-thinking__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-wood);
-  opacity: 0.4;
-  -webkit-animation: conseiller-thinking-pulse 1.2s infinite ease-in-out;
-  animation: conseiller-thinking-pulse 1.2s infinite ease-in-out;
-}
-.chat-bubble-thinking__dot:nth-child(2) {
-  -webkit-animation-delay: 0.2s;
-  animation-delay: 0.2s;
-}
-.chat-bubble-thinking__dot:nth-child(3) {
-  -webkit-animation-delay: 0.4s;
-  animation-delay: 0.4s;
-}
 @-webkit-keyframes conseiller-thinking-pulse {
   0%, 60%, 100% { opacity: 0.4; -webkit-transform: scale(1); transform: scale(1); }
   30%           { opacity: 1;   -webkit-transform: scale(1.2); transform: scale(1.2); }
@@ -23888,58 +23428,6 @@ button.chip--project:focus-visible {
   margin: 6px auto 0;
   max-width: 360px;
 }
-
-/* Recap fiche produit (s-product-recap) */
-.recap-card {
-  width: 100%;
-  max-width: 380px;
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: -ms-grid;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 16px;
-  box-shadow: var(--shadow-card);
-}
-.recap-card__item-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-}
-.recap-card__item-value {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--color-wood-dark);
-}
-/* L'explication d'une ligne : pleine largeur, juste sous la valeur qu'elle
-   commente. `1 / -1` traverse la grille quel que soit le nombre de colonnes —
-   deux en mobile comme en desktop. Alignée à gauche, contrairement aux
-   anciennes phrases flottantes qui étaient centrées : elle appartient
-   visiblement à la ligne au-dessus. */
-.recap-card__note {
-  grid-column: 1 / -1;
-  /* Aucune marge : c'est l'écart de ligne de la grille qui espace, et il le
-     fait uniformément, y compris quand une note est masquée. Une marge
-     propre aurait demandé de savoir quelle note est la dernière VISIBLE —
-     `:last-child` est structurel, pas visuel. */
-  margin: 0;
-  font-style: italic;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--color-wood-mid);
-  text-align: left;
-}
-/* Round 4 — Si le label est hidden (essence/taille non applicable), cache
-   aussi la valeur qui suit immédiatement, sinon une cellule grid vide
-   s'affiche. Sélecteur adjacent + qui matche `value` directement après un
-   `label[hidden]`. Évite de toucher au JS. */
-.recap-card__item-label[hidden] + .recap-card__item-value {
-  display: none;
-}
 /* ⚠️ PLUS AUCUN PORTEUR depuis le 26/08 : les deux phrases de conseil du récap
    produit sont passées DANS la carte (`.recap-card__note`), sous la ligne
    qu'elles expliquent. Classe conservée telle quelle — elle décrit le style
@@ -24017,89 +23505,6 @@ button.chip--project:focus-visible {
   }
   .h2 { font-size: 15.5px; }
   .h1 { font-size: 28px; }
-  .choices { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .choices--4col { grid-template-columns: repeat(2, 1fr); }
-
-  /* ── Boutons de choix compacts, calqués sur le room-picker mobile ───────
-     Demande de Robin : « sur mobile les boutons sont trop gros, s'inspirer du
-     nouveau room-picker version mobile ». Mêmes valeurs que lui : icône 34px
-     (svg 18), libellé 11,5px aligné à gauche, rembourrage 0.55/0.7rem. La
-     hauteur d'un bouton passe d'environ 116px à ~50px.
-
-     ⚠️ GRILLE ET NON FLEX EN LIGNE, contrairement au room-picker. Ces boutons
-     ont un TROISIÈME enfant que les cartes de pièce n'ont pas : `.choice__dim`,
-     la précision entre parenthèses (« moins de 10 m² »…). En flex-ligne, elle
-     se retrouverait à côté du libellé au lieu d'être dessous. Ici l'icône
-     occupe la colonne 1 sur toute la hauteur, libellé et précision s'empilent
-     en colonne 2 — et quand il n'y a pas de précision, la mise en page reste
-     juste sans règle supplémentaire.
-
-     ⚠️ TOUT EST PRÉFIXÉ `.conseiller-card--modal`, ET C'EST OBLIGATOIRE.
-     `.choice` sert à DEUX composants : les questions de la modale (ici) et la
-     chip-question posée sur la card « Mon projet », qui a sa propre mise en
-     page horizontale (cf. `.conseiller-mon-projet__inline-question .choice`).
-     Sans préfixe, la plupart des règles seraient bien écrasées par celles de
-     la chip (spécificité 0,2,0 contre 0,1,0) — mais pas toutes : le rayon de
-     l'icône, l'interlettrage et l'interligne du libellé ne sont PAS
-     redéclarés par la chip, ils auraient donc fui dessus. Une fuite discrète,
-     et sur un composant qui n'a rien demandé. */
-  .conseiller-card--modal .choices .choice {
-    display: -ms-grid;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    -webkit-column-gap: 0.55rem;
-    column-gap: 0.55rem;
-    -webkit-align-items: center;
-    align-items: center;
-    padding: 0.55rem 0.7rem;
-    min-height: 0;
-    text-align: left;
-  }
-  .conseiller-card--modal .choices .choice__icon {
-    grid-row: 1 / -1;
-    width: 34px;
-    height: 34px;
-    margin: 0;
-    border-radius: 9px;
-    -webkit-flex-shrink: 0;
-    flex-shrink: 0;
-  }
-  .conseiller-card--modal .choices .choice__icon svg { width: 18px; height: 18px; }
-  .conseiller-card--modal .choices .choice__label {
-    font-size: 11.5px;
-    letter-spacing: 0.04em;
-    line-height: 1.2;
-    text-align: left;
-  }
-  .conseiller-card--modal .choices .choice__dim {
-    font-size: 10.5px;
-    line-height: 1.2;
-    text-align: left;
-    color: var(--color-wood-mid);
-    text-transform: none;
-    letter-spacing: 0;
-  }
-  .recap-card { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px; }
-
-  /* ── 3. LE CADRE CLAIR AUTOUR DU CHAT DISPARAÎT ────────────────────────
-     C'est la troisième boîte que Robin a repérée sur sa capture. Sur 390px de
-     large elle ne dessine rien : elle prend 16px de rembourrage de chaque
-     côté, une bordure et 12px de marge basse, pour encadrer un contenu qui
-     occupe déjà toute la largeur.
-     ⚠️ Retirer `overflow-y: auto` ici change QUI défile : le débordement
-     retombe sur `.modal__body`, ce qui est justement l'hypothèse du JS
-     (`scrollChatToBottom`). Voir le correctif JS associé — les deux vont
-     ensemble, et c'est ce qui répare la dernière bulle coupée. */
-  [data-screen="s2-chat"] .chat-bubbles {
-    border: 0;
-    background: none;
-    padding: 0;
-    margin-bottom: 8px;
-    overflow-y: visible;
-  }
-  /* La bulle prend toute la largeur : 85 % d'une colonne déjà étroite ne
-     laissait que ~23 caractères par ligne. */
-  .chat-bubble { max-width: 100%; padding: 9px 12px; }
 
   /* ── 4. Boutons d'action compactés ⇦ le libellé le plus long
      (« VOIR LA SÉLECTION POUR MON PROJET ») repasse sur UNE ligne. Le gain se
@@ -24117,19 +23522,10 @@ button.chip--project:focus-visible {
   .conseiller-card--modal .conseiller-sig--v1 .conseiller-sig__avatar { width: 28px; height: 28px; }
   .conseiller-card--modal .conseiller-sig--v1 .conseiller-sig__hook { font-size: 19px; }
 
-  /* ── Champ de saisie : on gagne sur le rembourrage, JAMAIS sur la police
-     (16px = contrainte iOS, voir le début du fichier). */
-  .text-input { padding: 10px 46px 10px 14px; }
-  .text-submit { width: 32px; height: 32px; }
-
   /* ── Finitions par écran ─────────────────────────────────────────────── */
-  .recap-groups { gap: 8px; }
-  .recap-group { gap: 5px; }
   .contact-form { gap: 8px; }
   .contact-form textarea { min-height: 72px; }
   .contact-disclaimer { margin-top: 2px; }
-  .separator-or { margin: 0; }
-  .separator-or__text { padding: 2px 10px; }
 
   /* Mobile — croix renforcée visuellement (sur cream, le SVG transparent
      wood-mid était quasi-invisible). Fond blanc subtil + couleur wood-dark
@@ -24650,10 +24046,6 @@ button.chip--project:focus-visible {
   .mes-creations-selection__card {
     padding: 34px 10px 30px;
   }
-  /* Dashed border interne plus proche du bord en mobile */
-  .conseiller-card--mon-projet.mes-creations-selection__card::before {
-    inset: 8px;
-  }
   /* Slot grille mobile :
      - left 20px pour un vrai gap avant la 1re card (visuellement aéré)
      - right 4px conservé pour que la card suivante "peek" au bord
@@ -24920,16 +24312,25 @@ body.mescreations-immersion-on { overflow-x: clip; }
 /* ── Header : MÊME comportement que la home (.home .site-header) — fixed +
    blanc translucide 35% par-dessus la photo (texte normal) → blanc opaque au
    scroll (.is-scrolled). Valeurs reprises à l'identique, scopées immersion. ── */
-body.mescreations-immersion-on .site-header {
-  position: fixed;
-  width: 100%;
-  background: rgba(255, 255, 255, 0.35) !important;
-  box-shadow: none !important;
-  transition: background 0.3s ease, box-shadow 0.3s ease;
-}
-body.mescreations-immersion-on .site-header.is-scrolled {
-  background: rgba(255, 255, 255, 1) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12) !important;
+/* Ordinateur seulement : sur mobile la page est directe (22/12), le header
+   reste celui du reste du site. */
+@media (min-width: 769px) {
+  body.mescreations-immersion-on .site-header {
+    position: fixed;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.35) !important;
+    box-shadow: none !important;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+  body.mescreations-immersion-on .site-header.is-scrolled {
+    background: rgba(255, 255, 255, 1) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12) !important;
+  }
+  /* Bandeau de congés au-dessus : un header fixe le recouvrirait. */
+  body.mescreations-immersion-on:has(.sapi-vac-banniere) .site-header { position: sticky; }
+  /* La phrase est rendue par le serveur pour le mobile ; ici elle s'écrit
+     lettre par lettre, elle attend donc le script. */
+  .mescreations-immersion__phrase-content:not(.is-prete) { opacity: 0; }
 }
 /* Le catalogue passe sous le header fixed → marge de scroll pour les ancres. */
 /* Calage du catalogue sous le header quand on lui saute dessus (indice « Voir
@@ -25296,295 +24697,157 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   .mescreations-immersion__dots span { -webkit-animation: none; animation: none; opacity: 0.6; }
 }
 
-/* Question d'affinage */
-/* Bouton « Décrire mon projet en détail » sous la citation (ouvre la modale). */
-/* ── Bouton PRINCIPAL de l'écran d'accueil : « Découvrir ma sélection » ────
-   Remplace l'ancien indice, un petit texte gris en bas d'écran que Robin
-   trouvait trop discret. Fond blanc plein, donc plus fort que le bouton
-   translucide : c'est l'action principale, et la hiérarchie était inversée.
-   Il vit dans le bloc de Robin, donc il sort de l'écran avec lui en mobile et
-   s'efface au scroll en desktop (voir plus bas) : à l'arrivée sur la
-   sélection, il proposerait d'aller là où on est déjà. */
-.mescreations-immersion__reveal-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  /* ⇦ Air supplémentaire avec la phrase de Robin. Une marge plutôt qu'un `gap`
-     plus large : le `gap` de __inner sépare AUSSI la pill de la phrase, et
-     celui-là ne doit pas bouger. */
-  margin: 8px auto 0;
-  padding: 13px 28px;
-  /* Fond translucide flouté plutôt que blanc plein : en plein il attirait trop
-     l'œil et volait la vedette à la photo. Il reste plus marqué que le bouton
-     « Décrire mon projet » (30 % contre 18 %, texte en gras, liseré), donc la
-     hiérarchie tient toujours — c'est l'action principale. */
-  background: rgba(255, 255, 255, .30);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, .38);
-  border-radius: 50px;
-  color: #fff;
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: .02em;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, .35);
-  cursor: pointer;
-  /* Mêmes états d'entrée que l'ancien bouton : masqué jusqu'à la fin de la
-     machine à écrire, puis fondu montant (piloté en JS par .is-in). */
-  opacity: 0;
-  pointer-events: none;
-  -webkit-transform: translateY(10px);
-  transform: translateY(10px);
-  transition: opacity .5s ease, -webkit-transform .5s ease, transform .5s ease, background .2s ease;
-}
-.mescreations-immersion__reveal-btn.is-in {
-  opacity: 1;
-  pointer-events: auto;
-  -webkit-transform: none;
-  transform: none;
-}
-/* Une fois la sélection révélée, il n'a plus d'objet : il s'efface, mais
-   GARDE SA PLACE — la retirer du flux recalculerait la mise en page pendant
-   le scroll, ce qu'on s'interdit depuis le début de ce chantier. */
-/* ⚠️ COEFFICIENT RÉÉTALÉ LE 29/08 : 2,6 → 2,0. Il disparaissait à 38 % de la
-   course, alors que le carrousel n'entrait qu'à 30 % : les deux écrans ne
-   coexistaient que 80 ms sur les 560 du trajet, d'où l'impression de coupure
-   plutôt que de transition. Il s'efface maintenant à 50 %.
-   ⚠️ Ce chiffre est LU PAR LE JS (seuil de neutralisation du fantôme, dans
-   sapi-mescreations-immersion.js). Changer l'un sans l'autre laisse un bouton
-   invisible qui vole les clics. */
-.mescreations-immersion__reveal-btn.is-in {
-  opacity: clamp(0, calc(1 - var(--reveal) * 2), 1);
-}
-.mescreations-immersion__reveal-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
-@media (hover: hover) {
-  .mescreations-immersion__reveal-btn:hover { background: rgba(255, 255, 255, .42); }
-}
-
-.mescreations-immersion__describe {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 560px;
-  /* Le centrage horizontal vient du `auto` de la marge ci-dessous : sur l'axe
-     transversal, une marge auto absorbe l'espace libre et fait ignorer
-     `align-self`. Celui-ci est donc le filet, pas l'inverse — il reprend la
-     main si la marge est un jour redéclarée sans `auto`. Sans l'un des deux,
-     l'item s'étirerait sur toute la largeur du conteneur. */
-  -ms-flex-item-align: center;
-  align-self: center;
+/* ══════════════════════════════════════════════════════════════════════════
+   « AFFINER MA SÉLECTION » — sous le carrousel, sur tous les écrans (20/12)
+   Remplace les boutons « Découvrir ma sélection » (le carrousel s'ouvre seul)
+   et « Décrire mon projet en détail ». Voisin de la zone sélection : même
+   opacité pilotée par --reveal, cliquabilité au même seuil (0,50) dans
+   sapi-mescreations-immersion.js.
+   ══════════════════════════════════════════════════════════════════════════ */
+.mescreations-immersion__projet {
+  position: relative;
+  z-index: 2;
   -webkit-box-flex: 0;
   -ms-flex: 0 0 auto;
   flex: 0 0 auto;
-  /* 14 px SOUS LA ZONE SÉLECTION — pas sous les points du carrousel : les
-     16 px de rembourrage bas de la zone s'intercalent, l'écart visible est de
-     30 px. Sur écran court (`max-height: 840px`) cette marge tombe à 2 px, et
-     en desktop elle est remplacée par la remontée négative. */
-  margin: 14px auto 0;
-  padding: 11px 24px;
-  background: rgba(255, 255, 255, .18);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  border: none;
-  border-radius: 50px;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 4px auto 10px;
+  padding: 0 20px;
   color: #fff;
-  font-family: var(--font-body);
-  font-size: 13.5px;
-  font-weight: 600;
-  text-transform: none;
-  text-align: left;
-  line-height: 1.25;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, .35);
-  cursor: pointer;
-  /* ⚠️ SON APPARITION EST ÉCRITE ICI DEPUIS LE 28/08, ET PLUS HÉRITÉE.
-     Il vivait DANS la zone sélection, dont l'opacité pilotée par `--reveal` le
-     révélait sans qu'aucune règle ne le dise. Il en est sorti (voir le gabarit)
-     pour pouvoir remonter sur desktop : il faut donc lui redonner à la main ce
-     qu'il tenait de son parent — la même formule, le même mouvement montant.
-     Ne pas remettre `opacity: 0` en attendant un `.is-in` : plus personne ne
-     le lui donne, il resterait invisible pour toujours. */
-  /* Même formule que la zone sélection, à la lettre — c'est d'elle que le
-     bouton tenait son apparition avant d'en sortir. `--reveal` est déclarée
-     sur la section (défaut 0), donc héritée ici : pas de repli à écrire, et
-     surtout pas une écriture différente de celle de la zone. */
+  text-align: center;
   opacity: clamp(0, calc((var(--reveal) - .15) / .85), 1);
   -webkit-transform: translateY(calc((1 - var(--reveal)) * 30px));
   transform: translateY(calc((1 - var(--reveal)) * 30px));
-  /* ⚠️ LA CLIQUABILITÉ EST PILOTÉE EN JS — même seuil que la zone sélection
-     (0,50 depuis le 29/08), dans sapi-mescreations-immersion.js.
-     ⚠️ Écart assumé : le bouton devient VISIBLE dès 0,15 et ne répond au clic
-     qu'à 0,50, où il est à 41 % d'opacité. C'est le prix du réétalement du
-     fondu ; en mode carrousel cet état ne dure que le temps de l'animation.
-     Une opacité nulle n'empêche
-     pas le clic : sans ce relais, le bouton serait cliquable en plein sur la
-     phrase de Robin dès le chargement.
-     ⚠️ PAS DE `visibility: hidden` ICI, ET J'AI ESSAYÉ. C'était plus propre au
-     clavier — `visibility` retire vraiment l'élément du parcours de tabulation
-     — mais ça casse deux choses : à la fermeture de la modale, le focus doit
-     revenir sur ce bouton, et `focus()` ne fait rien sur un élément
-     `visibility: hidden` ; et si le JS ne tourne pas, plus rien ne lève l'état
-     caché, le bouton disparaît pour toujours. On reste donc sur l'opacité,
-     comme avant le déplacement. Le focus sur un bouton transparent est un
-     défaut connu et partagé avec le `reveal-btn` : à traiter pour les deux à
-     la fois, pas ici. */
   pointer-events: none;
-  /* ⚠️ PAS DE `transform` DANS CETTE TRANSITION, ET C'EST VOLONTAIRE. Le
-     `translateY` ci-dessus est piloté par le défilement : l'animer le ferait
-     traîner derrière le doigt. Seules les propriétés de survol sont animées. */
-  transition: background .2s ease, color .2s ease, box-shadow .2s ease;
 }
-/* ⚠️ `@media (hover: hover)` OBLIGATOIRE — convention du site, respectée
-   partout ailleurs (`.button-outline`, `.hero-cta--wood`, les cards…). Sans
-   elle, un doigt qui touche le bouton sur mobile y LAISSE l'état de survol
-   collé jusqu'au prochain toucher ailleurs. */
+.mescreations-immersion__projet-etat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.mescreations-immersion__projet-etat[hidden] { display: none; }
+.mescreations-immersion__affiner,
+.mescreations-immersion__affiner:focus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 64px;
+  margin: 0;
+  padding: 0 48px;
+  border: 0;
+  border-radius: 50px;
+  background: var(--color-orange);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .28);
+  cursor: pointer;
+}
+.mescreations-immersion__affiner svg { width: 22px; height: 22px; flex: none; }
+.mescreations-immersion__affiner:focus-visible { outline: 3px solid #F2C79A; outline-offset: 3px; }
 @media (hover: hover) {
-  .mescreations-immersion__describe:hover {
-    background: rgba(255, 255, 255, .3);
-  }
+  .mescreations-immersion__affiner:hover { background: var(--color-orange-hover); color: #fff; transform: none; }
 }
-.mescreations-immersion__describe svg {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
+.mescreations-immersion__projet-ligne {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
 }
+.mescreations-immersion__projet-pied {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0 22px;
+  margin-top: 4px;
+}
+.mescreations-immersion__changer,
+.mescreations-immersion__changer:hover,
+.mescreations-immersion__changer:focus {
+  padding: 8px 0;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
+}
+/* Email déjà donné : il n'y a plus de questions à annoncer. */
+.mescreations-immersion__projet-etat[data-projet-etat="envoye"]:not([hidden]) ~ .mescreations-immersion__projet-pied .mescreations-immersion__projet-ligne { display: none; }
+.mescreations-immersion__projet-etat[data-projet-etat="envoye"] { gap: 2px; padding-top: 10px; }
+.mescreations-immersion__projet-recu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
+}
+.mescreations-immersion__projet-recu svg { width: 22px; height: 22px; flex: none; }
+.mescreations-immersion__projet-lien,
+.mescreations-immersion__projet-lien:hover,
+.mescreations-immersion__projet-lien:focus,
+.mescreations-immersion__projet-lien:active {
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
+  cursor: pointer;
+}
+.mescreations-immersion__projet-lien[hidden] { display: none; }
+/* Pas d'onde d'appui : elle déborde du texte. */
+.mescreations-immersion__projet-lien::after { display: none; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   DESKTOP — le bouton remonte, et passe en blanc plein (décision Robin, 29/08)
-   ──────────────────────────────────────────────────────────────────────────
-   En verre à 18 % sur une photo sombre et floutée, il ne se détachait de rien.
-   ⚠️ LE BLANC PLEIN A DÉJÀ ÉTÉ ÉCARTÉ POUR L'AUTRE BOUTON — « en plein il
-   attirait trop l'œil et volait la vedette à la photo », voir la note du
-   `reveal-btn`. Robin l'a maintenu ici en connaissance de cause : ce bouton
-   n'arrive pas sur une photo nue mais sous trois cartes blanches, où le verre
-   disparaît. Ne pas « harmoniser » les deux sans le lui redemander.
-
-   ⚠️ LA REMONTÉE SE FAIT EN POUSSANT LES AUTRES, PAS EN TIRANT LE BOUTON.
-   J'avais écrit `order: -1` sur lui : ça n'en fait pas le voisin d'avant la
-   sélection, ça en fait le PREMIER de la couche — donc au-dessus de la
-   pastille et de la phrase de Robin, dans la bande du header. Les items sans
-   `order` valent 0 et gardent l'ordre du gabarit : il suffit donc de pousser
-   la sélection et l'indice à 1 et 2, et le bouton reste dans le groupe 0,
-   juste derrière le bloc texte. Rien à écrire sur lui.
-
-   ⚠️ SÉLECTEUR VOLONTAIREMENT PLUS SPÉCIFIQUE (deux classes). Une règle
-   `@media (max-height: 840px)` plus bas dans ce fichier repose la marge du
-   bouton sans borne de largeur : à spécificité égale elle gagnait, et la
-   remontée ne se produisait pas sur les portables 13-14 pouces — c'est-à-dire
-   sur la majorité des écrans desktop. Ne pas retirer la double classe.
-   ══════════════════════════════════════════════════════════════════════════ */
 @media (min-width: 769px) {
-  /* ⚠️ `bottom: auto` N'EST PAS DÉCORATIF ICI. Deux règles plus bas
-     (`@media (max-height: 840px)` et `700px`) reposent un `bottom: calc(7vh…)`
-     hérité du temps où la zone était positionnée à la main. Le `bottom: auto`
-     qui devait les neutraliser est en règle de base, donc PLUS HAUT dans le
-     fichier et à spécificité égale : elles gagnent. Sur un portable 13 pouces
-     (~790 px de haut) la zone remontait de 55 px et venait chevaucher
-     l'emplacement où ce bouton se pose. Ce sélecteur à deux classes reprend la
-     main. Ne pas le simplifier. */
+  /* ⚠️ `bottom: auto` n'est pas décoratif : deux règles plus bas
+     (`max-height: 840px` et `700px`) reposent un `bottom` hérité du temps où
+     la zone était positionnée à la main. Deux classes pour reprendre la main.
+     L'air autour du carrousel est pris sur la hauteur des photos : resserré
+     le 20/12 pour faire la place du bouton. */
   .mescreations-immersion__layer .mescreations-immersion__selection {
-    order: 1;
     bottom: auto;
-    /* ⇦ L'AIR AUTOUR DU CARROUSEL (demande de Robin, 29/08). Il valait 12/16 px
-       en desktop : le titre venait toucher le bouton blanc, et le bas des
-       cards collait aux points du carrousel et à l'indice.
-       ⚠️ CET AIR EST PRIS SUR LA HAUTEUR DES PHOTOS, pas ajouté à l'écran. La
-       zone occupe toute la place restante (`flex: 1 1 0`) et le carrousel
-       remplit ce qu'il en reste : chaque pixel de rembourrage est un pixel de
-       moins pour la photo — environ 44 px de photo perdus sur une fenêtre de
-       900 px de haut, 36 px sur 800. C'est le seul réglage possible, la
-       hauteur du hero étant celle de l'écran ; si les photos te paraissent
-       tassées, c'est ici qu'il faut redescendre (3svh), pas ailleurs.
-       ⚠️ Et cette règle CESSE au plancher de 80 px de la photo : en dessous
-       c'est la card qui est rognée par le bas, bouton « Découvrir » compris.
-       Le seuil est passé d'environ 630 à 654 px de hauteur de fenêtre — soit
-       tout près d'un 1366×768 sous Windows. À regarder sur un 13 pouces réel.
-       En `svh` pour que les portables courts en reprennent d'eux-mêmes : à
-       800 px de haut on est à 32 px, à 1100 px à 44 px. Repli en dur d'abord,
-       comme pour la hauteur de la couche : sans `svh`, la déclaration entière
-       serait invalide et on retomberait sur les 12/16 px. */
-    padding-top: 32px;
-    padding-top: clamp(20px, 4svh, 52px);
-    padding-bottom: 32px;
-    padding-bottom: clamp(20px, 4svh, 52px);
+    padding-top: 16px;
+    padding-top: clamp(10px, 2svh, 28px);
+    padding-bottom: 8px;
   }
-  .mescreations-immersion__layer .mescreations-immersion__scrollhint { order: 2; }
+  .mescreations-immersion__projet { margin-bottom: 22px; }
 }
-/* ⚠️ Le rattrapage par les espacements a été ABANDONNÉ le 29/08, après mesure.
-   Je l'avais chiffré à 14 px manquants ; Robin a mesuré le seuil réel de
-   rognage à 720 px de fenêtre, pas 628. Il manquait donc une centaine de
-   pixels, pas quatorze : aucun réglage de rembourrage ne pouvait y suffire, et
-   deux paliers de compaction ont été retirés d'ici. La vraie réponse est en
-   bas de ce fichier — sous 800 px de haut, le desktop emprunte le MÉCANISME du
-   mobile (le bloc texte quitte le flux et sort de l'écran), ce qui libère la
-   zone 1 entière. Voir « DESKTOP COURT » en fin de fichier. */
-@media (min-width: 769px) {
-
-  .mescreations-immersion .mescreations-immersion__describe {
-    /* ⚠️ CE `z-index` N'EST PAS DÉCORATIF, IL EST LA CONDITION DU RESTE.
-       En remontant, le bouton passe sous DEUX choses qui étaient au-dessus de
-       lui : le bloc texte (`__inner`, z-index 2) et le fantôme du bouton
-       « Découvre ta sélection » qui garde sa place dans le flux. Sans ce
-       niveau, le voile sombre de `__inner::before` (qui déborde de 8 %) salit
-       le haut du bouton — un blanc grisé au lieu du blanc franc qu'on
-       cherchait — et le fantôme lui vole ses clics. Le `pointer-events` posé
-       côté JS traite ce qui dépasse ; celui-ci traite la peinture.
-       ⚠️ Le `position: relative` n'est PAS ce qui rend le `z-index` actif — un
-       item de flex accepte `z-index` quelle que soit sa position, et son
-       `transform` lui crée déjà un contexte d'empilement. Il est là par
-       habitude de lecture. Ne pas s'appuyer sur ce raisonnement ailleurs. */
-    z-index: 4;
-    position: relative;
-    background: #fff;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    color: var(--color-wood-dark);
-    font-weight: 700;
-    text-align: center;
-    text-shadow: none;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, .22);
-    /* Il se pose sous le bouton « Découvrir ma sélection », qui reste dans le
-       flux même invisible (sa note l'explique : le retirer recalculerait la
-       mise en page pendant le défilement). Cette marge négative le remonte À
-       SA PLACE plutôt qu'en dessous.
-       ⚠️ ELLE VAUT LA HAUTEUR DU `reveal-btn`, ET RIEN D'AUTRE. Soit 13+13 de
-       padding, 1+1 de bordure, et ~21 de boîte de ligne (14px de texte hérité
-       du `line-height: 1.5` du corps) = 49 px. Sa marge haute de 8 px n'entre
-       PAS dans le calcul : elle sépare la phrase du bouton, elle doit rester.
-       Si tu changes le padding ou la taille de ce bouton-là, reviens ici. */
-    margin-top: -49px;
+@media (max-width: 768px) {
+  .mescreations-immersion__projet {
+    /* Moitié basse de l'air : avec le `margin-top: auto` de la zone sélection,
+       le couple carrousel + bouton reste centré dans l'écran. */
+    margin-bottom: auto;
+    margin-top: 2px;
   }
-}
-/* ══════════════════════════════════════════════════════════════════════════
-   LE SURVOL DU BOUTON BLANC — il se remplit, le texte passe en blanc
-   ──────────────────────────────────────────────────────────────────────────
-   Le crème (`--color-warm`) était le choix d'origine. Sur du blanc pur il ne
-   se voyait pas : retour de recette de Robin, « l'effet existe mais il est
-   presque invisible ».
-   Le site remplit ses boutons clairs de bois au survol, texte en blanc —
-   `.button-outline` (975) et `.add-ampoule-btn` (3258). Ni l'un ni l'autre
-   n'est cependant un bouton BLANC PLEIN posé sur une photo, et c'est là que
-   le motif se heurte à un mur : blanc sur `--color-wood` ne donne que 3,9:1,
-   sous le seuil AA de 4,5 pour du texte de cette taille.
-   ⚠️ ON DESCEND DONC D'UN CRAN, à `--color-wood-dark` : 10,2:1, et c'est le
-   chemin que prend déjà `.hero-cta--wood:hover` (10593), qui va du bois au
-   bois sombre. Le survol reste dans la charte et devient lisible.
-   ⚠️ Le défaut de contraste de `.button-outline` et `.add-ampoule-btn` est
-   RÉEL et antérieur : blanc sur bois y échoue aussi. Ce n'est pas réglé ici.
-   L'ombre se creuse en même temps, comme `.hero-cta--wood`. Pas de
-   `translateY(-2px)` en revanche, malgré la convention des cards : la position
-   verticale de ce bouton est déjà écrite par le défilement, un survol qui la
-   reprendrait à son compte casserait la remontée.
-   ⚠️ Requête COMBINÉE plutôt qu'imbriquée dans le bloc desktop ci-dessus : le
-   fichier n'imbrique nulle part (c'est même sa première requête combinée), et
-   il passe par le minificateur d'Autoptimize en production. On ne lui donne
-   pas une construction qu'il serait seul à devoir digérer. */
-@media (min-width: 769px) and (hover: hover) {
-  .mescreations-immersion .mescreations-immersion__describe:hover {
-    background: var(--color-wood-dark);
-    color: var(--color-white, #fff);
-    box-shadow: 0 6px 24px rgba(0, 0, 0, .32);
-  }
+  .mescreations-immersion__projet-etat { gap: 8px; }
+  .mescreations-immersion__projet-pied { flex-direction: column; margin-top: 8px; }
+  .mescreations-immersion__affiner { font-size: 18px; padding: 0 30px; }
+  .mescreations-immersion__projet-ligne { font-size: 13.5px; }
+  .mescreations-immersion__projet-recu { font-size: 15px; }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -25841,7 +25104,11 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   -ms-flex: 0 0 auto;
   flex: 0 0 auto;
 }
+.mescreations-immersion__selection-photo { display: none; } /* mobile seulement */
 .mescreations-immersion__selection-title {
+  margin: 0;
+  font-family: var(--font-body);
+  line-height: 1.3;
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -26181,7 +25448,6 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
 @media (max-height: 840px) {
   .mescreations-immersion__phrase { font-size: clamp(1.4rem, 2.6vw, 2.05rem); }
   .mescreations-immersion__inner { gap: 12px; }
-  .mescreations-immersion__describe { margin-top: 2px; padding: 9px 20px; font-size: 13px; }
   .mescreations-immersion__slider .product-card-cinetique .product-media { height: 23vh; }
   .mescreations-immersion__selection { bottom: calc(7vh + var(--safe-bottom)); }
 }
@@ -26189,7 +25455,6 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   .mescreations-immersion__phrase { font-size: clamp(1.2rem, 2.3vw, 1.75rem); }
   .mescreations-immersion__slider .product-card-cinetique .product-media { height: 17vh; }
   .mescreations-immersion__selection { bottom: calc(6vh + var(--safe-bottom)); }
-  .mescreations-immersion__describe { font-size: 12.5px; padding: 8px 18px; }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -26384,7 +25649,7 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
      La hauteur de la photo dépend de la HAUTEUR de l'écran (`49svh`), bornée
      par sa LARGEUR (`101vw`) — les trois valeurs du `clamp()` se lisent ainsi :
 
-       clamp(  60px  ,  49svh  ,  101vw  )
+       clamp(  60px  ,  40svh  ,  101vw  )      (49 jusqu'au 20/12 : le gros bouton « Affiner » a pris la place)
               ↑         ↑          ↑
               |         |          └─ PLAFOND DE FORME. La card fait 76vw de
               |         |             large ; 76 × 4/3 = 101, donc la photo ne
@@ -26420,7 +25685,7 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
     -ms-flex: 0 1 auto;
     flex: 0 1 auto;
     aspect-ratio: auto;
-    height: clamp(60px, 49svh, 101vw);
+    height: clamp(60px, 40svh, 101vw);
     min-height: 60px;
   }
   /* ── Carrousel PLEINE LARGEUR, card active CENTRÉE (retour Robin) ──────
@@ -26503,35 +25768,147 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   .mescreations-immersion__hint { gap: 2px; }
   .mescreations-immersion__hint svg { width: 15px; height: 15px; }
 
-  /* ── Bouton « Décrire mon projet » : moins large, moins imposant ────────
-     Il s'étalait d'un bord à l'autre de l'écran. C'est un effet de bord du
-     carrousel pleine largeur : la zone sélection a perdu ses marges latérales
-     pour que les cards soient coupées par les bords, et le bouton, qui vivait
-     alors dans cette zone, les a perdues avec. ⚠️ Il en est sorti le 29/08
-     (il est désormais son voisin) : il ne les hérite plus, c'est le `max-width`
-     ci-dessous qui les lui redonne. Ne pas le retirer en croyant qu'il fait
-     doublon avec la zone.
-     ⇦ `76vw` n'est pas un chiffre au hasard : c'est EXACTEMENT la largeur des
-     cards. Le bouton s'aligne donc sur la card active, ce qui se voit à
-     l'œil. Garder les deux en phase si l'un des deux change.
-     Taille de texte et rembourrage réduits d'un cran au passage : c'est
-     l'action secondaire, elle ne doit pas peser autant que la sélection. */
-  .mescreations-immersion__describe {
-    max-width: 76vw;
-    padding: 9px 18px;
-    font-size: 12.5px;
-    gap: 8px;
-    /* La moitié basse de l'air (voir la note de la zone sélection). Sans elle,
-       le couple zone+bouton serait calé en bas de l'écran au lieu d'y être
-       centré. Seule celle-ci est `auto` : la marge du haut garde une valeur
-       fixe, c'est l'écart avec la zone, il ne doit pas absorber d'espace.
-       ⚠️ Cette valeur du haut vaut 14 px ici mais 2 px sous 840 px de haut
-       (règle `max-height` plus bas) — donc 2 px sur un iPhone SE et sur tous
-       les téléphones en paysage. Si tu veux la stabiliser, c'est ici qu'il
-       faut reposer un `margin-top`, pas dans la règle de base. */
-    margin-bottom: auto;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MOBILE : PAGE DIRECTE (22/12/2026, maquette « Conseiller : ma sélection sur
+   mobile » validée par Robin)
+   Le titre, la phrase et les luminaires sont visibles dès l'arrivée. Plus de
+   scène épinglée ni de révélation au défilement sous 768 px : --reveal reste
+   à 1. Même point de rupture que pageDirecte() dans
+   sapi-mescreations-immersion.js, à changer ensemble.
+   `display: contents` : la phrase et la sélection sont dans deux zones du
+   gabarit, `order` les remet dans l'ordre de lecture sans dupliquer le HTML.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .mescreations-steps,
+  .mescreations-immersion__mark,
+  .mescreations-immersion__bg,
+  .mescreations-immersion__scrim,
+  .mescreations-immersion__inner::before,
+  .mescreations-immersion__sig,
+  .mescreations-immersion__arrow,
+  .mescreations-immersion__hint--reveal { display: none; }
+
+  .mescreations-immersion-track { height: auto; }
+  .mescreations-immersion {
+    --reveal: 1;
+    position: relative;
+    height: auto;
+    background: var(--cons-nuit);
   }
-  .mescreations-immersion__describe svg { width: 15px; height: 15px; }
+  .mescreations-immersion.is-carousel { -ms-touch-action: auto; touch-action: auto; }
+  .mescreations-immersion__layer {
+    position: relative;
+    height: auto;
+    padding: 14px 0 6px;
+    -webkit-box-pack: start;
+    -ms-flex-pack: start;
+    justify-content: flex-start;
+    -webkit-transform: none;
+    transform: none;
+    will-change: auto;
+  }
+  .mescreations-immersion__inner,
+  .mescreations-immersion__selection { display: contents; }
+
+  .mescreations-immersion__selection-head {
+    order: 1;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    margin: 0 0 4px;
+    padding: 0 20px;
+    text-align: left;
+  }
+  .mescreations-immersion__selection-photo {
+    display: block;
+    flex: none;
+    width: 60px;
+    height: 60px;
+    box-sizing: border-box;
+    border: 2px solid var(--cons-texte);
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  /* Le parent dans le sélecteur : voir la note de .landing-tete__photo. */
+  .mescreations-immersion__selection-head .mescreations-immersion__selection-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .mescreations-immersion__selection-title {
+    font-size: 21px;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+    text-wrap: balance;
+    color: var(--cons-texte);
+  }
+  .mescreations-immersion__phrase {
+    order: 2;
+    max-width: none;
+    min-height: 0;
+    margin: 0 20px 14px;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    text-shadow: none;
+    color: var(--cons-texte);
+  }
+  .mescreations-immersion__slider-wrap { order: 3; }
+  .mescreations-immersion__slider {
+    padding: 0 20px 4px;
+    gap: 12px;
+    scroll-padding-left: 20px;
+  }
+  .mescreations-immersion__slider .product-card-cinetique,
+  .mescreations-immersion__pcard--sur {
+    -ms-flex: 0 0 62vw;
+    flex: 0 0 62vw;
+    scroll-snap-align: start;
+  }
+  .mescreations-immersion__slider .product-card-cinetique .product-media { height: clamp(130px, 25svh, 220px); }
+  .mescreations-immersion__dots { order: 4; }
+  .mescreations-immersion__projet {
+    order: 5;
+    margin: 8px auto 0;
+    pointer-events: auto;
+  }
+  .mescreations-immersion__affiner,
+  .mescreations-immersion__affiner:focus {
+    width: 100%;
+    max-width: 420px;
+    min-height: 60px;
+    padding: 8px 24px;
+    font-size: 18px;
+    white-space: normal;
+  }
+  .mescreations-immersion__affiner span { text-wrap: balance; }
+  .mescreations-immersion__scrollhint {
+    order: 6;
+    height: auto;
+    margin: 4px 0 0;
+  }
+  .mescreations-immersion__hint--catalogue {
+    position: static;
+    -webkit-box-orient: horizontal;
+    -webkit-box-direction: normal;
+    -ms-flex-direction: row;
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    text-shadow: none;
+    pointer-events: auto;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -26622,28 +25999,6 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
     line-height: 1.3;
   }
 
-  /* ── Le bouton « Décrire » redescend sous le carrousel ──────────────────
-     ⚠️ IL NE PEUT PAS RESTER À SA PLACE DESKTOP, ET CE N'EST PAS UN CHOIX DE
-     GOÛT. Sa remontée de -49 px se cale sur le bouton « Découvrir ma
-     sélection », qui vit DANS la zone 1 : celle-ci passant hors flux, ce
-     repère n'occupe plus rien et la marge négative tirerait le bouton par
-     dessus le vide. On reprend donc l'empilement du mobile — carrousel, puis
-     bouton, puis indice — en le disant explicitement plutôt qu'en retirant les
-     `order` du bloc desktop, qui sont plus haut et gagneraient par leur
-     spécificité à deux classes.
-     Il garde en revanche son fond BLANC : c'est une décision de largeur
-     d'écran, pas de hauteur, et elle vient du bloc desktop qui matche encore. */
-  .mescreations-immersion__layer .mescreations-immersion__selection { order: 0; }
-  .mescreations-immersion__layer .mescreations-immersion__describe  { order: 1; }
-  .mescreations-immersion__layer .mescreations-immersion__scrollhint { order: 2; }
-  .mescreations-immersion .mescreations-immersion__describe {
-    margin-top: 14px;
-    /* La moitié basse de l'air : avec le `margin-top: auto` de la zone
-       ci-dessous, le couple carrousel + bouton est centré dans ce qui reste.
-       Même montage qu'en mobile. */
-    margin-bottom: auto;
-  }
-
   /* ── ZONE 3 — le carrousel prend toute la place libérée ─────────────────
      `0 1 auto` et non `1 1 0` : la zone se dimensionne sur son contenu, et
      l'air lui est rendu par les deux marges auto. Sans ça elle avalerait tout
@@ -26722,6 +26077,14 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
    Les !important battent les règles « product-form-v2 .variations » plus haut
    (grille 2 colonnes, cartes par ligne) et le CSS de Variation Swatches.
    ======================================== */
+/* Formulaire masqué le temps que le navigateur le lise : la carte est construite
+   par un script placé juste après </form>, qui pose ensuite sapi-opts-ready
+   (carte) ou sapi-opts-none (rien à ranger). sapi-js vient du <head> ; sans
+   JavaScript, rien n'est masqué. */
+.sapi-js .product-form-v2 form.cart:not(.sapi-opts-ready):not(.sapi-opts-none) {
+  visibility: hidden;
+}
+
 .sapi-opts-ready .sapi-opts {
   --opt-label: 96px;
   background: var(--color-cream);
@@ -26813,6 +26176,9 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   background: var(--color-green, #018501) !important;
 }
 .sapi-opts-ready .sapi-opts .wc-pao-addon-name .required { display: none; }
+/* Champ texte payant (longueur de câble sur mesure, 11/12/2026) : le module accole « (+20,00 €) »
+   à l'étiquette, trop étroite pour lui ; le prix est dit dans le texte d'aide du champ */
+.sapi-opts-ready .sapi-opts .wc-pao-addon:has(.wc-pao-addon-custom-text) .wc-pao-addon-name .wc-pao-addon-price { display: none; }
 
 /* Valeur : pastilles et pilules sur une ligne */
 .sapi-opts-ready .sapi-opts td.value {
@@ -27061,6 +26427,53 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   .sapi-opts-ready .sapi-opts li.image-variable-item { width: 24px !important; height: 24px !important; }
   .sapi-opts-ready .sapi-opts .wc-pao-addon-select { font-size: 0.72rem !important; padding: 4px 26px 4px 9px !important; }
   .sapi-ampoule-addon .sapi-ampoule-addon__pill { font-size: 0.72rem !important; padding: 4px 9px !important; gap: 5px; }
+}
+
+/* Étiquettes longues (« Montant de la carte », « Type de lampe ») : sur plusieurs lignes au lieu
+   d'être coupées ; colonne un peu plus large en desktop (30/11/2026) */
+.sapi-opts-ready .sapi-opts table.variations th.label label,
+.sapi-opts-ready .sapi-opts .wc-pao-addon-name,
+.sapi-ampoule-addon__name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+@media (min-width: 481px) {
+  .sapi-opts-ready .sapi-opts { --opt-label: 112px; }
+}
+/* Add-on avec description (montant libre de la carte cadeau) : champ à droite de l'étiquette,
+   description en dessous, dans la même colonne */
+.sapi-opts-ready .sapi-opts .wc-pao-addon { row-gap: 4px !important; }
+/* Placement automatique : étiquette en colonne 1, les champs (un ou plusieurs, cases à cocher
+   comprises) les uns sous les autres en colonne 2, la description après eux (order) */
+.sapi-opts-ready .sapi-opts .wc-pao-addon > .wc-pao-addon-name { grid-column: 1; grid-row: 1; }
+.sapi-opts-ready .sapi-opts .wc-pao-addon > .wc-pao-addon-wrap { grid-column: 2; }
+.sapi-opts-ready .sapi-opts .wc-pao-addon > .wc-pao-addon-description {
+  grid-column: 2;
+  order: 1;
+  margin: 0 !important;
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-style: normal;
+  color: var(--color-gray-mid);
+}
+.sapi-opts-ready .sapi-opts .wc-pao-addon-description p { margin: 0 !important; }
+/* Champ texte d'un add-on (montant) : même pilule que les listes */
+.sapi-opts-ready .sapi-opts .wc-pao-addon-wrap input.input-text {
+  width: 8em !important;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 5px 11px !important;
+  border: 1.5px solid rgba(147, 125, 104, 0.3) !important;
+  border-radius: 999px !important;
+  background: var(--color-white) !important;
+  font-family: var(--font-body);
+  font-size: 0.78rem !important;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-dark);
+  box-shadow: none !important;
 }
 
 /* ========================================
@@ -27738,10 +27151,6 @@ body.sapi-landing-conseil {
   -webkit-animation: none;
   animation: none;
 }
-.conseiller-modal.is-landing .separator-or,
-.conseiller-modal.is-landing [data-s0-form] {
-  display: none !important;
-}
 /* 16px minimum : en dessous, Safari iOS zoome toute la page au focus d'un
    champ. Le formulaire du Conseiller (13.5px) n'est presque jamais rempli
    sur téléphone ; celui-ci l'est presque toujours. */
@@ -27780,22 +27189,11 @@ body.sapi-landing-conseil {
 .conseiller-card--modal .h2 { color: var(--cons-texte); text-shadow: 0 0 24px rgba(251, 215, 160, .3); }
 .conseiller-card--modal .subtitle,
 .conseiller-card--modal .quote,
-.conseiller-card--modal .recap-hint,
 .conseiller-card--modal .contact-reassure,
-.conseiller-card--modal .contact-disclaimer,
-.conseiller-card--modal [data-s0-reassure] { color: var(--cons-texte-doux) !important; }
-.conseiller-card--modal .chips-label,
-.conseiller-card--modal .recap-group__title { color: var(--cons-texte-doux); opacity: 1; }
-.conseiller-card--modal .footer-link { color: var(--cons-texte-doux); }
-.conseiller-card--modal .footer-link:hover { color: var(--cons-texte); }
+.conseiller-card--modal .contact-disclaimer { color: var(--cons-texte-doux) !important; }
+.conseiller-card--modal .chips-label { color: var(--cons-texte-doux); opacity: 1; }
 .conseiller-card--modal .modal__close { color: var(--cons-texte-doux); }
 .conseiller-card--modal .modal__close:hover { background: rgba(251, 227, 184, .12); color: var(--cons-texte); }
-.conseiller-card--modal .separator-or::before,
-.conseiller-card--modal .separator-or::after { background: var(--cons-filet); }
-.conseiller-card--modal .separator-or__text { background: transparent; color: var(--cons-texte-doux); border-color: var(--cons-filet); }
-.conseiller-card--modal .progress { background: rgba(251, 227, 184, .2); }
-/* Bulle du visiteur : le bois sombre se perdait sur le fond, un filet la détache. */
-.conseiller-card--modal .chat-bubble--visitor { box-shadow: 0 0 0 1px var(--cons-filet); }
 
 /* Landing réseaux : la page derrière la modale prend la même nuit. */
 body.sapi-landing-conseil,
@@ -27816,28 +27214,14 @@ body.sapi-landing-conseil,
 .mescreations-picker-hero .room-picker-title { color: var(--cons-texte); }
 .home-projet .room-picker-sub,
 .advice-room-picker .room-picker-sub,
-.mescreations-picker-hero .room-picker-sub,
-.home-projet .room-picker-or__text,
-.advice-room-picker .room-picker-or__text,
-.mescreations-picker-hero .room-picker-or__text { color: var(--cons-texte-doux); }
-.home-projet .room-picker-or__text,
-.advice-room-picker .room-picker-or__text,
-.mescreations-picker-hero .room-picker-or__text { background: transparent; border-color: var(--cons-filet); }
-.home-projet .room-picker-or::before, .home-projet .room-picker-or::after,
-.advice-room-picker .room-picker-or::before, .advice-room-picker .room-picker-or::after,
-.mescreations-picker-hero .room-picker-or::before, .mescreations-picker-hero .room-picker-or::after { background: var(--cons-filet); }
+.mescreations-picker-hero .room-picker-sub { color: var(--cons-texte-doux); }
 
 .home-projet .room-picker-sub a, .advice-room-picker .room-picker-sub a,
 .mescreations-picker-hero .room-picker-sub a { color: var(--cons-texte); text-decoration: underline; }
 /* La ligne de reprise (« tu cherchais pour ton salon ») est une pilule
    blanche : c'est un composant, elle garde ses couleurs. */
 .advice-room-picker .room-picker-cards { opacity: 1; }
-.conseiller-card--modal .action-btn--ghost { color: var(--cons-texte); border-color: rgba(251, 227, 184, .35); }
-.conseiller-card--modal .action-btn--ghost:hover { background: rgba(251, 227, 184, .1); }
 .conseiller-card--modal .contact-form__error { background: rgba(255, 255, 255, .92); color: #c44a1d; }
-.conseiller-card--modal [data-screen="s2-chat"] .chat-bubbles { background: rgba(0, 0, 0, .15); border-color: var(--cons-filet); }
-.conseiller-card--modal .chat-bubble-filters { background: rgba(251, 227, 184, .08); border-left-color: var(--cons-texte-doux); color: var(--cons-texte); }
-.conseiller-card--modal .chat-bubble-filters__label { color: var(--cons-texte-doux); }
 body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte); }
 @media (max-width: 600px) {
   .conseiller-card--modal .modal__close { background: rgba(251, 227, 184, .12); border-color: var(--cons-filet); box-shadow: none; color: var(--cons-texte); }
@@ -27847,17 +27231,8 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
    `grid-row: 1 / -1` ne couvre que la grille explicite, or ces rangées sont
    implicites : l'icône n'occupait que la rangée 1 et la précision se plaçait
    en colonne 1. On place chaque enfant explicitement. */
-@media (max-width: 600px) {
-  .conseiller-card--modal .choices .choice__icon { grid-column: 1; grid-row: 1 / span 2; }
-  .conseiller-card--modal .choices .choice__label { grid-column: 2; grid-row: 1; justify-self: start; }
-  .conseiller-card--modal .choices .choice__dim { grid-column: 2; grid-row: 2; justify-self: start; }
-  .conseiller-card--modal .choices .choice:not(:has(.choice__dim)) .choice__label { grid-row: 1 / span 2; }
-}
 
 /* ═══ Landing réseaux : écran email (maquette V4 « Écran email », 24/11) ═══ */
-.lead-recap { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 440px; }
-.lead-recap:empty { display: none; }
-.lead-recap__chip { padding: 5px 11px; border-radius: 50px; border: 1px solid rgba(251, 227, 184, .22); font-size: 12px; font-weight: 600; color: var(--cons-texte-doux); }
 .lead-form { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
 .lead-form__email { display: flex; flex-direction: column; gap: 6px; }
 .lead-form__label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--cons-texte); }
@@ -27867,14 +27242,13 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
 }
 .lead-form input[type="email"]:focus { outline: none; border-color: var(--color-orange); }
 .lead-form input[type="email"].is-invalid { border-color: #c44a1d; }
-.lead-form__prenom,
 .lead-form textarea {
   width: 100%; box-sizing: border-box; padding: 13px 18px; border: 1.5px solid rgba(251, 227, 184, .35); border-radius: 12px;
   background: rgba(255, 255, 255, .07); font: inherit; font-size: 16px; color: var(--cons-texte);
 }
 .lead-form textarea { border-style: dashed; resize: vertical; min-height: 86px; }
-.lead-form__prenom::placeholder, .lead-form textarea::placeholder { color: #B9A792; }
-.lead-form__prenom:focus, .lead-form textarea:focus { outline: none; border-color: rgba(251, 227, 184, .7); }
+.lead-form textarea::placeholder { color: #B9A792; }
+.lead-form textarea:focus { outline: none; border-color: rgba(251, 227, 184, .7); }
 .lead-form__mot { display: flex; flex-direction: column; gap: 6px; }
 .lead-form__mot-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--cons-texte-doux); }
 .lead-form__retirer { background: none; border: 0; padding: 0; font: inherit; color: var(--cons-texte-doux); text-decoration: underline; cursor: pointer; text-transform: none; letter-spacing: 0; }
@@ -27897,36 +27271,10 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
 .lead-form__legal { margin: -4px 0 0; font-size: 11px; line-height: 1.5; color: #CDBBA5; text-align: center; }
 .lead-form .contact-form__error { margin: 0; }
 
-/* Landing + barre cookies : la pill disparaissait en haut sur iPhone.
-   La barre réserve sa hauteur en bas (padding), mais la carte mobile fait
-   100dvh : elle débordait, centrée, et son en-tête passait au-dessus de
-   l'écran. Tant que la barre est là, la carte se raccourcit d'autant. */
-body.has-landing-cookies .conseiller-modal.is-landing { align-items: flex-start; }
-body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
-  max-height: calc(100dvh - var(--landing-cookies-h, 64px));
-}
-@media (max-width: 600px) {
-  body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
-    height: calc(100dvh - var(--landing-cookies-h, 64px));
-  }
-}
-
 /* Boutons de réponse mobile : liste pleine largeur, plus grands
    (choix B de la maquette du 24/11). Un bouton par ligne : plus facile à
    toucher, la précision (« intime »…) se lit. Une question à 6 choix
    défile dans la modale, c'est accepté. */
-@media (max-width: 600px) {
-  .conseiller-card--modal .choices,
-  .conseiller-card--modal .choices.choices--4col,
-  .conseiller-card--modal .choices.choices--2col { grid-template-columns: 1fr; gap: 10px; }
-  .conseiller-card--modal .choices .choice {
-    padding: 14px 18px; min-height: 68px; column-gap: 14px; border-radius: 14px;
-  }
-  .conseiller-card--modal .choices .choice__icon { width: 44px; height: 44px; border-radius: 11px; }
-  .conseiller-card--modal .choices .choice__icon svg { width: 22px; height: 22px; }
-  .conseiller-card--modal .choices .choice__label { font-size: 15px; letter-spacing: .04em; }
-  .conseiller-card--modal .choices .choice__dim { font-size: 13px; margin-top: 2px; }
-}
 
 /* ─────────────────────────────────────────────────────────────
    CONSEILLER — RÉPONSES LIBRES ET SLIDERS (24/11)
@@ -27934,54 +27282,20 @@ body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
    bouton pointillé « Préciser ma réponse » et son champ.
    Même vocabulaire que l'écran email (pointillés crème sur bois).
    ───────────────────────────────────────────────────────────── */
-.question-extras { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; }
-.question-extras[hidden],
-.question-extras [hidden] { display: none !important; }
-
-.q-slider {
-  box-sizing: border-box; width: 100%; padding: 20px 18px 18px; border-radius: 16px;
-  background: rgba(255, 255, 255, .06); border: 1px solid rgba(251, 227, 184, .2); text-align: center;
-}
-.q-slider__val { font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--cons-texte); }
 .q-slider__cat {
   display: inline-block; margin-top: 6px; padding: 4px 14px; border-radius: 30px;
   background: var(--cons-texte); color: var(--color-wood-dark);
   font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
 }
 .q-slider__cat:empty { display: none; }
-.q-slider__range {
-  --pct: 50%;
-  display: block; width: 100%; height: 28px; margin: 18px 0 0; padding: 0;
-  -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
-}
-.q-slider__range:focus { outline: none; }
-.q-slider__range::-webkit-slider-runnable-track {
-  height: 4px; border-radius: 2px;
-  background: linear-gradient(to right, var(--color-orange) var(--pct), rgba(251, 227, 184, .25) var(--pct));
-}
-.q-slider__range::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(251, 227, 184, .25); }
-.q-slider__range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--color-orange); }
-.q-slider__range::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -12px; border: 0; border-radius: 50%;
-  background: #fff; box-shadow: 0 0 0 4px rgba(227, 91, 36, .35), 0 2px 6px rgba(0, 0, 0, .4);
-}
-.q-slider__range::-moz-range-thumb {
-  width: 28px; height: 28px; border: 0; border-radius: 50%;
-  background: #fff; box-shadow: 0 0 0 4px rgba(227, 91, 36, .35), 0 2px 6px rgba(0, 0, 0, .4);
-}
-.q-slider__range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--color-orange), 0 2px 6px rgba(0, 0, 0, .4); }
-.q-slider__range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--color-orange), 0 2px 6px rgba(0, 0, 0, .4); }
 .q-slider__reperes { position: relative; height: 16px; margin-top: 6px; font-size: 11px; color: var(--cons-texte-doux); }
 .q-slider__reperes span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .q-slider__reperes span:first-child { transform: none; left: 0 !important; }
 .q-slider__reperes span:last-child { transform: none; left: auto !important; right: 0; }
-.q-slider__valider,
 .q-precision__valider {
   border: 0; border-radius: 40px; background: var(--color-orange); color: #fff; cursor: pointer;
   font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
 }
-.q-slider__valider { margin-top: 18px; padding: 13px 34px; }
-.q-slider__valider:hover,
 .q-precision__valider:hover { background: var(--color-orange-hover); }
 
 .q-nsp {
@@ -27990,13 +27304,6 @@ body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
   font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
 }
 .q-nsp:hover, .q-nsp.is-selected { border-color: rgba(251, 227, 184, .8); color: var(--cons-texte); }
-
-.q-preciser {
-  width: 100%; padding: 13px 16px; border-radius: 12px; cursor: pointer;
-  background: transparent; border: 1.5px dashed rgba(251, 227, 184, .45); color: var(--cons-texte-doux);
-  font: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none;
-}
-.q-preciser:hover { border-color: rgba(251, 227, 184, .8); color: var(--cons-texte); }
 .q-precision { display: flex; flex-direction: column; gap: 8px; }
 .q-precision textarea {
   width: 100%; box-sizing: border-box; min-height: 78px; padding: 12px 14px; resize: vertical;
@@ -28018,30 +27325,121 @@ body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
    bloc garde sa hauteur : il reste centré quand il tient, et c'est
    `.modal__body` qui défile, depuis le haut, quand il ne tient pas. */
 .conseiller-card--modal .modal__body-content { flex: 1 0 auto; }
-/* Sauf le chat : son cadre de bulles défile lui-même au-dessus du champ de
-   saisie, ce qui suppose un bloc borné à la hauteur de l'écran. */
-.conseiller-card--modal [data-screen="s2-chat"] .modal__body-content { flex: 1 1 0%; min-height: 0; }
 
 /* Mobile : au-delà de 4 choix (les 7 pièces), cartes plus basses pour que
    la liste tienne mieux sans défiler. */
-@media (max-width: 600px) {
-  .conseiller-card--modal .choices:has(> .choice:nth-child(5)) { gap: 8px; }
-  .conseiller-card--modal .choices:has(> .choice:nth-child(5)) .choice { min-height: 54px; padding: 9px 16px; }
-  .conseiller-card--modal .choices:has(> .choice:nth-child(5)) .choice__icon { width: 36px; height: 36px; }
-  .conseiller-card--modal .choices:has(> .choice:nth-child(5)) .choice__icon svg { width: 19px; height: 19px; }
-}
 
-/* Landing réseaux — écran d'accueil (24/11) : photo, salut, une phrase. */
-.landing-accueil { gap: 22px; text-align: center; padding: 10px 6px; }
-.landing-accueil__photo {
-  width: 120px; height: 120px; border-radius: 50%; overflow: hidden; flex: none;
-  border: 3px solid var(--cons-texte);
-  box-shadow: 0 0 0 6px rgba(251, 227, 184, .12), 0 0 40px rgba(251, 215, 160, .35);
+/* ═══ Landing réseaux : refonte du 17/12 (maquette « Page Conseil : premier
+   écran »). Même haut d'écran partout (photo, mot, une ligne), un titre, des
+   cases sur deux colonnes. Le bloc est centré dans la hauteur ; les `svh`
+   resserrent tout sur un petit téléphone pour que les 8 pièces tiennent sans
+   défiler. ═══ */
+.conseiller-modal .landing-ecran {
+  width: 100%; max-width: 440px; margin: 0 auto; align-items: stretch;
+  gap: 20px; gap: clamp(12px, 3.6svh, 28px); padding: 8px 0;
 }
-.landing-accueil__img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.landing-accueil__salut { margin: 0; font-family: var(--font-display); font-size: 38px; line-height: 1; color: #fff; }
-.landing-accueil__texte { margin: 0; font-size: 16px; line-height: 1.5; color: var(--cons-texte); }
-.landing-accueil__go { max-width: 320px; }
+.landing-ecran [hidden] { display: none !important; }
+.landing-tete { display: flex; align-items: center; gap: 16px; padding: 0 34px 0 4px; text-align: left; }
+.landing-tete__photo {
+  flex: none; width: 82px; height: 82px; border-radius: 50%; overflow: hidden; box-sizing: border-box;
+  border: 3px solid var(--cons-texte); box-shadow: 0 0 26px rgba(251, 215, 160, .35);
+}
+/* Le parent dans le sélecteur : sans lui, `.woocommerce-page img { height: auto }`
+   (WooCommerce) l'emporte sur les pages boutique et la photo ne remplit plus le rond. */
+.landing-tete__photo .landing-tete__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.landing-tete__textes { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.landing-tete__mot { font-family: var(--font-display); font-size: 32px; line-height: 1; color: #fff; }
+.landing-tete__sous { font-size: 14.5px; line-height: 1.4; color: var(--cons-texte); }
+@media (max-width: 385px) {
+  .landing-tete { gap: 12px; padding-right: 18px; }
+  .landing-tete__sous { font-size: 14px; }
+}
+/* Repère du parcours : « Ma sélection pour ton salon », et ses étapes (22/12). */
+.landing-tete .landing-tete__mot--repere { font-family: var(--font-body); font-size: 17px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.landing-progres { display: flex; gap: 6px; }
+.landing-progres span { flex: 1; height: 4px; border-radius: 4px; background: rgba(251, 227, 184, .25); }
+.landing-progres .is-fait { background: var(--color-orange); }
+/* Page /conseil/ : le nom de l'atelier reste en haut, la modale commence dessous. */
+.landing-marque {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100001;
+  display: flex; align-items: center; gap: 12px; box-sizing: border-box;
+  height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 20px 0;
+  background: #fff; color: var(--color-dark);
+}
+.landing-marque__logo { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.landing-marque__texte { margin: 0; font-size: 14px; line-height: 1.3; }
+.landing-marque__texte strong, .landing-marque__texte span { display: block; color: inherit; }
+body.sapi-landing-conseil .conseiller-modal { top: calc(56px + env(safe-area-inset-top)); height: auto; bottom: 0; }
+body.sapi-landing-conseil .conseiller-card--modal { max-height: calc(100dvh - 104px); }
+@media (max-width: 600px) { body.sapi-landing-conseil .conseiller-card--modal { max-height: calc(100dvh - 56px - env(safe-area-inset-top)); } }
+body.sapi-landing-conseil .landing-cases:not(.landing-cases--grandes) .landing-case { min-height: 70px; min-height: clamp(66px, 11svh, 98px); gap: 4px; }
+
+.conseiller-modal .landing-titre { margin: 0 auto; max-width: none; font-size: clamp(19px, 5.9vw, 25px); line-height: 1.3; }
+.landing-titre:focus { outline: none; }
+
+.landing-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.landing-case {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  min-height: 98px; min-height: clamp(76px, 14svh, 104px); margin: 0; padding: 8px 10px; box-sizing: border-box;
+  background: #fff; border: 1px solid #E8DCC4; border-radius: 14px; box-shadow: none; cursor: pointer;
+  font-family: inherit; font-size: 17px; font-weight: 700; line-height: 1.15; letter-spacing: .02em;
+  text-align: center; text-transform: uppercase; color: #3F352E;
+}
+.landing-cases--grandes .landing-case { min-height: 140px; min-height: clamp(112px, 20svh, 150px); gap: 8px; font-size: 18px; }
+.landing-case__icone {
+  flex: none; width: 36px; height: 36px; border-radius: 10px; background: #FBF6EA; color: #806A56;
+  display: flex; align-items: center; justify-content: center;
+}
+.landing-case__icone svg { width: 20px; height: 20px; }
+.landing-cases--grandes .landing-case__icone { width: 46px; height: 46px; border-radius: 12px; }
+.landing-cases--grandes .landing-case__icone svg { width: 30px; height: 30px; }
+.landing-case__sous { font-size: 14.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: #6B5A4C; }
+.landing-case.is-selected { border-color: var(--color-orange); box-shadow: 0 0 0 2px var(--color-orange); }
+.landing-case--pointille {
+  background: transparent; border: 1.5px dashed rgba(251, 227, 184, .55); color: var(--cons-texte);
+  font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+.landing-cases--grandes .landing-case--pointille { font-size: 16px; }
+.landing-case--pointille .landing-case__icone { background: rgba(251, 227, 184, .12); color: var(--cons-texte); }
+/* Le thème recolore et soulève tous les <button> au survol. */
+.landing-case:hover, .landing-case:focus, .landing-case:active { background: #fff; color: #3F352E; transform: none; }
+.landing-case--pointille:hover, .landing-case--pointille:focus, .landing-case--pointille:active { background: transparent; color: var(--cons-texte); }
+@media (hover: hover) {
+  .landing-case:hover { border-color: var(--color-orange); }
+  .landing-case--pointille:hover { border-color: rgba(251, 227, 184, .9); }
+}
+.landing-case:focus-visible { outline: 3px solid #F2C79A; outline-offset: 2px; }
+
+.landing-precision .q-precision__pied span { font-size: 13px; }
+.landing-retour,
+.landing-retour:hover, .landing-retour:focus, .landing-retour:active {
+  align-self: center; margin: 0; padding: 12px 16px; border: 0; background: transparent; box-shadow: none; transform: none;
+  font-family: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  color: var(--cons-texte-doux); text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+.landing-merci { margin: 0; text-align: center; font-size: 16px; line-height: 1.5; color: var(--cons-texte); }
+
+/* Formulaire email de la landing, aux tailles de la maquette. */
+.landing-ecran .lead-form { max-width: none; }
+.landing-ecran .lead-form__label { font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.landing-ecran .lead-form input[type="email"] { height: 58px; padding: 0 18px; border-radius: 14px; font-size: 17px; }
+.landing-ecran .lead-form__submit { min-height: 58px; font-size: 17px; letter-spacing: .02em; }
+.landing-ecran .lead-form__legal { margin: 0; font-size: 12px; line-height: 1.45; color: var(--cons-texte-doux); }
+.landing-ecran .lead-form__extras { margin-top: 8px; }
+.landing-ecran .lead-form__ajout { min-height: 48px; padding: 8px; font-size: 14px; color: var(--cons-texte); white-space: nowrap; }
+
+@media (min-width: 601px) and (max-height: 860px) {
+  .landing-cases:not(.landing-cases--grandes) .landing-case { min-height: 92px; }
+}
+@media (max-height: 640px) {
+  .landing-tete__photo { width: 64px; height: 64px; }
+  .landing-tete__mot { font-size: 28px; }
+  .landing-cases { gap: 8px; }
+  .landing-case { gap: 4px; padding: 4px 8px; font-size: 15.5px; }
+  .landing-case__icone { width: 28px; height: 28px; border-radius: 8px; }
+  .landing-case__icone svg { width: 17px; height: 17px; }
+  .landing-case--pointille { font-size: 14.5px; }
+}
 
 /* Landing — écran email : [hidden] doit gagner sur les display:flex des
    boutons pointillés (« Ajouter un mot » restait visible une fois ouvert). */
@@ -28092,108 +27490,41 @@ body.has-landing-cookies .conseiller-modal.is-landing .conseiller-card--modal {
 }
 @keyframes accueil-vide { from { opacity: .5; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .accueil-projet__vide { animation: none; } }
-.accueil-projet__actions { display: flex; align-items: center; justify-content: center; gap: 28px; flex-wrap: wrap; }
+/* Mêmes bouton et lien que sous la sélection de /mes-creations/
+   (.mescreations-immersion__affiner et __projet-pied). */
+.accueil-projet__actions { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .accueil-projet__completer {
-  display: inline-flex; align-items: center; padding: 14px 28px; border-radius: 50px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 11px;
+  min-height: 60px; padding: 8px 40px; box-sizing: border-box; border-radius: 50px;
   background: var(--color-orange); color: #fff; text-decoration: none;
-  font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  font-size: 18px; font-weight: 700; line-height: 1.2;
 }
+.accueil-projet__completer svg { width: 22px; height: 22px; flex: none; }
+.accueil-projet__pied { display: flex; align-items: center; justify-content: center; gap: 0 22px; }
+.accueil-projet__ligne { margin: 0; font-size: 14.5px; font-weight: 500; line-height: 1.4; color: var(--cons-texte); }
+.accueil-projet__ligne[hidden] { display: none; }
 .accueil-projet__completer:hover { background: var(--color-orange-hover); color: #fff; }
 .accueil-projet__autre {
-  background: none; border: 0; padding: 6px 0; cursor: pointer; color: var(--cons-texte-doux);
-  font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-decoration: underline;
+  background: none; border: 0; padding: 8px 0; cursor: pointer; color: var(--cons-texte);
+  font: inherit; font-size: 14.5px; font-weight: 600; line-height: 1.4; letter-spacing: 0; text-transform: none;
+  text-decoration: underline; text-underline-offset: 4px;
 }
-.accueil-projet__autre:hover { color: var(--cons-texte); }
 @media (max-width: 768px) {
   .accueil-projet { padding: 0; gap: 18px; }
   .accueil-projet__phrase { font-size: 15px; padding: 0 20px; }
   .accueil-projet__cartes { justify-content: flex-start; padding-left: 20px; padding-right: 20px; scroll-padding-left: 20px; }
   .accueil-projet__cartes .product-card-cinetique, .accueil-projet__vide { flex: 0 0 62%; min-width: 0; max-width: none; }
-  .accueil-projet__actions { flex-direction: column; gap: 16px; width: 100%; padding: 0 20px; box-sizing: border-box; }
-  .accueil-projet__completer { width: 100%; justify-content: center; box-sizing: border-box; }
+  .accueil-projet__actions { gap: 8px; width: 100%; padding: 0 20px; box-sizing: border-box; }
+  .accueil-projet__completer { width: 100%; max-width: 420px; padding: 8px 24px; }
+  .accueil-projet__completer span { text-wrap: balance; }
+  .accueil-projet__pied { flex-direction: column; }
 }
 .accueil-projet .screen-reader-text {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   CONSEILLER, ÉCRAN DE FIN SUR LA FICHE PRODUIT + PASTILLE (25/11/2026)
-   Maquette mockups/conseiller-fin-et-pastille.html.
-   Le projet en une phrase discrète, la recommandation en vedette,
-   un seul gros bouton ; « Recommencer » passe en lien dans le pied.
-   ═══════════════════════════════════════════════════════════════════ */
-[data-screen="s-product-recap"] .recap-projet {
-  margin: 0;
-  max-width: 440px;
-  font-size: 13.5px;
-  line-height: 1.6;
-  text-align: center;
-  color: var(--cons-texte-doux, #E6D6C0);
-}
-.recap-projet__lead { opacity: .8; }
-.recap-projet__rep {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  color: var(--cons-texte, #FBF6EA);
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.recap-projet__rep:hover { text-decoration-style: solid; }
-
-[data-screen="s-product-recap"] .recap-card {
-  max-width: 440px;
-  padding: 20px 22px 16px;
-  grid-template-columns: auto 1fr;
-  gap: 6px 14px;
-  border-radius: 16px;
-  text-align: left;
-}
-.recap-card__eyebrow,
-.recap-card__title { grid-column: 1 / -1; margin: 0; }
-.recap-card__eyebrow {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: var(--color-wood);
-}
-.recap-card__title {
-  margin-bottom: 6px;
-  font-size: 17px;
-  line-height: 1.45;
-  font-weight: 500;
-  color: var(--color-dark);
-}
-.recap-card__title b { font-weight: 800; }
-/* Une ligne par raison, séparées par un filet */
-[data-screen="s-product-recap"] .recap-card__item-label,
-[data-screen="s-product-recap"] .recap-card__item-value {
-  padding-top: 12px;
-  border-top: 1px solid var(--color-line);
-  align-self: baseline;
-}
-[data-screen="s-product-recap"] .recap-card__item-value { font-size: 14px; color: var(--color-dark); }
-[data-screen="s-product-recap"] .recap-card__note { font-style: normal; font-size: 13px; color: #5d5a56; }
-
 /* Un seul gros bouton ; « Sélection appliquée » quand c'est déjà le cas */
 /* Mobile : on garde le réglage serré de la carte (iPhone SE), plus petit titre */
-@media (max-width: 600px) {
-  [data-screen="s-product-recap"] .recap-card { padding: 10px 12px; gap: 4px 12px; }
-  .recap-card__title { font-size: 15px; margin-bottom: 2px; }
-  [data-screen="s-product-recap"] .recap-card__item-label,
-  [data-screen="s-product-recap"] .recap-card__item-value { padding-top: 8px; }
-}
-
-[data-screen="s-product-recap"] .action-btn--primary.is-done {
-  background: rgba(255, 255, 255, .12);
-  color: var(--cons-texte, #FBF6EA);
-  box-shadow: none;
-}
-.modal__foot--recap { gap: 28px; flex-wrap: wrap; }
 
 /* Pastille de la fiche : deux états posés sur l'enveloppe (sapi-help-pill.js) */
 .conseiller-pill-wrap { display: inline-flex; align-items: center; gap: 6px; border-radius: 60px; transition: background .25s, box-shadow .25s; }
@@ -28417,3 +27748,517 @@ html.sapi-amp-picker-open { overflow: hidden; }
 /* Panneau des ampoules : photo produit entière (packshot), sur fond blanc */
 .sapi-amp-card__photos { background: #fff; }
 .sapi-amp-card__photos img { object-fit: contain !important; padding: 10px; }
+
+/* ─────────────────────────────────────────────────────────────
+   RETOURS DESKTOP DE ROBIN (30/11)
+   ───────────────────────────────────────────────────────────── */
+/* Titres : pas de « ? » seul sur sa ligne (l'espace insécable est posé en JS),
+   et des lignes équilibrées. */
+.conseiller-card--modal .h2 { text-wrap: balance; }
+
+/* Cartes centrées : une carte seule (Cage d'escalier) ou deux cartes (style)
+   ne collent plus à gauche d'une grille à 3 colonnes. L'option neutre
+   (« Je ne sais pas », « Pas de préférence ») garde sa ligne entière. */
+
+/* Écran email : trois boutons pointillés (prénom, mot, photo). */
+.lead-form__extras { flex-wrap: wrap; }
+.lead-form__extras .lead-form__ajout { flex: 1 1 130px; }
+
+
+/* ========================================
+   Mon compte : icône de l'en-tête (ordinateur) et ligne du menu mobile
+   (inc/sapi-suivi-commande.php, 07/12/2026)
+   ======================================== */
+.order-track-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  color: var(--color-gray);
+  transition: color 0.3s ease;
+}
+.order-track-link::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0; /* dernière icône de l'en-tête : la bulle s'aligne à droite pour ne pas sortir de l'écran */
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-white);
+  background: var(--color-dark);
+  border-radius: var(--radius);
+  padding: 5px 9px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+@media (hover: hover) {
+  .order-track-link:hover { color: var(--color-orange); }
+  .order-track-link:hover::after { opacity: 1; }
+}
+.order-track-link:focus-visible::after { opacity: 1; }
+
+.mobile-menu-track {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  box-sizing: border-box;
+  padding: 16px 20px 0;
+  margin-top: 8px;
+  border-top: 1px solid rgba(147, 125, 104, 0.2);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-gray);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .mobile-menu-track:hover { color: var(--color-orange); }
+}
+
+@media (max-width: 768px) {
+  .order-track-link { display: none; }
+  .mobile-menu-track { display: flex; }
+}
+
+
+/* =========================================
+   MENU MOBILE (07/12/2026) — inc/sapi-menu-mobile.php
+   Maquette : mockups/menu-mobile.html. Remplace la liste centrée.
+   ========================================= */
+.mobile-menu-overlay.mm {
+  display: block;
+  align-items: initial;
+  justify-content: initial;
+  background: var(--color-cream);
+  backdrop-filter: none;
+  overflow: hidden;
+  z-index: 10000;
+  opacity: 1;
+  visibility: hidden;
+  transform: translateX(100%);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.35s;
+}
+.mobile-menu-overlay.mm.active {
+  visibility: visible;
+  transform: none;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0s;
+}
+.mm-panel { display: flex; flex-direction: column; height: 100%; }
+.mm-top {
+  flex: none;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--color-white);
+  border-bottom: 1px solid var(--color-gray-light);
+}
+.mm-logo img { display: block; width: 42px; height: 42px; object-fit: contain; }
+.mobile-menu-overlay.mm .mobile-menu-close {
+  position: static;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-gray-light) !important;
+  background: var(--color-white) !important;
+}
+.mobile-menu-overlay.mm .mobile-menu-close svg { width: 18px; height: 18px; }
+.mm-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 16px 16px 24px; }
+.mm-search {
+  text-transform: none;
+  letter-spacing: normal;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  font: 0.88rem var(--font-body);
+  color: var(--color-gray-mid);
+  text-align: left;
+  cursor: pointer;
+}
+.mm-title {
+  margin: 22px 2px 10px;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-wood);
+}
+.mm-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Tuile : photo de la catégorie en fond sous un voile sombre, nom en gros au centre
+   (version A de mockups/menu-mobile-v2.html, 07/12/2026) */
+.mm-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 110px;
+  padding: 10px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--color-wood-dark, #4A3F35);
+  text-decoration: none;
+  color: #fff;
+  text-align: center;
+}
+.mm-tile-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mm-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(35, 28, 22, 0.58);
+  transition: background 0.2s ease;
+}
+.mm-tile--sans-photo::before { background: none; }
+.mm-tile span {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.1;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+}
+.mm-tile:active::before { background: rgba(35, 28, 22, 0.68); }
+.mm-tile:focus-visible { outline: 2px solid var(--color-orange, #E35B24); outline-offset: 2px; }
+.mm-all {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  font: 600 0.88rem var(--font-body);
+  color: var(--color-dark);
+  text-decoration: none;
+}
+.mm-surmesure {
+  margin-top: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--color-line);
+  background: var(--color-warm);
+  color: var(--color-dark);
+  text-decoration: none;
+}
+.mm-surmesure-ic {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-white);
+  display: grid;
+  place-items: center;
+  color: var(--color-wood);
+}
+.mm-surmesure b { display: block; font: 700 0.9rem var(--font-body); }
+.mm-surmesure small { display: block; margin-top: 2px; font-size: 0.76rem; color: var(--color-gray); }
+.mm-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-white);
+  overflow: hidden;
+}
+.mm-links li + li { border-top: 1px solid var(--color-gray-light); }
+.mm-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  font: 600 0.92rem var(--font-body);
+  color: var(--color-dark);
+  text-decoration: none;
+}
+.mm-links .mm-ico { flex: none; color: var(--color-wood); }
+.mm-chev { margin-left: auto; color: #bbb; }
+.mm-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-gray-light);
+  background: var(--color-white);
+}
+.mm-foot--seul { grid-template-columns: 1fr; }
+.mm-btn {
+  text-transform: none;
+  letter-spacing: normal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 999px;
+  font: 600 0.84rem var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.mm-btn--suivi { background: var(--color-white); color: var(--color-wood-dark); border: 1px solid rgba(var(--color-wood-rgb), 0.35); }
+.mm-btn--panier { background: var(--color-orange); color: var(--color-white); border: 0; }
+.mm-btn--panier .cart-count:not(:empty)::before { content: '('; }
+.mm-btn--panier .cart-count:not(:empty)::after { content: ')'; }
+.mm-btn--panier .cart-count { position: static; display: inline; background: none; color: inherit; width: auto; height: auto; min-width: 0; font: inherit; padding: 0; border: 0; border-radius: 0; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu-overlay.mm, .mobile-menu-overlay.mm.active { transition: none; }
+}
+@media (min-width: 769px) {
+  .mobile-menu-overlay.mm { display: none; }
+}
+
+/* ========================================
+   OFFRE DE BIENVENUE −10 % (18/12/2026)
+   Fiche produit : inc/sapi-offre-bienvenue.php · Accueil : .newsletter__offre
+   ======================================== */
+.offre-bienvenue {
+  margin: 0;
+  padding: 12px 16px 12px 20px;
+  background: var(--color-warm);
+  border: 1px solid rgba(var(--color-wood-rgb), 0.35);
+  border-radius: 12px;
+}
+.offre-bienvenue[hidden],
+.offre-bienvenue [hidden] { display: none !important; }
+.offre-bienvenue button { text-transform: none; letter-spacing: normal; }
+.offre-bienvenue button::after { content: none; }
+.offre-bienvenue .offre-bienvenue__ouvrir,
+.offre-bienvenue .offre-bienvenue__ouvrir:hover {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--color-dark);
+  text-align: left;
+  transform: none;
+  box-shadow: none;
+}
+.offre-bienvenue__taux {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--color-orange);
+}
+.offre-bienvenue__texte {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.offre-bienvenue .offre-bienvenue__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 8px;
+  background: var(--color-orange);
+  color: var(--color-white);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+.offre-bienvenue .offre-bienvenue__cta:disabled { opacity: 0.6; cursor: wait; }
+@media (hover: hover) {
+  .offre-bienvenue .offre-bienvenue__ouvrir:hover .offre-bienvenue__cta,
+  .offre-bienvenue button.offre-bienvenue__cta:hover {
+    background: var(--color-orange-hover);
+    transform: none;
+    box-shadow: 0 4px 12px rgba(227, 91, 36, 0.25);
+  }
+}
+.offre-bienvenue__form { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.offre-bienvenue__intro { display: flex; align-items: center; gap: 14px; }
+.offre-bienvenue__intro label { margin: 0; font-size: 14px; line-height: 1.4; color: var(--color-dark); }
+.offre-bienvenue__ligne { display: flex; gap: 8px; }
+.offre-bienvenue__ligne input[type="email"] {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-wood);
+  border-radius: 8px;
+  background: var(--color-white);
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--color-dark);
+}
+.offre-bienvenue__ligne input[aria-invalid="true"] { border-color: var(--color-error); }
+.offre-bienvenue__erreur { margin: 0; font-size: 13px; color: var(--color-error); }
+.offre-bienvenue__erreur:empty { display: none; }
+.offre-bienvenue__legal { margin: 0; font-size: 12px; line-height: 1.45; color: var(--color-gray); }
+.offre-bienvenue__merci {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-dark);
+  outline: none;
+}
+.offre-bienvenue__merci svg { flex-shrink: 0; color: var(--color-green); }
+@media (max-width: 768px) {
+  .offre-bienvenue { padding: 10px 12px; }
+  .offre-bienvenue .offre-bienvenue__ouvrir,
+  .offre-bienvenue .offre-bienvenue__ouvrir:hover,
+  .offre-bienvenue__intro { gap: 8px; }
+  .offre-bienvenue__taux { font-size: 40px; }
+  .offre-bienvenue__texte { font-size: 13px; }
+  .offre-bienvenue .offre-bienvenue__cta { padding: 0 14px; }
+  .offre-bienvenue__ligne { flex-direction: column; }
+  .offre-bienvenue__ligne input[type="email"] { flex: none; width: 100%; }
+}
+
+.newsletter--band .newsletter__offre {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: -12px 0 24px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #fff;
+}
+.newsletter--band .newsletter__offre span {
+  font-family: var(--font-display);
+  font-size: 42px;
+  font-weight: 400;
+  line-height: 1;
+  color: #ffe7cc;
+}
+@media (max-width: 768px) {
+  .newsletter--band .newsletter__offre { flex-direction: column; gap: 4px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PROJET PERSONNALISÉ PAR MAIL (20/12/2026)
+   inc/sapi-conseil-reseaux.php, assets/sapi-modal-conseiller.js
+   Maquette validée par Robin : « Projet personnalisé par mail ».
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Écran « C'est envoyé ! » et cases des détails */
+.landing-suite { display: flex; flex-direction: column; gap: 14px; }
+.landing-fantome,
+.landing-fantome:hover,
+.landing-fantome:focus {
+  min-height: 54px; margin: 0; padding: 12px 18px;
+  border: 1.5px solid rgba(251, 227, 184, .6); border-radius: 50px;
+  background: transparent; box-shadow: none; transform: none; color: var(--cons-texte);
+  font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer;
+}
+@media (hover: hover) { .landing-fantome:hover { background: rgba(251, 227, 184, .1); } }
+.landing-suite__note { text-align: center; font-size: 13px; color: var(--cons-texte-doux); }
+.landing-case--large { grid-column: 1 / -1; }
+.landing-cases--grandes .landing-case--large { min-height: 96px; }
+.landing-cases.is-envoi { opacity: .55; pointer-events: none; }
+
+/* Carte « Tu hésites ? » */
+.carte-projet {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  box-sizing: border-box; padding: 28px 22px;
+  border-radius: var(--radius-lg, 16px); background: var(--cons-nuit); box-shadow: 0 4px 20px rgba(50, 40, 30, .18);
+  color: var(--cons-texte); text-align: center;
+}
+.carte-projet__photo {
+  flex: none; width: 104px; height: 104px; box-sizing: border-box; overflow: hidden; border-radius: 50%;
+  border: 3px solid var(--cons-texte); box-shadow: 0 0 26px rgba(251, 215, 160, .35);
+}
+.carte-projet__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.carte-projet__textes { display: flex; flex-direction: column; gap: 14px; }
+.carte-projet .carte-projet__titre {
+  margin: 0; font-family: var(--font-display); font-size: 46px; font-weight: 400; line-height: 1;
+  letter-spacing: 0; text-transform: none; color: #fff;
+}
+.carte-projet .carte-projet__texte { margin: 0; font-size: 17px; line-height: 1.5; color: var(--cons-texte); }
+.carte-projet__action { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.carte-projet__bouton,
+.carte-projet__bouton:focus {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; padding: 0 40px;
+  border: 0; border-radius: 50px; background: var(--color-orange); color: #fff; box-shadow: none;
+  font-family: var(--font-body); font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none;
+  white-space: nowrap; cursor: pointer;
+}
+.carte-projet__bouton:focus-visible { outline: 3px solid #F2C79A; outline-offset: 3px; }
+@media (hover: hover) { .carte-projet__bouton:hover { background: var(--color-orange-hover); color: #fff; transform: none; } }
+.carte-projet__note { font-size: 13.5px; line-height: 1.4; color: var(--cons-texte-doux); }
+/* Pages de catégorie : les luminaires y sont en pleine largeur, la carte aussi. */
+@media (min-width: 769px) {
+  .carte-projet--bandeau { flex-direction: row; gap: 36px; padding: 32px 48px; }
+  .carte-projet--bandeau .carte-projet__textes { flex: 1; text-align: left; gap: 8px; }
+}
+@media (max-width: 480px) {
+  .product-grid .carte-projet { gap: 12px; padding: 20px 12px; }
+  .product-grid .carte-projet__photo { width: 74px; height: 74px; }
+  .product-grid .carte-projet .carte-projet__titre { font-size: 34px; }
+  .product-grid .carte-projet .carte-projet__texte { font-size: 14px; }
+  .product-grid .carte-projet__bouton { padding: 0 26px; font-size: 13px; }
+  .product-grid .carte-projet__note { font-size: 12px; }
+}
+
+/* Aide rapide de la fiche produit, dépliée sous la pastille */
+.conseiller-pill-wrap[hidden], .aide-rapide[hidden] { display: none; }
+.aide-rapide {
+  display: flex; flex-direction: column; gap: 10px; margin: 0 0 1rem; padding: 16px;
+  border-radius: 22px; background: var(--color-wood-dark); color: var(--cons-texte);
+}
+.aide-rapide .aide-rapide__titre { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--cons-texte); }
+.aide-rapide__choix + .aide-rapide__titre { margin-top: 6px; }
+.aide-rapide__choix { display: flex; flex-wrap: wrap; gap: 8px; }
+.aide-rapide__case,
+.aide-rapide__case:hover,
+.aide-rapide__case:focus,
+.aide-rapide__case:active {
+  flex: 1 1 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 56px; margin: 0; padding: 8px 10px; box-sizing: border-box;
+  border: 2px solid #fff; border-radius: 12px; background: #fff; box-shadow: none; transform: none;
+  color: #3F352E; font-family: var(--font-body); font-size: 14px; letter-spacing: 0; line-height: 1.25; text-transform: none; cursor: pointer;
+}
+.aide-rapide__case.is-selected,
+.aide-rapide__case.is-selected:hover,
+.aide-rapide__case.is-selected:focus { border-color: var(--color-orange); box-shadow: 0 0 0 2px var(--color-orange); }
+@media (hover: hover) { .aide-rapide__case:hover { border-color: var(--color-orange); } }
+.aide-rapide__nom { font-weight: 700; }
+.aide-rapide__sous { font-size: 12.5px; font-weight: 400; color: #6B5A4C; }
+.aide-rapide .aide-rapide__resultat { margin: 8px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--cons-texte); color: #3F352E; font-size: 14.5px; line-height: 1.5; }
+.aide-rapide .aide-rapide__resultat:empty { display: none; }
+.landing-tete__sous { overflow-wrap: anywhere; }
