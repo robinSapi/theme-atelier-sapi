@@ -209,11 +209,10 @@ if ($imm_piece) {
     <div class="mescreations-immersion__selection-head">
       <?php /* [data-imm-title] : réécrit par le moment 2 — il dit la catégorie
                dès qu'elle est certaine (« ma sélection d'appliques pour… »). */ ?>
-      <?php /* Photo et « Changer de pièce » : mobile seulement (style.css). */ ?>
+      <?php /* Photo : mobile seulement (style.css). */ ?>
       <span class="mescreations-immersion__selection-photo"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'medium', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'loading' => 'lazy']); ?></span>
       <div class="mescreations-immersion__selection-textes">
         <h1 class="mescreations-immersion__selection-title" data-imm-title><?php echo esc_html($imm_title); ?></h1>
-        <a class="mescreations-immersion__changer" href="<?php echo esc_url(home_url('/mes-creations/')); ?>"><?php esc_html_e('Changer de pièce', 'theme-sapi-maison'); ?></a>
       </div>
     </div>
 
@@ -286,7 +285,6 @@ if ($imm_piece) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
         <span><?php esc_html_e('Recevoir mes conseils pour ton projet', 'theme-sapi-maison'); ?></span>
       </button>
-      <p class="mescreations-immersion__projet-ligne"><?php esc_html_e('Par mail, après 2 questions.', 'theme-sapi-maison'); ?></p>
     </div>
     <div class="mescreations-immersion__projet-etat" data-projet-etat="envoye" hidden>
       <p class="mescreations-immersion__projet-recu">
@@ -294,6 +292,12 @@ if ($imm_piece) {
         <span data-projet-texte></span>
       </p>
       <button type="button" class="mescreations-immersion__projet-lien" data-immersion-details></button>
+    </div>
+    <?php /* Mêmes deux actions que le bloc « projet entamé » de l'accueil
+             (front-page.php) : garder les libellés identiques. */ ?>
+    <div class="mescreations-immersion__projet-pied">
+      <p class="mescreations-immersion__projet-ligne"><?php esc_html_e('Par mail, après 2 questions.', 'theme-sapi-maison'); ?></p>
+      <a class="mescreations-immersion__changer" href="<?php echo esc_url(home_url('/mes-creations/')); ?>"><?php esc_html_e('Choisir une autre pièce', 'theme-sapi-maison'); ?></a>
     </div>
   </div>
 

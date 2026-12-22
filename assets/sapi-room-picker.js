@@ -148,10 +148,19 @@
     if (!answers.piece || !possessifs[answers.piece] || !CFG.ajaxUrl) { afficherSelecteur(); return; }
     section.classList.add('has-projet');
 
-    // « Affiner ma sélection » : la page de sélection, fenêtre « projet par mail » ouverte.
+    // « Recevoir mes conseils » : la page de sélection, fenêtre « projet par mail » ouverte.
     var completer = bloc.querySelector('[data-accueil-completer]');
     var href = adresseDeReprise();
     if (completer && href) completer.href = href + (href.indexOf('?') === -1 ? '?' : '&') + 'affiner=1';
+    /* Email déjà donné pour cette pièce : même libellé que sur /mes-creations/
+       (majProjet, sapi-mescreations-immersion.js), on ne redemande pas. */
+    var demande = window.sapiDemande ? window.sapiDemande.get(answers.piece) : null;
+    if (demande && demande.ref) {
+      var libelle = bloc.querySelector('[data-accueil-completer-texte]');
+      var ligne = bloc.querySelector('[data-accueil-ligne]');
+      if (libelle) libelle.textContent = demande.affine ? 'Modifier mes réponses' : 'Donner plus de détails';
+      if (ligne) ligne.hidden = true;
+    }
 
     var fd = new FormData();
     fd.append('action', 'sapi_accueil_selection');

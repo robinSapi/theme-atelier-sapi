@@ -191,7 +191,7 @@ function sapi_conseiller_bloc_tete($nom, $sous, $couleur, $grand, $texte) { ?>
 function sapi_conseiller_bloc_parcours($cle, array $p) {
   $blocs = [
     'conseil' => ['Page Conseil', "Pièce, taille, emplacement, puis l'email", 'reseaux', 'email'],
-    'projet'  => ['Projet par mail, sur le site', "« Affiner ma sélection » et cartes « Tu hésites ? »", 'mes_creations', 'email'],
+    'projet'  => ['Projet par mail, sur le site', "« Recevoir mes conseils » et cartes « Tu hésites ? »", 'mes_creations', 'email'],
     'complet' => ['Ancien questionnaire', 'Retiré du site le 20/12/2026', 'mes_creations', 'fini'],
     'court'   => ['Fiche produit', 'Aide rapide : taille et style', 'product_pill', 'fini'],
   ];
