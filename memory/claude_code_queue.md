@@ -11,6 +11,7 @@
 - `inc/sapi-suivi-commande.php` : ne garde que les commandes retenues, l'affichage et les e-mails. Recherche par numéro supprimée. Commande terminée depuis plus d'un mois et inconnue du hub : affichée comme livrée.
 - `header.php`, `inc/sapi-menu-mobile.php` : icône et lien « Mon compte ». `thankyou.php` : une phrase.
 - Après le push : mettre `[sapi_mon_compte]` dans la page « Mon compte » (n° 14, test puis prod). Sans lui, l'ancienne page de suivi affiche le même espace.
+- En prod le 22/12/2026. Ajout du même jour (à commiter) : bloc Paiement, demande de facture, message à Robin (e-mail + note privée sur la commande), newsletter Brevo #6 ; style des pastilles corrigé.
 - ⚠️ Garder la page `suivre-ma-commande` publiée : elle traite les liens des e-mails déjà partis.
 
 ---

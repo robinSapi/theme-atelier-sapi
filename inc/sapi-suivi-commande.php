@@ -325,6 +325,7 @@ function sapi_suivi_render_order($order) {
               <span class="product-name"><?php echo esc_html($name); ?></span>
               <small><?php echo esc_html(trim($var . ($item->get_quantity() > 1 ? ($var ? ' · ' : '') . '× ' . $item->get_quantity() : ''))); ?></small>
             </span>
+            <span class="sapi-suivi__prix"><?php echo wp_kses_post($order->get_formatted_line_subtotal($item)); ?></span>
           </div>
         <?php endforeach; ?>
       </div>
@@ -344,7 +345,33 @@ function sapi_suivi_render_order($order) {
           <?php endif; ?>
         </div>
       </div>
+      <?php sapi_suivi_render_paiement($order); ?>
     </div>
+  </div>
+  <?php
+}
+
+/** Bloc « Paiement » : les totaux de WooCommerce (livraison, remise, moyen de paiement…) et la date. */
+function sapi_suivi_render_paiement($order) {
+  $lignes = [];
+  foreach ($order->get_order_item_totals() as $cle => $t) {
+    $lignes[$cle] = [preg_replace('/[\s\x{00A0}:]+$/u', '', wp_strip_all_tags((string) $t['label'])), (string) $t['value']];
+    if (strpos((string) $cle, 'refund') === 0) $lignes[$cle][0] = 'Remboursement';   // sans le motif saisi dans l'admin
+  }
+  $total = $lignes['order_total'] ?? null;
+  unset($lignes['order_total']);
+  $paye = $order->get_date_paid();
+  if ($paye) $lignes['paye'] = ['Payée le', esc_html(wc_format_datetime($paye, 'j F Y'))];
+  if ($total) $lignes['order_total'] = $total;   // toujours en dernier
+  if (!$lignes) return;
+  ?>
+  <div class="sapi-suivi__paiement">
+    <h3>Paiement</h3>
+    <dl>
+      <?php foreach ($lignes as $cle => [$label, $value]) : ?>
+        <div<?php echo $cle === 'order_total' ? ' class="is-total"' : ''; ?>><dt><?php echo esc_html($label); ?></dt><dd><?php echo wp_kses_post($value); ?></dd></div>
+      <?php endforeach; ?>
+    </dl>
   </div>
   <?php
 }

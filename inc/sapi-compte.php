@@ -30,6 +30,10 @@
  * - Les comptes de l'équipe (admin, gestion de boutique) ne sont jamais connectés par code : le
  *   navigateur retient seulement leurs commandes, comme pour une commande qui vient d'être passée.
  *
+ * SOUS CHAQUE COMMANDE
+ * Demander une facture, écrire à Robin (deux e-mails à Robin, réponse directe au client, et une
+ * note privée sur la commande), recevoir la newsletter (liste Brevo #6).
+ *
  * L'E-MAIL DU CODE se règle dans WooCommerce > Réglages > E-mails > « Code de connexion ».
  *
  * @package theme-sapi-maison
@@ -92,6 +96,7 @@ add_action('template_redirect', function () {
     $action = sanitize_key(wp_unslash($_POST['sapi_compte_action']));
     if ($action === 'demander') sapi_compte_demander_code();
     if ($action === 'valider') sapi_compte_valider_code();
+    if (in_array($action, ['facture', 'message', 'newsletter'], true)) sapi_compte_action_commande($action);
     if ($action === 'sortir') {
       sapi_suivi_retenir([], true);
       sapi_compte_code_cookie('');
@@ -225,6 +230,84 @@ function sapi_compte_connecter($email) {
   return true;
 }
 
+// ── Actions sous une commande ──────────────────────────────────────────────
+
+/** Facture, message ou newsletter, pour une commande visible dans ce navigateur. */
+function sapi_compte_action_commande($action) {
+  $id = absint(wp_unslash($_POST['commande'] ?? 0));
+  $order = sapi_compte_commandes()[$id] ?? null;
+  if (!$order) sapi_compte_aller(['compte' => 'perdu']);
+  $retour = function ($suite) use ($id) { sapi_compte_aller(['commande' => $id, 'suite' => $suite]); };
+  if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'] ?? '')), 'sapi_compte')) $retour('expire');
+
+  $texte = $action === 'message' ? trim(sanitize_textarea_field(wp_unslash($_POST['sapi_message'] ?? ''))) : '';
+  if ($action === 'message' && $texte === '') $retour('vide');
+  if ($action === 'facture' && (!$order->get_date_paid() || $order->get_meta('_sapi_facture_demandee'))) $retour('');
+  if (sapi_suivi_incr('action_' . $id, HOUR_IN_SECONDS) > 8 || sapi_suivi_incr('action_' . sapi_suivi_ip_key(), HOUR_IN_SECONDS) > 15) $retour('trop');
+
+  if ($action === 'newsletter') $retour(sapi_compte_inscrire_newsletter($order));
+
+  $num = $order->get_order_number();
+  $nom = trim($order->get_formatted_billing_full_name());
+  $texte = mb_substr(str_replace("\r\n", "\n", $texte), 0, 3000);
+  $facture = $action === 'facture';
+  $sujet = $facture ? '[Facture] Commande #' . $num . ' : ' . $nom : '[Commande #' . $num . '] Message de ' . $nom;
+  $corps = ($facture ? "Le client demande la facture de sa commande." : $texte) . "\n\n"
+    . "Commande #" . $num . "\nClient : " . $nom . "\nE-mail : " . $order->get_billing_email()
+    . "\nTotal : " . html_entity_decode(wp_strip_all_tags($order->get_formatted_order_total('', false)), ENT_QUOTES, 'UTF-8')
+    . "\n" . $order->get_edit_order_url() . "\n\nRépondre à cet e-mail écrit directement au client.";
+  $ok = wp_mail('robin@atelier-sapi.fr', $sujet, $corps, [
+    'Content-Type: text/plain; charset=UTF-8',
+    'Reply-To: ' . $order->get_billing_email(),
+    'X-Sapi-Origine: Page « Mon compte » (' . ($facture ? 'demande de facture' : 'message') . ')',
+  ]);
+  if (!$ok) {
+    wc_get_logger()->error('E-mail à Robin non envoyé (' . $action . ', commande #' . $num . ').', ['source' => 'sapi-compte']);
+    $retour('echec');
+  }
+  if ($facture) {
+    $order->update_meta_data('_sapi_facture_demandee', current_time('Y-m-d'));
+    $order->save();
+  }
+  $order->add_order_note($facture ? 'Le client a demandé sa facture depuis « Mon compte ».' : "Message du client depuis « Mon compte » :\n" . esc_html($texte));
+  $retour($action);
+}
+
+/** Inscrit l'adresse de la commande à la newsletter ; renvoie le message à afficher. */
+function sapi_compte_inscrire_newsletter($order) {
+  $email = strtolower(trim((string) $order->get_billing_email()));
+  $key = function_exists('sapi_get_brevo_api_key') ? sapi_get_brevo_api_key() : null;
+  $echec = function ($quoi) { wc_get_logger()->error('Newsletter : ' . $quoi, ['source' => 'sapi-compte']); return 'echec'; };
+  if (!$key || !is_email($email)) return $echec('clé Brevo ou adresse absente.');
+  $http = ['timeout' => 10, 'headers' => ['accept' => 'application/json', 'content-type' => 'application/json', 'api-key' => $key]];
+
+  $r = wp_remote_get('https://api.brevo.com/v3/contacts/' . rawurlencode($email), $http);
+  $code = is_wp_error($r) ? 0 : (int) wp_remote_retrieve_response_code($r);
+  if ($code !== 200 && $code !== 404) return $echec('contact illisible (' . $code . ').');
+  $c = $code === 200 ? (array) json_decode((string) wp_remote_retrieve_body($r), true) : [];
+  if (!empty($c['emailBlacklisted'])) {
+    // Bloqué ET dans la liste #11 : c'est Brevo qui a bloqué l'acheteur après sa commande, pas
+    // le client (voir le snippet « Brevo - Sync commandes »). Sinon, vraie désinscription :
+    // seul le propriétaire de l'adresse, confirmée par un code, peut revenir dessus.
+    $auto = in_array(11, array_map('intval', (array) ($c['listIds'] ?? [])), true) && empty($c['statistics']['hardBounces']);
+    $confirmee = is_user_logged_in() && get_user_meta(get_current_user_id(), '_sapi_email_verifie', true) === $email;
+    if (!$auto && !$confirmee) return 'desinscrit';
+    if (!function_exists('sapi_brevo_unblock_contact') || !sapi_brevo_unblock_contact($email, '[sapi-compte]')) return $echec('déblocage impossible.');
+  }
+  // ⚠️ Seul l'attribut SOURCE : un attribut inconnu de Brevo fait rejeter tout le contact.
+  $corps = ['email' => $email, 'listIds' => [6], 'updateEnabled' => true, 'attributes' => ['SOURCE' => 'moncompte']];
+  $r = wp_remote_post('https://api.brevo.com/v3/contacts', $http + ['body' => wp_json_encode($corps)]);
+  $code = is_wp_error($r) ? 0 : (int) wp_remote_retrieve_response_code($r);
+  if ($code < 200 || $code >= 300) return $echec('inscription refusée (' . $code . ').');
+  // Mêmes métas que la case du paiement : déjà inscrit, déjà transmis à Brevo
+  $order->update_meta_data('_sapi_newsletter_optin', 'yes');
+  $order->update_meta_data('_sapi_newsletter_brevo_synced', 'yes');
+  $order->save();
+  // Clic juste après l'achat : Brevo peut encore bloquer l'adresse, le snippet repasse derrière
+  if (function_exists('sapi_brevo_schedule_newsletter_recheck')) sapi_brevo_schedule_newsletter_recheck($order->get_id());
+  return 'newsletter';
+}
+
 // ── Connexion gardée 6 mois (clients seulement) ────────────────────────────
 add_filter('auth_cookie_expiration', function ($length, $user_id, $remember) {
   return $remember && !sapi_compte_est_equipe($user_id) ? SAPI_COMPTE_DUREE : $length;
@@ -313,8 +396,10 @@ function sapi_compte_render() {
   } else {
     $order = $voulue ? $orders[$voulue] : reset($orders);
     if (count($orders) > 1) sapi_compte_render_choix($orders, $order->get_id());
+    sapi_compte_render_suite($order);
     sapi_suivi_render_order($order);
     sapi_compte_render_notice($order);
+    sapi_compte_render_actions($order, $orders);
     sapi_compte_render_sortie(!is_user_logged_in());
   }
   echo '</div>';
@@ -328,6 +413,7 @@ function sapi_compte_render_email($msg, $voulue) {
     'trop'   => "Trop de demandes. Réessayez un peu plus tard, ou écrivez-moi depuis la page Contact.",
     'expire' => "Ce code n'est plus valable. Demandez-en un nouveau.",
     'envoi'  => "Un problème technique est survenu. Réessayez, ou écrivez-moi depuis la page Contact.",
+    'perdu'  => "Votre demande n'a pas été envoyée : vous étiez déconnecté. Retrouvez d'abord votre commande.",
     'lien'   => "Ce lien ne correspond à aucune commande. Retrouvez-la avec votre e-mail.",
   ];
   ?>
@@ -379,6 +465,60 @@ function sapi_compte_render_notice($order) {
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
     <span>Notice de montage</span>
     <small>Bientôt disponible</small>
+  </div>
+  <?php
+}
+
+/** Résultat de l'action qui vient d'être faite, au-dessus de la commande. */
+function sapi_compte_render_suite($order) {
+  $suite = isset($_GET['suite']) ? sanitize_key(wp_unslash($_GET['suite'])) : '';
+  $ok = [
+    'facture'    => 'Votre demande de facture est envoyée. Vous la recevrez par e-mail.',
+    'message'    => 'Votre message est envoyé. Je vous réponds par e-mail à ' . $order->get_billing_email() . '.',
+    'newsletter' => 'Vous êtes inscrit à la newsletter. À bientôt !',
+  ];
+  $ko = [
+    'vide'       => 'Votre message est vide.',
+    'expire'     => "Rien n'a été envoyé : la page avait expiré. Recommencez.",
+    'trop'       => 'Trop de demandes. Réessayez un peu plus tard.',
+    'echec'      => "L'envoi n'a pas fonctionné. Réessayez, ou écrivez-moi depuis la page Contact.",
+    'desinscrit' => 'Cette adresse a été désinscrite de la newsletter. Écrivez-moi pour la réactiver.',
+  ];
+  if (isset($ok[$suite])) echo '<p class="sapi-suivi__ok" role="status">' . esc_html($ok[$suite]) . '</p>';
+  elseif (isset($ko[$suite])) echo '<p class="sapi-suivi__ok is-ko" role="alert">' . esc_html($ko[$suite]) . '</p>';
+}
+
+/** Facture, message à Robin, newsletter. */
+function sapi_compte_render_actions($order, $orders) {
+  $url = sapi_suivi_page_url();
+  $form = function ($action, $label) use ($url, $order) {
+    printf('<form method="post" action="%s"><input type="hidden" name="sapi_compte_action" value="%s"><input type="hidden" name="commande" value="%d">%s<button type="submit" class="sapi-suivi__action">%s</button></form>',
+      esc_url($url), esc_attr($action), $order->get_id(), wp_nonce_field('sapi_compte', '_wpnonce', false, false), esc_html($label));
+  };
+  $inscrit = false;
+  foreach ($orders as $o) {
+    $inscrit = $inscrit || ($o->get_meta('_sapi_newsletter_optin') === 'yes' && $o->get_meta('_sapi_newsletter_brevo_synced') === 'yes'
+      && strcasecmp($o->get_billing_email(), $order->get_billing_email()) === 0);
+  }
+  $facture = (string) $order->get_meta('_sapi_facture_demandee');
+  ?>
+  <div class="sapi-suivi__actions">
+    <?php
+    if ($facture !== '') echo '<span class="sapi-suivi__action is-fait">Facture demandée le ' . esc_html(sapi_suivi_day($facture)) . '</span>';
+    elseif ($order->get_date_paid()) $form('facture', 'Demander une facture');
+    if (!$inscrit) $form('newsletter', 'Recevoir la newsletter');
+    ?>
+    <details class="sapi-suivi__contact">
+      <summary class="sapi-suivi__action">Contacter Robin</summary>
+      <form method="post" action="<?php echo esc_url($url); ?>">
+        <input type="hidden" name="sapi_compte_action" value="message">
+        <input type="hidden" name="commande" value="<?php echo (int) $order->get_id(); ?>">
+        <?php wp_nonce_field('sapi_compte', '_wpnonce', false); ?>
+        <label for="sapi-message">Votre message à propos de la commande #<?php echo esc_html($order->get_order_number()); ?></label>
+        <textarea id="sapi-message" name="sapi_message" rows="5" maxlength="3000" required></textarea>
+        <button type="submit" class="sapi-suivi__btn">Envoyer</button>
+      </form>
+    </details>
   </div>
   <?php
 }
