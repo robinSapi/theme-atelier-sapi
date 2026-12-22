@@ -37,9 +37,13 @@
 .sapi-suivi__choix-txt em.is-fini { background: #EDF5E9; color: #2F5423; }
 .sapi-suivi__choix-txt em.is-annule { background: var(--color-gray-light, #F1F1F1); color: var(--color-gray, #585858); }
 
-/* Notice de montage, en grisé tant que le centre d'assemblage n'est pas en ligne */
-.sapi-suivi__bientot { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 16px 20px; border: 1px dashed rgba(147, 125, 104, .4); border-radius: var(--radius-lg, 16px); color: var(--color-gray-mid, #717171); font-size: .9rem; font-weight: 600; }
-.sapi-suivi__bientot small { margin-left: auto; font-weight: 500; }
+/* Notice de montage : une ligne par luminaire, en grisé tant que sa notice n'est pas prête */
+.page-default .entry-content .sapi-suivi__notice { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 16px 20px; border: 1px solid rgba(147, 125, 104, .35); border-radius: var(--radius-lg, 16px); background: var(--color-white, #fff); color: var(--color-wood-dark, #4A3F35); font-size: .9rem; font-weight: 600; text-decoration: none; }
+.page-default .entry-content a.sapi-suivi__notice:hover { border-color: var(--color-orange, #E35B24); color: var(--color-orange, #E35B24); }
+.page-default .entry-content .sapi-suivi__notice.is-bientot { border-style: dashed; background: none; color: var(--color-gray-mid, #717171); }
+.page-default .entry-content .sapi-suivi__notice + .sapi-suivi__notice { margin-top: 8px; }
+.sapi-suivi__notice svg { flex-shrink: 0; }
+.sapi-suivi__notice small { margin-left: auto; font-weight: 500; white-space: nowrap; }
 
 /* Facture, newsletter, message */
 .sapi-suivi__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }

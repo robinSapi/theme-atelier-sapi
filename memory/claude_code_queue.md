@@ -4,6 +4,14 @@
 
 ---
 
+## [LIVRÉ, À TESTER : 2026-12-22] Centre d'assemblage remis à jour, notices dans « Mon compte »
+**Par :** Cowork · branche `feature/centre-assemblage`, fusionnée avec `test-theme-sapi-maison` (conflits : `functions.php`, `inc/catalogue-data.php`).
+- `inc/sapi-compte.php`, `assets/suivi-commande.css` : une ligne « Notice de montage » par luminaire commandé, lien si la notice est publiée et complète (`sapi_notice_is_complete`), sinon en grisé.
+- ⚠️ Cette branche et `test-theme-sapi-maison` se déploient sur le même site de test : la dernière poussée remplace l'autre.
+- Reste avant la prod : notices complètes, page /assemblage/, liens (pied de page, e-mail d'expédition, FAQ).
+
+---
+
 ## [LIVRÉ, À TESTER : 2026-12-22] Conseiller mobile : page de la pièce directe
 **Par :** Claude · non commité. Maquette validée par Robin (« Conseiller : ma sélection sur mobile »).
 - Sous 768 px, /mes-creations/?piece= n'est plus une scène épinglée : titre, phrase, carrousel et bouton visibles à l'arrivée. `style.css` (bloc « MOBILE : PAGE DIRECTE ») et `pageDirecte()` dans `sapi-mescreations-immersion.js`, même point de rupture.

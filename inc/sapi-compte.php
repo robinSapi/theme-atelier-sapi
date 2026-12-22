@@ -521,16 +521,28 @@ function sapi_compte_statut($order, $exact) {
   return [sapi_suivi_labels($s['mode'])[$pos], $pos === 5 ? 'is-fini' : ''];
 }
 
-/** Notice de montage : en grisé tant que le centre d'assemblage n'est pas en ligne. */
+/**
+ * Notice de montage de chaque luminaire de la commande (inc/sapi-centre-assemblage.php).
+ * Lien si sa notice est publiée et complète, sinon en grisé. Rien pour une ampoule, un
+ * accessoire ou une carte cadeau.
+ */
 function sapi_compte_render_notice($order) {
   if ($order->has_status(['cancelled', 'refunded', 'failed'])) return;
-  ?>
-  <div class="sapi-suivi__bientot" aria-disabled="true">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
-    <span>Notice de montage</span>
-    <small>Bientôt disponible</small>
-  </div>
-  <?php
+  $lignes = [];
+  foreach ($order->get_items() as $item) {
+    $id = (int) $item->get_product_id();   // le produit, jamais sa variation
+    if (!$id || isset($lignes[$id])) continue;
+    $spec = sapi_notice_specs_for_product($id);
+    if ($spec && !sapi_notice_is_complete($spec['notice_id'])) $spec = null;
+    if (!$spec && !sapi_ampoule_is_luminaire($id)) continue;
+    $lignes[$id] = ['nom' => get_the_title($id) ?: $item->get_name(), 'url' => $spec ? $spec['url'] : ''];
+  }
+  $icone = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>';
+  foreach ($lignes as $l) {
+    $texte = $icone . '<span>Notice de montage' . (count($lignes) > 1 ? ' · ' . esc_html($l['nom']) : '') . '</span>';
+    if ($l['url'] !== '') echo '<a class="sapi-suivi__notice" href="' . esc_url($l['url']) . '">' . $texte . '<small>Ouvrir →</small></a>';
+    else echo '<div class="sapi-suivi__notice is-bientot" aria-disabled="true">' . $texte . '<small>Bientôt disponible</small></div>';
+  }
 }
 
 /** Résultat de l'action qui vient d'être faite, au-dessus de la commande. */

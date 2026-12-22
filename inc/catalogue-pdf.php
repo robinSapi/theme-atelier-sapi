@@ -46,8 +46,9 @@ if (!defined('ABSPATH')) exit;
 //                    repli interrogeait le produit parent, sans poids sur un
 //                    variable). Le poids passe dans la matrice de prix et
 //                    dans le tableau du tarif pro, aux memes axes.
+// v26 (2026-12-22) : assemblage, difficulté et outils lus dans la notice de montage.
 // La constante entre dans la clé de cache des DEUX générateurs, public et pro.
-if (!defined('SAPI_CATALOGUE_PDF_VERSION')) define('SAPI_CATALOGUE_PDF_VERSION', '25');
+if (!defined('SAPI_CATALOGUE_PDF_VERSION')) define('SAPI_CATALOGUE_PDF_VERSION', '26');
 
 /**
  * Charge l'autoloader Composer (mPDF) une seule fois.
@@ -1017,6 +1018,11 @@ add_action('save_post_product', function ($post_id) {
   if (wp_is_post_autosave($post_id) || wp_is_post_revision($post_id)) return;
   sapi_catalogue_pdf_bump_stamp();
 });
+// Notice de montage : difficulté, durée et outils sont dans le PDF (après l'enregistrement d'ACF)
+add_action('save_post_notice_montage', function ($post_id) {
+  if (wp_is_post_autosave($post_id) || wp_is_post_revision($post_id)) return;
+  sapi_catalogue_pdf_bump_stamp();
+}, 20);
 add_action('deleted_post', function ($post_id) {
   if (get_post_type($post_id) === 'product') sapi_catalogue_pdf_bump_stamp();
 });
