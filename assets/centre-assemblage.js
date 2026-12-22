@@ -68,6 +68,16 @@
   var done = root.querySelector('.sapi-notice__done');
   root.classList.add('js-phases');
 
+  /* Amène une étape juste sous l'en-tête et le bandeau de réassurance, qui restent collés en haut. */
+  function showUnderHeader(el) {
+    var h = 0;
+    document.querySelectorAll('.site-header, .robin-bandeau, .reassurance-bar-sticky').forEach(function (b) {
+      var pos = getComputedStyle(b).position;
+      if (pos === 'sticky' || pos === 'fixed') h += b.offsetHeight;
+    });
+    el.style.scrollMarginTop = (h + 16) + 'px';
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   function setOpen(phase, open) {
     if (!open) phase.querySelectorAll('.sapi-video').forEach(resetVideo);
     phase.classList.toggle('is-open', open);
@@ -92,7 +102,7 @@
       var next = phases[i + 1];
       if (next) {
         setOpen(next, true);
-        next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showUnderHeader(next);
       }
       if (done && phases.every(function (x) { return x.classList.contains('is-done'); })) {
         done.hidden = false;
