@@ -4,6 +4,16 @@
 
 ---
 
+## [LIVRÉ, À TESTER : 2026-12-22] Conseiller mobile : page de la pièce directe
+**Par :** Claude · non commité. Maquette validée par Robin (« Conseiller : ma sélection sur mobile »).
+- Sous 768 px, /mes-creations/?piece= n'est plus une scène épinglée : titre, phrase, carrousel et bouton visibles à l'arrivée. `style.css` (bloc « MOBILE : PAGE DIRECTE ») et `pageDirecte()` dans `sapi-mescreations-immersion.js`, même point de rupture.
+- Ordinateur : le carrousel ne s'ouvrait plus seul quand un bandeau (congés) est au-dessus du hero. Corrigé, et le header ne recouvre plus le bandeau.
+- Modale : repère « Ma sélection pour ton salon », barre d'étapes, « mes conseils » au lieu de « ton projet ».
+- /conseil/ : logo et nom de l'atelier en haut, titre « Quel luminaire pour ta pièce ? ».
+- Le h1 de la page de la pièce est maintenant le titre de la sélection.
+
+---
+
 ## [LIVRÉ, À TESTER : 2026-12-22] « Mon compte » sans mot de passe
 **Par :** Cowork · non commité, jamais exécuté (syntaxe et relecture seulement) : passer par test avant prod.
 - `inc/sapi-compte.php`, `inc/class-sapi-email-code.php` (nouveaux) : page `[sapi_mon_compte]`, code à 6 chiffres par e-mail, client reconnu 6 mois, notice de montage en grisé.

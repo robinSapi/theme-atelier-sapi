@@ -24312,16 +24312,25 @@ body.mescreations-immersion-on { overflow-x: clip; }
 /* ── Header : MÊME comportement que la home (.home .site-header) — fixed +
    blanc translucide 35% par-dessus la photo (texte normal) → blanc opaque au
    scroll (.is-scrolled). Valeurs reprises à l'identique, scopées immersion. ── */
-body.mescreations-immersion-on .site-header {
-  position: fixed;
-  width: 100%;
-  background: rgba(255, 255, 255, 0.35) !important;
-  box-shadow: none !important;
-  transition: background 0.3s ease, box-shadow 0.3s ease;
-}
-body.mescreations-immersion-on .site-header.is-scrolled {
-  background: rgba(255, 255, 255, 1) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12) !important;
+/* Ordinateur seulement : sur mobile la page est directe (22/12), le header
+   reste celui du reste du site. */
+@media (min-width: 769px) {
+  body.mescreations-immersion-on .site-header {
+    position: fixed;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.35) !important;
+    box-shadow: none !important;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+  }
+  body.mescreations-immersion-on .site-header.is-scrolled {
+    background: rgba(255, 255, 255, 1) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12) !important;
+  }
+  /* Bandeau de congés au-dessus : un header fixe le recouvrirait. */
+  body.mescreations-immersion-on:has(.sapi-vac-banniere) .site-header { position: sticky; }
+  /* La phrase est rendue par le serveur pour le mobile ; ici elle s'écrit
+     lettre par lettre, elle attend donc le script. */
+  .mescreations-immersion__phrase-content:not(.is-prete) { opacity: 0; }
 }
 /* Le catalogue passe sous le header fixed → marge de scroll pour les ancres. */
 /* Calage du catalogue sous le header quand on lui saute dessus (indice « Voir
@@ -25073,7 +25082,12 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   -ms-flex: 0 0 auto;
   flex: 0 0 auto;
 }
+.mescreations-immersion__selection-photo,
+.mescreations-immersion__changer { display: none; } /* mobile seulement */
 .mescreations-immersion__selection-title {
+  margin: 0;
+  font-family: var(--font-body);
+  line-height: 1.3;
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -25733,6 +25747,157 @@ body.mescreations-immersion-on #mes-creations-catalogue { scroll-margin-top: 90p
   .mescreations-immersion__hint { gap: 2px; }
   .mescreations-immersion__hint svg { width: 15px; height: 15px; }
 
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MOBILE : PAGE DIRECTE (22/12/2026, maquette « Conseiller : ma sélection sur
+   mobile » validée par Robin)
+   Le titre, la phrase et les luminaires sont visibles dès l'arrivée. Plus de
+   scène épinglée ni de révélation au défilement sous 768 px : --reveal reste
+   à 1. Même point de rupture que pageDirecte() dans
+   sapi-mescreations-immersion.js, à changer ensemble.
+   `display: contents` : la phrase et la sélection sont dans deux zones du
+   gabarit, `order` les remet dans l'ordre de lecture sans dupliquer le HTML.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .mescreations-steps,
+  .mescreations-immersion__mark,
+  .mescreations-immersion__bg,
+  .mescreations-immersion__scrim,
+  .mescreations-immersion__inner::before,
+  .mescreations-immersion__sig,
+  .mescreations-immersion__arrow,
+  .mescreations-immersion__hint--reveal { display: none; }
+
+  .mescreations-immersion-track { height: auto; }
+  .mescreations-immersion {
+    --reveal: 1;
+    position: relative;
+    height: auto;
+    background: var(--cons-nuit);
+  }
+  .mescreations-immersion.is-carousel { -ms-touch-action: auto; touch-action: auto; }
+  .mescreations-immersion__layer {
+    position: relative;
+    height: auto;
+    padding: 14px 0 6px;
+    -webkit-box-pack: start;
+    -ms-flex-pack: start;
+    justify-content: flex-start;
+    -webkit-transform: none;
+    transform: none;
+    will-change: auto;
+  }
+  .mescreations-immersion__inner,
+  .mescreations-immersion__selection { display: contents; }
+
+  .mescreations-immersion__selection-head {
+    order: 1;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    margin: 0 0 4px;
+    padding: 0 20px;
+    text-align: left;
+  }
+  .mescreations-immersion__selection-photo {
+    display: block;
+    flex: none;
+    width: 60px;
+    height: 60px;
+    box-sizing: border-box;
+    border: 2px solid var(--cons-texte);
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  /* Le parent dans le sélecteur : voir la note de .landing-tete__photo. */
+  .mescreations-immersion__selection-head .mescreations-immersion__selection-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .mescreations-immersion__selection-title {
+    font-size: 21px;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+    text-wrap: balance;
+    color: var(--cons-texte);
+  }
+  .mescreations-immersion__changer,
+  .mescreations-immersion__changer:hover,
+  .mescreations-immersion__changer:focus {
+    display: inline-block;
+    padding: 6px 0;
+    font-size: 14px;
+    color: var(--cons-texte);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .mescreations-immersion__phrase {
+    order: 2;
+    max-width: none;
+    min-height: 0;
+    margin: 0 20px 14px;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: left;
+    text-shadow: none;
+    color: var(--cons-texte);
+  }
+  .mescreations-immersion__slider-wrap { order: 3; }
+  .mescreations-immersion__slider {
+    padding: 0 20px 4px;
+    gap: 12px;
+    scroll-padding-left: 20px;
+  }
+  .mescreations-immersion__slider .product-card-cinetique,
+  .mescreations-immersion__pcard--sur {
+    -ms-flex: 0 0 62vw;
+    flex: 0 0 62vw;
+    scroll-snap-align: start;
+  }
+  .mescreations-immersion__slider .product-card-cinetique .product-media { height: clamp(130px, 25svh, 220px); }
+  .mescreations-immersion__dots { order: 4; }
+  .mescreations-immersion__projet {
+    order: 5;
+    margin: 8px auto 0;
+    pointer-events: auto;
+  }
+  .mescreations-immersion__affiner,
+  .mescreations-immersion__affiner:focus {
+    width: 100%;
+    max-width: 420px;
+    min-height: 60px;
+    padding: 8px 24px;
+    font-size: 18px;
+    white-space: normal;
+  }
+  .mescreations-immersion__affiner span { text-wrap: balance; }
+  .mescreations-immersion__scrollhint {
+    order: 6;
+    height: auto;
+    margin: 4px 0 0;
+  }
+  .mescreations-immersion__hint--catalogue {
+    position: static;
+    -webkit-box-orient: horizontal;
+    -webkit-box-direction: normal;
+    -ms-flex-direction: row;
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    text-shadow: none;
+    pointer-events: auto;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -27178,6 +27343,26 @@ body.sapi-landing-conseil .landing-conseil__noscript { color: var(--cons-texte);
   .landing-tete { gap: 12px; padding-right: 18px; }
   .landing-tete__sous { font-size: 14px; }
 }
+/* Repère du parcours : « Ma sélection pour ton salon », et ses étapes (22/12). */
+.landing-tete .landing-tete__mot--repere { font-family: var(--font-body); font-size: 17px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.landing-progres { display: flex; gap: 6px; }
+.landing-progres span { flex: 1; height: 4px; border-radius: 4px; background: rgba(251, 227, 184, .25); }
+.landing-progres .is-fait { background: var(--color-orange); }
+/* Page /conseil/ : le nom de l'atelier reste en haut, la modale commence dessous. */
+.landing-marque {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100001;
+  display: flex; align-items: center; gap: 12px; box-sizing: border-box;
+  height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 20px 0;
+  background: #fff; color: var(--color-dark);
+}
+.landing-marque__logo { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.landing-marque__texte { margin: 0; font-size: 14px; line-height: 1.3; }
+.landing-marque__texte strong, .landing-marque__texte span { display: block; color: inherit; }
+body.sapi-landing-conseil .conseiller-modal { top: calc(56px + env(safe-area-inset-top)); height: auto; bottom: 0; }
+body.sapi-landing-conseil .conseiller-card--modal { max-height: calc(100dvh - 104px); }
+@media (max-width: 600px) { body.sapi-landing-conseil .conseiller-card--modal { max-height: calc(100dvh - 56px - env(safe-area-inset-top)); } }
+body.sapi-landing-conseil .landing-cases:not(.landing-cases--grandes) .landing-case { min-height: 70px; min-height: clamp(66px, 11svh, 98px); gap: 4px; }
+
 .conseiller-modal .landing-titre { margin: 0 auto; max-width: none; font-size: clamp(19px, 5.9vw, 25px); line-height: 1.3; }
 .landing-titre:focus { outline: none; }
 

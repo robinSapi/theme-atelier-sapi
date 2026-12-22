@@ -27,6 +27,11 @@ nocache_headers();
 </head>
 <body <?php body_class('sapi-landing-conseil'); ?>>
 <?php wp_body_open(); ?>
+<?php /* Qui parle, dès le premier écran (22/12) : on arrive ici d'une pub. */ ?>
+<header class="landing-marque">
+  <?php echo wp_get_attachment_image((int) get_theme_mod('custom_logo'), 'full', false, ['class' => 'landing-marque__logo', 'alt' => '', 'loading' => 'eager']); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+  <p class="landing-marque__texte"><strong>Atelier Sâpi</strong><span><?php esc_html_e('Luminaires en bois faits main', 'theme-sapi-maison'); ?></span></p>
+</header>
 <main class="landing-conseil">
   <noscript>
     <p class="landing-conseil__noscript">

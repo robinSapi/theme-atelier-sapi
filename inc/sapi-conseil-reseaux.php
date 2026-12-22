@@ -83,7 +83,7 @@ function sapi_conseil_landing_textes() {
     // Questions posées, dans l'ordre. `taille_escalier` remplace `taille` pour un escalier.
     'questions' => ['piece', 'taille', 'taille_escalier', 'sortie'],
     'titres' => [
-      'piece'           => "C'est pour quelle pièce ?",
+      'piece'           => 'Quel luminaire pour ta pièce ?',
       'taille'          => 'Quelle taille fait %s ?', // %s = « ton salon »
       'taille_escalier' => 'Quel type d\'escalier ?',
       'sortie'          => "Où vas-tu l'installer ?",
@@ -481,7 +481,7 @@ function sapi_ajax_conseil_lead() {
   $source_url = isset($_POST['source_url']) ? esc_url_raw(wp_unslash($_POST['source_url'])) : '';
   /* D'où vient la demande. Vide = page /conseil/ des réseaux. */
   $origines = [
-    'selection' => 'Bouton « Affiner ma sélection »',
+    'selection' => 'Bouton « Recevoir mes conseils »',
     'carte'     => 'Carte « Tu hésites ? » de Mes créations',
     'categorie' => 'Carte « Tu hésites ? » d\'une catégorie',
   ];
@@ -832,10 +832,13 @@ function sapi_conseil_landing_entete($id, $mot) {
                 <span class="landing-tete__mot" data-landing-mot="<?php echo esc_attr($id); ?>"><?php echo esc_html($mot); ?></span>
                 <span class="landing-tete__sous" data-landing-sous="<?php echo esc_attr($id); ?>"></span>
                 <?php if ($id === 'question') : ?>
-                <span class="landing-tete__sous" data-landing-promesse><?php echo wp_kses(__('<span>3 questions</span>, et je t\'envoie ton <strong>projet personnalisé</strong> par mail.', 'theme-sapi-maison'), ['strong' => [], 'span' => []]); ?></span>
+                <span class="landing-tete__sous" data-landing-promesse><?php echo wp_kses(__('<span>3 questions</span>, et je t\'envoie <strong>mes conseils</strong> par mail.', 'theme-sapi-maison'), ['strong' => [], 'span' => []]); ?></span>
                 <?php endif; ?>
               </span>
             </div>
+            <?php if ($id !== 'merci') : ?>
+            <div class="landing-progres" data-landing-progres="<?php echo esc_attr($id); ?>" aria-hidden="true" hidden></div>
+            <?php endif; ?>
   <?php
 }
 
@@ -875,7 +878,7 @@ function sapi_render_conseil_lead_screens() {
                      retirés le 17/12 ; la croix suffit pour sortir. Le -10 %
                      part dans l'accusé de réception envoyé tout de suite. */ ?>
             <?php sapi_conseil_landing_entete('lead', 'C\'est noté !'); ?>
-            <h2 class="h2 landing-titre"><?php echo esc_html(str_replace(' ?', "\u{00A0}?", __('Où je t\'envoie ton projet ?', 'theme-sapi-maison'))); ?></h2>
+            <h2 class="h2 landing-titre"><?php echo esc_html(str_replace(' ?', "\u{00A0}?", __('Où je t\'envoie mes conseils ?', 'theme-sapi-maison'))); ?></h2>
 
             <form class="lead-form" data-lead-form novalidate>
               <label class="lead-form__email">
@@ -884,7 +887,7 @@ function sapi_render_conseil_lead_screens() {
                        placeholder="<?php esc_attr_e('prenom@exemple.fr', 'theme-sapi-maison'); ?>">
               </label>
               <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;">
-              <button type="submit" class="lead-form__submit" data-lead-submit><?php esc_html_e('Recevoir mon projet', 'theme-sapi-maison'); ?></button>
+              <button type="submit" class="lead-form__submit" data-lead-submit><?php esc_html_e('Recevoir mes conseils', 'theme-sapi-maison'); ?></button>
               <?php /* ⚠️ OBLIGATOIRE : le contact entre dans la newsletter (#6).
                        On peut raccourcir cette ligne, pas la retirer. */ ?>
               <p class="lead-form__legal"><?php esc_html_e('Tu recevras aussi les nouvelles de l\'atelier.', 'theme-sapi-maison'); ?><br><?php esc_html_e('Désinscription en un clic.', 'theme-sapi-maison'); ?></p>

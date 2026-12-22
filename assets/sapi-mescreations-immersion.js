@@ -62,6 +62,14 @@
     if (els.phrase) els.phraseText = els.phrase.getAttribute('data-immersion-phrase-text') || '';
 
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ── Mobile : page directe (22/12, maquette « Conseiller : ma sélection
+       sur mobile ») ─ Titre, phrase et sélection sont visibles dès l'arrivée :
+       ni scène épinglée, ni frappe, ni ancrage au défilement. La mise en page
+       est dans style.css, au MÊME point de rupture (768 px). Lu à chaque
+       appel : une tablette qu'on tourne change de mode sans recharger. */
+    var ecranMobile = window.matchMedia ? window.matchMedia('(max-width: 768px)') : { matches: false };
+    function pageDirecte() { return ecranMobile.matches; }
     var typeTimer = null;
     var seqTimers = [];
     function later(fn, ms) { var t = setTimeout(fn, ms); seqTimers.push(t); return t; }
@@ -160,6 +168,7 @@
       charSpans = [];
       if (!els.phraseContent) return;
       els.phraseContent.innerHTML = '';
+      els.phraseContent.classList.add('is-prete');
       if (!text) return;
       var words = text.split(' ');
       var frag = document.createDocumentFragment();
@@ -243,9 +252,12 @@
       if (reduceMotion) return;
       clearTimeout(ouvertureTimer);
       ouvertureTimer = setTimeout(function () {
-        if (scrollLocked() || progScroll) return;
+        if (pageDirecte() || scrollLocked() || progScroll) return;
         var stops = stopPositions();
-        if (!stops || Math.abs(window.pageYOffset - stops[0]) > 8) return;
+        /* « Plus bas que la 1re étape », et pas « ailleurs que sur elle » : un
+           bandeau au-dessus du hero (congés) décale l'étape vers le bas, la
+           page arrive alors AU-DESSUS et le carrousel ne s'ouvrait jamais. */
+        if (!stops || window.pageYOffset > stops[0] + 8) return;
         scrollToReveal();
       }, attente == null ? ATTENTE_OUVERTURE : attente);
     }
@@ -364,6 +376,11 @@
     }
     function scrollToCatalogue() {
       if (progScroll) return;
+      if (pageDirecte()) {
+        var y = catalogueSnapY();
+        if (y != null) programmaticScrollTo(y);
+        return;
+      }
       var stops = stopPositions();
       if (!stops) return;
       lastStopIndex = 2;
@@ -461,6 +478,8 @@
     function currentIndex() {
       var offs = cardOffsets();
       if (!offs.length) return 0;
+      // En butée à droite, c'est la dernière card, même si elle ne peut pas venir se caler à gauche.
+      if (sliderEl.scrollLeft > 0 && sliderEl.scrollLeft >= sliderEl.scrollWidth - sliderEl.clientWidth - 2) return offs.length - 1;
       var cur = sliderEl.scrollLeft, idx = 0, best = Infinity;
       offs.forEach(function (o, i) { var d = Math.abs(o - cur); if (d < best) { best = d; idx = i; } });
       return idx;
@@ -680,6 +699,13 @@
     var rafPending = false;
     function applyScroll() {
       rafPending = false;
+      if (pageDirecte()) { // rien ne dépend du défilement : on rend la main au CSS
+        section.style.removeProperty('--reveal');
+        [els.selection, els.projet, hintRevealEl, hintCatalogueEl].forEach(function (el) {
+          if (el) el.style.pointerEvents = '';
+        });
+        return;
+      }
       if (track) {
         var rect = track.getBoundingClientRect();
         // La révélation se termine sur le repère ; le reste de la zone
@@ -1098,7 +1124,7 @@
        dernière étape retiendrait le visiteur dans les premiers écrans du
        catalogue, ce qui est exactement l'inverse du but. */
     function inHeroRange(y, stops) {
-      return y >= stops[0] - 8 && y <= stops[2] + 8;
+      return !pageDirecte() && y >= stops[0] - 8 && y <= stops[2] + 8;
     }
     /* ── Le chemin du RETOUR, et pourquoi il diffère ───────────────────────
        Le verrou `touch-action` ne vaut que pour les gestes NÉS dans le hero.
@@ -1476,6 +1502,15 @@
     /* ── Séquence d'entrée (au load) : pill → phrase qui s'écrit → question →
        hint. La révélation de la sélection, elle, se joue au scroll. ── */
     function playSequence() {
+      if (pageDirecte()) {
+        if (els.phraseContent) {
+          els.phraseContent.textContent = els.phraseText;
+          els.phraseContent.classList.add('is-prete');
+        }
+        if (els.sig) els.sig.classList.add('is-in');
+        if (els.scrollhint) els.scrollhint.classList.add('is-in');
+        return;
+      }
       /* Retour après l'email ou depuis un mail : la phrase est déjà lue, on
          arrive sur la sélection. */
       if (arriveeDirecte) {
@@ -1493,7 +1528,10 @@
         };
         allerAuCarrousel();
         // Une seconde fois, mise en page posée, si le visiteur n'a pas bougé.
-        later(function () { if (lastStopIndex === 1 && Math.abs(window.pageYOffset - revealSpan) < 120) allerAuCarrousel(); }, 650);
+        later(function () {
+          var stops = stopPositions(); // position du hero comprise : un bandeau peut le décaler
+          if (stops && lastStopIndex === 1 && Math.abs(window.pageYOffset - stops[1]) < 120) allerAuCarrousel();
+        }, 650);
         return;
       }
       buildChars(els.phraseText); // lettres présentes (opacity 0) → hauteur réservée

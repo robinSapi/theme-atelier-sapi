@@ -148,7 +148,11 @@ if ($imm_piece) {
 <section class="mescreations-immersion" data-immersion data-immersion-piece="<?php echo esc_attr($imm_piece); ?>" aria-label="<?php echo esc_attr($imm_title); ?>">
   <div class="mescreations-immersion__bg">
     <?php if ($imm_photo_url) : ?>
-      <img class="mescreations-immersion__bg-img" src="<?php echo esc_url($imm_photo_url); ?>" alt="" loading="eager" fetchpriority="high">
+      <?php /* Pas de photo de fond sur mobile (22/12) : on ne la télécharge pas. */ ?>
+      <picture>
+        <source media="(max-width: 768px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+        <img class="mescreations-immersion__bg-img" src="<?php echo esc_url($imm_photo_url); ?>" alt="" loading="eager" fetchpriority="high">
+      </picture>
     <?php else : ?>
       <?php echo sapi_image($imm_generic_fallback, 'full', ['alt' => '', 'class' => 'mescreations-immersion__bg-img', 'loading' => 'eager']); ?>
     <?php endif; ?>
@@ -189,9 +193,10 @@ if ($imm_piece) {
     </div>
 
     <!-- Phrase de conseil (machine à écrire au load, ne se réécrit jamais).
-         Le texte complet est dans data-immersion-phrase-text ; le JS l'écrit. -->
+         Le texte complet est dans data-immersion-phrase-text ; le JS l'écrit.
+         Il est aussi rendu ici : sur mobile il s'affiche tout de suite. -->
     <p class="mescreations-immersion__phrase" data-immersion-phrase data-immersion-phrase-text="<?php echo esc_attr($imm_phrase); ?>">
-      <span class="mescreations-immersion__phrase-content"></span>
+      <span class="mescreations-immersion__phrase-content"><?php echo esc_html($imm_phrase); ?></span>
     </p>
 
     <!-- Plus de bouton « Découvrir ma sélection » (20/12) : le carrousel
@@ -204,7 +209,12 @@ if ($imm_piece) {
     <div class="mescreations-immersion__selection-head">
       <?php /* [data-imm-title] : réécrit par le moment 2 — il dit la catégorie
                dès qu'elle est certaine (« ma sélection d'appliques pour… »). */ ?>
-      <span class="mescreations-immersion__selection-title" data-imm-title><?php echo esc_html($imm_title); ?></span>
+      <?php /* Photo et « Changer de pièce » : mobile seulement (style.css). */ ?>
+      <span class="mescreations-immersion__selection-photo"><?php echo sapi_image('2026/03/Robin-face-avec-Alice-lhelice.jpg', 'medium', ['alt' => 'Robin, artisan de l\'Atelier Sâpi', 'loading' => 'lazy']); ?></span>
+      <div class="mescreations-immersion__selection-textes">
+        <h1 class="mescreations-immersion__selection-title" data-imm-title><?php echo esc_html($imm_title); ?></h1>
+        <a class="mescreations-immersion__changer" href="<?php echo esc_url(home_url('/mes-creations/')); ?>"><?php esc_html_e('Changer de pièce', 'theme-sapi-maison'); ?></a>
+      </div>
     </div>
 
     <div class="mescreations-immersion__slider-wrap">
@@ -274,9 +284,9 @@ if ($imm_piece) {
     <div class="mescreations-immersion__projet-etat" data-projet-etat="inviter">
       <button type="button" class="mescreations-immersion__affiner" data-immersion-affiner>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-        <?php esc_html_e('Affiner ma sélection', 'theme-sapi-maison'); ?>
+        <span><?php esc_html_e('Recevoir mes conseils pour ton projet', 'theme-sapi-maison'); ?></span>
       </button>
-      <p class="mescreations-immersion__projet-ligne"><?php esc_html_e('Et reçois mes conseils personnalisés par mail.', 'theme-sapi-maison'); ?></p>
+      <p class="mescreations-immersion__projet-ligne"><?php esc_html_e('Par mail, après 2 questions.', 'theme-sapi-maison'); ?></p>
     </div>
     <div class="mescreations-immersion__projet-etat" data-projet-etat="envoye" hidden>
       <p class="mescreations-immersion__projet-recu">
@@ -297,7 +307,7 @@ if ($imm_piece) {
     </span>
     <!-- Indice 2 : apparaît une fois la sélection révélée (pause) → catalogue. -->
     <span class="mescreations-immersion__hint mescreations-immersion__hint--catalogue">
-      <span class="mescreations-immersion__hint-label"><?php esc_html_e('Voir le catalogue complet', 'theme-sapi-maison'); ?></span>
+      <span class="mescreations-immersion__hint-label"><?php esc_html_e('Voir toutes mes créations', 'theme-sapi-maison'); ?></span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
     </span>
   </div><!-- /.mescreations-immersion__scrollhint -->
@@ -355,16 +365,7 @@ if ($imm_piece) {
 </nav>
 <?php } // end état B immersion ?>
 
-<?php if ($imm_piece) : // ── ÉTAT B : hero artisan (h1, caché en CSS sous l'immersion). Zone cards conseiller retirée (Tâche 7, plus de sapi-cards-conseiller.js). ── ?>
-
-<section class="shop-hero-artisan">
-  <div class="shop-hero-artisan-inner">
-    <h1><?php esc_html_e('Mes créations', 'theme-sapi-maison'); ?></h1>
-  </div>
-</section>
-
-
-<?php else : // ── ÉTAT A (sans ?piece=) : le room-picker EST le hero (Tâche 4). ── ?>
+<?php if (!$imm_piece) : // ── En état B, le h1 est le titre de la sélection. ── ÉTAT A (sans ?piece=) : le room-picker EST le hero (Tâche 4). ── ?>
 
 <?php
 require_once get_template_directory() . '/inc/guide-data.php';

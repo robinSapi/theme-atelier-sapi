@@ -572,13 +572,30 @@
     if (state.suite === 'details' && estPremiereQuestion()) return 'Encore mieux !';
     if (stepId === 'hauteur' || stepId === 'style') return 'C’est noté !';
     if (!piece) return 'C’est noté !'; // pièce écrite par le visiteur
-    if (stepId === 'sortie') {
-      var t = state.answers.taille;
-      if (t !== 'petite' && t !== 'grande') return 'Parfait !';
-      var nom = piece.la.replace(/^(le|la) /, '');
-      return (piece.f ? 'Une ' : 'Un ') + landingNom('taille', t).toLowerCase() + ' ' + nom + ', parfait !';
+    return landingRepere();
+  }
+  /* Le repère du parcours (22/12) : le même titre que sur la page de la pièce,
+     du début à la fin, pour qu'on sache toujours où on est. */
+  function landingRepere() {
+    var piece = landingPiece();
+    return piece ? 'Ma sélection pour ' + piece.ta : '';
+  }
+  function landingTete(id, mot) {
+    landingTexte('mot', id, mot);
+    var el = els.modal.querySelector('[data-landing-mot="' + id + '"]');
+    if (el) el.classList.toggle('landing-tete__mot--repere', !!mot && mot === landingRepere());
+  }
+  // Un trait par question, plus un pour l'email. Aucun trait si `total` vaut 0.
+  function landingProgres(id, fait, total) {
+    var el = els.modal.querySelector('[data-landing-progres="' + id + '"]');
+    if (!el) return;
+    el.hidden = !total;
+    el.innerHTML = '';
+    for (var i = 0; i < total; i++) {
+      var trait = document.createElement('span');
+      if (i < fait) trait.className = 'is-fait';
+      el.appendChild(trait);
     }
-    return 'Va pour ' + piece.la + ' !';
   }
   function landingCase(slug, nom, sous, svg, pointille, choisie) {
     var b = document.createElement('button');
@@ -640,7 +657,8 @@
     var accueil = visibles[0] === stepId && !state.suite;
     /* Pièce pas encore choisie : taille et emplacement suivront, on annonce 3. */
     var total = premiere ? 3 : visibles.length;
-    landingTexte('mot', 'question', landingMot(stepId));
+    landingTete('question', landingMot(stepId));
+    landingProgres('question', visibles.indexOf(stepId) + 1, premiere || state.suite ? 0 : visibles.length + 1);
     landingTexte('sous', 'question', accueil || (state.suite === 'details' && visibles.length < 2) ? ''
       : (state.suite === 'details' ? 'Détail ' : 'Question ') + (visibles.indexOf(stepId) + 1) + ' sur ' + total);
     var promesse = els.modal.querySelector('[data-landing-promesse]');
@@ -1265,6 +1283,9 @@
       else if (slug && slug !== 'ne-sais-pas') rappel.push(landingNom(id, slug).toLowerCase());
     });
     landingTexte('sous', 'lead', rappel.filter(Boolean).join(', '));
+    landingTete('lead', landingRepere() || 'C’est noté !');
+    var etapes = getVisibleStepIds(state.answers).length + 1;
+    landingProgres('lead', etapes, etapes);
     noterQuestionVue('email');
     showLandingEcran('s-lead');
     if (!state.landingFini) { // une seule fois, même après des « Retour »
@@ -1458,7 +1479,7 @@
     var message = '';
     if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
       if (emailInput) emailInput.classList.add('is-invalid');
-      message = 'Indique ton email pour recevoir ton projet.';
+      message = 'Indique ton email pour recevoir mes conseils.';
     }
     function afficherErreur(txt) {
       var err = document.createElement('p');
