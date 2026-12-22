@@ -42,10 +42,19 @@
 .sapi-suivi .sapi-suivi__action.is-fait { border-style: dashed; color: var(--color-gray-mid, #717171); cursor: default; }
 .sapi-suivi__contact[open] { flex-basis: 100%; text-align: center; }
 .sapi-suivi__contact form { margin-top: 14px; padding: 20px 22px; background: var(--color-white, #fff); border-radius: var(--radius-lg, 16px); box-shadow: var(--shadow-card); text-align: left; }
-.sapi-suivi__contact label { display: block; margin: 0 0 8px; font-size: .84rem; font-weight: 700; }
-.sapi-suivi__contact textarea { width: 100%; box-sizing: border-box; margin-bottom: 14px; padding: 11px 13px; border: 1px solid rgba(147, 125, 104, .3); border-radius: var(--radius, 5px); background: var(--color-cream, #FEFDFB); font: inherit; font-size: 1rem; }
+.sapi-suivi__contact label, .sapi-suivi__fil label { display: block; margin: 0 0 8px; font-size: .84rem; font-weight: 700; }
+.sapi-suivi__contact textarea, .sapi-suivi__fil textarea { width: 100%; box-sizing: border-box; margin-bottom: 14px; padding: 11px 13px; border: 1px solid rgba(147, 125, 104, .3); border-radius: var(--radius, 5px); background: var(--color-cream, #FEFDFB); font: inherit; font-size: 1rem; }
 .sapi-suivi__ok { margin: 0 0 20px; padding: 13px 18px; border-radius: 10px; background: #EDF5E9; color: #2F5423; font-size: .9rem; font-weight: 600; text-align: center; }
 .sapi-suivi__ok.is-ko { background: #FBEAEA; color: var(--color-error, #C50000); }
+
+/* Échanges avec Robin */
+.sapi-suivi__fil { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; padding: 22px 24px; background: var(--color-white, #fff); border-radius: var(--radius-lg, 16px); box-shadow: var(--shadow-card); scroll-margin-top: 120px; }
+.sapi-suivi__fil h3 { font-family: inherit; font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--color-wood, #937D68); margin: 0 0 4px; }
+.sapi-suivi__fil .sapi-suivi__help { margin: 0; }
+.sapi-suivi__bulle { max-width: 84%; align-self: flex-end; padding: 10px 14px; border-radius: 12px; background: var(--color-gray-light, #F1F1F1); font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.sapi-suivi__bulle.is-robin { align-self: flex-start; background: var(--color-warm, #FBF6EA); }
+.sapi-suivi__bulle small { display: block; margin-bottom: 2px; font-size: .74rem; color: var(--color-gray-mid, #717171); }
+.sapi-suivi__fil form { margin: 8px 0 0; }
 
 /* Liens sous le formulaire ou la commande */
 .sapi-suivi__liens { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 24px; margin: 22px 0 0; font-size: .84rem; text-align: center; }

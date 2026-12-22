@@ -31,8 +31,8 @@
  *   navigateur retient seulement leurs commandes, comme pour une commande qui vient d'être passée.
  *
  * SOUS CHAQUE COMMANDE
- * Demander une facture, écrire à Robin (deux e-mails à Robin, réponse directe au client, et une
- * note privée sur la commande), recevoir la newsletter (liste Brevo #6).
+ * Demander une facture, écrire à Robin (ticket dans le hub, e-mail d'alerte à Robin et note
+ * privée sur la commande : inc/sapi-compte-echanges.php), recevoir la newsletter (Brevo #6).
  *
  * L'E-MAIL DU CODE se règle dans WooCommerce > Réglages > E-mails > « Code de connexion ».
  *
@@ -40,6 +40,8 @@
  */
 
 if (!defined('ABSPATH')) exit;
+
+require_once get_template_directory() . '/inc/sapi-compte-echanges.php';
 
 const SAPI_COMPTE_DUREE = 180 * DAY_IN_SECONDS;      // client reconnu : 6 mois, relancés à la visite
 const SAPI_COMPTE_CODE_COOKIE = 'sapi_code';
@@ -240,6 +242,12 @@ function sapi_compte_action_commande($action) {
   $retour = function ($suite) use ($id) { sapi_compte_aller(['commande' => $id, 'suite' => $suite]); };
   if (!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'] ?? '')), 'sapi_compte')) $retour('expire');
 
+  // Double clic, page renvoyée : la même demande n'est traitée qu'une fois (le second clic attend le premier)
+  $uid = (string) wp_unslash($_POST['demande'] ?? '');
+  if (!preg_match('/^[a-f0-9]{32}$/', $uid)) $uid = bin2hex(random_bytes(16));
+  sapi_echanges_verrou($order);
+  if (get_transient('sapi_demande_' . $uid)) $retour($action);
+
   $texte = $action === 'message' ? trim(sanitize_textarea_field(wp_unslash($_POST['sapi_message'] ?? ''))) : '';
   if ($action === 'message' && $texte === '') $retour('vide');
   if ($action === 'facture' && (!$order->get_date_paid() || $order->get_meta('_sapi_facture_demandee'))) $retour('');
@@ -252,19 +260,28 @@ function sapi_compte_action_commande($action) {
   $texte = mb_substr(str_replace("\r\n", "\n", $texte), 0, 3000);
   $facture = $action === 'facture';
   $sujet = $facture ? '[Facture] Commande #' . $num . ' : ' . $nom : '[Commande #' . $num . '] Message de ' . $nom;
+  // Le hub d'abord : l'e-mail dit à Robin où répondre
+  $hub = sapi_echanges_envoyer($order, $action, $uid, $texte);
   $corps = ($facture ? "Le client demande la facture de sa commande." : $texte) . "\n\n"
     . "Commande #" . $num . "\nClient : " . $nom . "\nE-mail : " . $order->get_billing_email()
     . "\nTotal : " . html_entity_decode(wp_strip_all_tags($order->get_formatted_order_total('', false)), ENT_QUOTES, 'UTF-8')
-    . "\n" . $order->get_edit_order_url() . "\n\nRépondre à cet e-mail écrit directement au client.";
-  $ok = wp_mail('robin@atelier-sapi.fr', $sujet, $corps, [
+    . "\n" . $order->get_edit_order_url() . "\n\n" . ($hub
+      ? ($facture ? 'À traiter dans le hub, Commandes › Demandes : ' : 'Répondre depuis le hub, Commandes › Demandes, pour que le client garde la conversation dans « Mon compte » : ') . sapi_suivi_hub_url()
+      : "Cette demande n'est pas encore arrivée dans le hub (commande trop récente, trop ancienne, ou hub injoignable). Répondre à cet e-mail écrit directement au client.");
+  $test = !sapi_echanges_actifs();   // site de test : jamais de réponse possible à un vrai client
+  $ok = wp_mail('robin@atelier-sapi.fr', ($test ? '[TEST] ' : '') . $sujet, $test ? 'Envoyé depuis le site de test, ne pas répondre.' . "\n\n" . $corps : $corps, [
     'Content-Type: text/plain; charset=UTF-8',
-    'Reply-To: ' . $order->get_billing_email(),
+    'Reply-To: ' . ($test ? 'robin@atelier-sapi.fr' : $order->get_billing_email()),
     'X-Sapi-Origine: Page « Mon compte » (' . ($facture ? 'demande de facture' : 'message') . ')',
   ]);
   if (!$ok) {
     wc_get_logger()->error('E-mail à Robin non envoyé (' . $action . ', commande #' . $num . ').', ['source' => 'sapi-compte']);
-    $retour('echec');
+    if (!$hub) {   // ni hub ni e-mail : rien n'est parti, le client peut recommencer
+      sapi_echanges_annuler_derniere($order);
+      $retour('echec');
+    }
   }
+  set_transient('sapi_demande_' . $uid, 1, DAY_IN_SECONDS);
   if ($facture) {
     $order->update_meta_data('_sapi_facture_demandee', current_time('Y-m-d'));
     $order->save();
@@ -474,7 +491,7 @@ function sapi_compte_render_suite($order) {
   $suite = isset($_GET['suite']) ? sanitize_key(wp_unslash($_GET['suite'])) : '';
   $ok = [
     'facture'    => 'Votre demande de facture est envoyée. Vous la recevrez par e-mail.',
-    'message'    => 'Votre message est envoyé. Je vous réponds par e-mail à ' . $order->get_billing_email() . '.',
+    'message'    => 'Votre message est envoyé. Je vous réponds ici et par e-mail à ' . $order->get_billing_email() . '.',
     'newsletter' => 'Vous êtes inscrit à la newsletter. À bientôt !',
   ];
   $ko = [
@@ -492,8 +509,8 @@ function sapi_compte_render_suite($order) {
 function sapi_compte_render_actions($order, $orders) {
   $url = sapi_suivi_page_url();
   $form = function ($action, $label) use ($url, $order) {
-    printf('<form method="post" action="%s"><input type="hidden" name="sapi_compte_action" value="%s"><input type="hidden" name="commande" value="%d">%s<button type="submit" class="sapi-suivi__action">%s</button></form>',
-      esc_url($url), esc_attr($action), $order->get_id(), wp_nonce_field('sapi_compte', '_wpnonce', false, false), esc_html($label));
+    printf('<form method="post" action="%s"><input type="hidden" name="sapi_compte_action" value="%s"><input type="hidden" name="commande" value="%d"><input type="hidden" name="demande" value="%s">%s<button type="submit" class="sapi-suivi__action">%s</button></form>',
+      esc_url($url), esc_attr($action), $order->get_id(), bin2hex(random_bytes(16)), wp_nonce_field('sapi_compte', '_wpnonce', false, false), esc_html($label));
   };
   $inscrit = false;
   foreach ($orders as $o) {
@@ -501,25 +518,38 @@ function sapi_compte_render_actions($order, $orders) {
       && strcasecmp($o->get_billing_email(), $order->get_billing_email()) === 0);
   }
   $facture = (string) $order->get_meta('_sapi_facture_demandee');
+  $envoyee = (string) (sapi_suivi_hub_data($order)['facture']['envoyee'] ?? '');
+  $fil = sapi_echanges_render($order);
   ?>
   <div class="sapi-suivi__actions">
     <?php
-    if ($facture !== '') echo '<span class="sapi-suivi__action is-fait">Facture demandée le ' . esc_html(sapi_suivi_day($facture)) . '</span>';
+    if ($envoyee !== '') echo '<span class="sapi-suivi__action is-fait">Facture envoyée le ' . esc_html(sapi_suivi_day($envoyee)) . '</span>';
+    elseif ($facture !== '') echo '<span class="sapi-suivi__action is-fait">Facture demandée le ' . esc_html(sapi_suivi_day($facture)) . '</span>';
     elseif ($order->get_date_paid()) $form('facture', 'Demander une facture');
     if (!$inscrit) $form('newsletter', 'Recevoir la newsletter');
     ?>
+    <?php if (!$fil) : ?>
     <details class="sapi-suivi__contact">
       <summary class="sapi-suivi__action">Contacter Robin</summary>
-      <form method="post" action="<?php echo esc_url($url); ?>">
-        <input type="hidden" name="sapi_compte_action" value="message">
-        <input type="hidden" name="commande" value="<?php echo (int) $order->get_id(); ?>">
-        <?php wp_nonce_field('sapi_compte', '_wpnonce', false); ?>
-        <label for="sapi-message">Votre message à propos de la commande #<?php echo esc_html($order->get_order_number()); ?></label>
-        <textarea id="sapi-message" name="sapi_message" rows="5" maxlength="3000" required></textarea>
-        <button type="submit" class="sapi-suivi__btn">Envoyer</button>
-      </form>
+      <?php sapi_compte_render_message($order, 'Votre message à propos de la commande #' . $order->get_order_number()); ?>
     </details>
+    <?php endif; ?>
   </div>
+  <?php
+}
+
+/** Formulaire d'un message : premier message, ou suite de la conversation. */
+function sapi_compte_render_message($order, $label) {
+  ?>
+  <form method="post" action="<?php echo esc_url(sapi_suivi_page_url()); ?>">
+    <input type="hidden" name="sapi_compte_action" value="message">
+    <input type="hidden" name="commande" value="<?php echo (int) $order->get_id(); ?>">
+    <input type="hidden" name="demande" value="<?php echo bin2hex(random_bytes(16)); ?>">
+    <?php wp_nonce_field('sapi_compte', '_wpnonce', false); ?>
+    <label for="sapi-message"><?php echo esc_html($label); ?></label>
+    <textarea id="sapi-message" name="sapi_message" rows="4" maxlength="3000" required></textarea>
+    <button type="submit" class="sapi-suivi__btn">Envoyer</button>
+  </form>
   <?php
 }
 

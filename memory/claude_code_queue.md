@@ -14,6 +14,15 @@
 
 ---
 
+## [LIVRÉ, À TESTER : 2026-12-22] « Mon compte » : messages et factures reliés au hub
+**Par :** Cowork · non commité. Maquette validée par Robin (« Demandes des clients dans le hub »). ⚠️ Pousser le hub d'abord.
+- `inc/sapi-compte-echanges.php` (nouveau) : message ou facture noté sur la commande (`_sapi_hub_attente`), envoyé au hub, nouvel essai tous les quarts d'heure pendant 2 jours. L'e-mail d'alerte à Robin part dans tous les cas.
+- Réponse de Robin depuis le hub : route `POST /wp-json/sapi/v1/echanges` (preuve = clé de commande), qui relit le fil dans le hub et envoie l'e-mail « Réponse à un client » (`inc/class-sapi-email-reponse.php`, WooCommerce › Réglages › E-mails).
+- `inc/sapi-compte.php`, `assets/suivi-commande.css` : bloc « Vos échanges avec Robin », « Facture envoyée le… ».
+- Le site de test n'envoie rien au hub ni aux clients (`sapi_echanges_actifs`) : la recette se fait en prod.
+
+---
+
 ## [LIVRÉ, À TESTER : 2026-12-22] « Mon compte » sans mot de passe
 **Par :** Cowork · non commité, jamais exécuté (syntaxe et relecture seulement) : passer par test avant prod.
 - `inc/sapi-compte.php`, `inc/class-sapi-email-code.php` (nouveaux) : page `[sapi_mon_compte]`, code à 6 chiffres par e-mail, client reconnu 6 mois, notice de montage en grisé.
