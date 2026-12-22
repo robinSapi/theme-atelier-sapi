@@ -22,12 +22,20 @@
 .page-default .entry-content .sapi-suivi__steps { padding: 0; margin-bottom: 10px; }
 .page-default .entry-content .sapi-suivi__steps li { margin-bottom: 0; padding-left: 0; }
 
-/* Plusieurs commandes : une pastille par commande */
-.sapi-suivi__choix { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 20px; }
-.page-default .entry-content .sapi-suivi__choix a { padding: 8px 16px; border: 1px solid rgba(147, 125, 104, .35); border-radius: 999px; font-size: .84rem; font-weight: 600; color: var(--color-dark, #323232); text-decoration: none; background: var(--color-white, #fff); }
-.page-default .entry-content .sapi-suivi__choix a:hover { border-color: var(--color-wood, #937D68); }
-.page-default .entry-content .sapi-suivi__choix a[aria-current] { background: var(--color-wood-dark, #4A3F35); border-color: var(--color-wood-dark, #4A3F35); color: #fff; }
-.sapi-suivi__choix small { font-weight: 500; opacity: .75; }
+/* Plusieurs commandes : une rangée de cartes (qui défile si besoin) ; sélecteur sur téléphone */
+.sapi-suivi__choix { display: flex; gap: 12px; margin: 0 -12px 8px; padding: 6px 12px 20px; overflow-x: auto; }
+.sapi-suivi__choix a:first-child { margin-left: auto; }
+.sapi-suivi__choix a:last-child { margin-right: auto; }
+.sapi-suivi__select { display: none; }
+.page-default .entry-content .sapi-suivi__choix a, .page-default .entry-content .sapi-suivi__select a, .sapi-suivi__select summary { display: flex; flex: 0 0 236px; box-sizing: border-box; gap: 12px; align-items: flex-start; padding: 13px; border: 2px solid transparent; border-radius: 12px; background: var(--color-white, #fff); box-shadow: var(--shadow-card); color: var(--color-dark, #323232); font-size: .8rem; line-height: 1.45; text-decoration: none; }
+.page-default .entry-content .sapi-suivi__choix a:hover { border-color: rgba(147, 125, 104, .45); }
+.page-default .entry-content .sapi-suivi__choix a[aria-current] { border-color: var(--color-orange, #E35B24); }
+.sapi-suivi__choix-txt { min-width: 0; }
+.sapi-suivi__choix-txt strong { display: block; font-size: .92rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.sapi-suivi__choix-txt > span { display: block; color: var(--color-gray, #585858); }
+.sapi-suivi__choix-txt em { display: inline-block; margin-top: 7px; padding: 2px 10px; border-radius: 999px; background: rgba(227, 91, 36, .12); color: #A83E12; font-size: .74rem; font-style: normal; font-weight: 700; }
+.sapi-suivi__choix-txt em.is-fini { background: #EDF5E9; color: #2F5423; }
+.sapi-suivi__choix-txt em.is-annule { background: var(--color-gray-light, #F1F1F1); color: var(--color-gray, #585858); }
 
 /* Notice de montage, en grisé tant que le centre d'assemblage n'est pas en ligne */
 .sapi-suivi__bientot { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 16px 20px; border: 1px dashed rgba(147, 125, 104, .4); border-radius: var(--radius-lg, 16px); color: var(--color-gray-mid, #717171); font-size: .9rem; font-weight: 600; }
@@ -115,6 +123,13 @@
 @media (max-width: 640px) {
   .page-default .entry-content .sapi-suivi__steps { margin-bottom: 4px; }
   .sapi-suivi__card { padding: 20px 18px; }
+  .sapi-suivi__choix { display: none; }
+  .sapi-suivi__select { display: block; margin: 0 0 20px; }
+  .sapi-suivi__select summary { position: relative; padding-right: 44px; border-color: rgba(147, 125, 104, .35); cursor: pointer; list-style: none; }
+  .sapi-suivi__select summary::-webkit-details-marker { display: none; }
+  .sapi-suivi__select summary::after { content: ''; position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border: solid var(--color-wood-dark, #4A3F35); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .sapi-suivi__select[open] summary::after { margin-top: -2px; transform: rotate(-135deg); }
+  .sapi-suivi__select nav { display: grid; gap: 8px; margin-top: 8px; }
   .sapi-suivi__form { padding: 22px 18px; }
   .sapi-suivi__steps { display: block; margin-bottom: 4px; }
   .sapi-suivi__steps::before, .sapi-suivi__steps::after { display: none; }

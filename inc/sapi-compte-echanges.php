@@ -35,6 +35,7 @@ function sapi_echanges_actifs() {
 /** Oublie l'état gardé 5 min : la page relit le hub. */
 function sapi_echanges_rafraichir($order) {
   delete_transient('sapi_suivi_hub_' . $order->get_id());
+  delete_transient('sapi_suivi_hub_ko');
 }
 
 /**

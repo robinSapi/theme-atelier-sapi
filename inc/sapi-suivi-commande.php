@@ -159,6 +159,7 @@ function sapi_suivi_hub_data($order) {
   $tk = 'sapi_suivi_hub_' . $order->get_id();
   $cached = get_transient($tk);
   if (is_array($cached)) return $cached['d'];
+  if (get_transient('sapi_suivi_hub_ko')) return null;   // il vient de ne pas répondre : on n'attend pas encore pour chaque commande
   $url = add_query_arg('wc', $order->get_id(), sapi_suivi_hub_url() . '/api/suivi.php');
   $res = wp_remote_get($url, ['timeout' => 4, 'redirection' => 0, 'headers' => ['X-Order-Key' => $order->get_order_key()]]);
   $code = is_wp_error($res) ? 0 : (int) wp_remote_retrieve_response_code($res);
@@ -167,6 +168,7 @@ function sapi_suivi_hub_data($order) {
     $j = json_decode((string) wp_remote_retrieve_body($res), true);
     if (is_array($j) && !empty($j['ok'])) $d = $j;
   }
+  if ($code === 0 || $code >= 500) set_transient('sapi_suivi_hub_ko', 1, MINUTE_IN_SECONDS);
   // Hub injoignable : nouvel essai dans 1 min ; réponse nette (trouvée ou non) : 5 min
   set_transient($tk, ['d' => $d], ($code === 200 || $code === 404) ? 5 * MINUTE_IN_SECONDS : MINUTE_IN_SECONDS);
   return $d;

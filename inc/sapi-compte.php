@@ -463,15 +463,62 @@ function sapi_compte_render_code($email, $msg) {
   <?php
 }
 
-/** Plusieurs commandes : une pastille par commande. */
+/**
+ * Plusieurs commandes, de la plus ancienne à la plus récente : une rangée de cartes sur ordinateur,
+ * un sélecteur sur téléphone (la commande ouverte, qui déroule les autres).
+ */
 function sapi_compte_render_choix($orders, $courante) {
-  echo '<nav class="sapi-suivi__choix" aria-label="Mes commandes">';
-  foreach ($orders as $id => $o) {
-    $date = $o->get_date_created() ? wc_format_datetime($o->get_date_created(), 'j M Y') : '';
-    printf('<a href="%s"%s>#%s <small>%s</small></a>', esc_url(add_query_arg('commande', $id, sapi_suivi_page_url())),
-      $id === $courante ? ' aria-current="page"' : '', esc_html($o->get_order_number()), esc_html($date));
+  $exactes = array_slice(array_keys($orders), 0, 6);   // les plus récentes : statut lu dans le hub
+  $cartes = [];
+  foreach (array_reverse($orders, true) as $id => $o) {
+    $cartes[$id] = sapi_compte_carte($o, $id === $courante || in_array($id, $exactes, true));
   }
-  echo '</nav>';
+  $lien = function ($id) use ($cartes, $courante) {
+    printf('<a href="%s"%s>%s</a>', esc_url(add_query_arg('commande', $id, sapi_suivi_page_url())), $id === $courante ? ' aria-current="page"' : '', $cartes[$id]);   // carte échappée dans sapi_compte_carte
+  };
+  ?>
+  <nav class="sapi-suivi__choix" aria-label="Mes commandes"><?php foreach ($cartes as $id => $c) $lien($id); ?></nav>
+  <script>(function(n){var a=n.querySelector('[aria-current]');if(a)n.scrollLeft=a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2;})(document.currentScript.previousElementSibling);</script>
+  <details class="sapi-suivi__select">
+    <summary><?php echo $cartes[$courante]; ?></summary>
+    <nav aria-label="Mes autres commandes"><?php foreach ($cartes as $id => $c) if ($id !== $courante) $lien($id); ?></nav>
+  </details>
+  <?php
+}
+
+/** Contenu d'une carte : photo, produit, numéro, date, statut (déjà échappé). */
+function sapi_compte_carte($o, $exact) {
+  $items = array_values($o->get_items());
+  $product = $items ? $items[0]->get_product() : null;
+  $parent = $product ? ($product->get_parent_id() ?: $product->get_id()) : 0;
+  $nom = $parent ? get_the_title($parent) : ($items ? $items[0]->get_name() : '');
+  $autres = count($items) - 1;
+  [$statut, $cls] = sapi_compte_statut($o, $exact);
+  $date = $o->get_date_created();
+  return '<span class="sapi-suivi__thumb">' . ($product ? wp_kses_post($product->get_image('thumbnail')) : '') . '</span>'
+    . '<span class="sapi-suivi__choix-txt"><strong>' . esc_html($nom) . '</strong>'
+    . ($autres > 0 ? '<span>+ ' . $autres . ($autres > 1 ? ' autres articles' : ' autre article') . '</span>' : '')
+    . '<span>Commande #' . esc_html($o->get_order_number()) . '</span>'
+    . ($date ? '<span>le ' . esc_html(wc_format_datetime($date, 'j F Y')) . '</span>' : '')
+    . '<em class="' . esc_attr($cls) . '">' . esc_html($statut) . '</em></span>';
+}
+
+/**
+ * Statut d'une commande dans la liste : [libellé, classe], le même que sous ses étapes.
+ * $exact faux (au-delà des 6 dernières) : une commande terminée depuis plus d'un mois est
+ * donnée pour arrivée, sans interroger le hub une par une.
+ */
+function sapi_compte_statut($order, $exact) {
+  $fin = $order->get_date_completed();
+  if (!$exact && $order->has_status('completed') && $fin && $fin->getTimestamp() < time() - MONTH_IN_SECONDS) {
+    return [sapi_suivi_is_pickup($order) ? 'Remise' : 'Livrée', 'is-fini'];
+  }
+  $s = sapi_suivi_state($order);
+  if ($s['cancelled']) return [!empty($s['failed']) ? 'Paiement refusé' : 'Annulée', 'is-annule'];
+  if ($s['unpaid'] && (int) $s['step'] === 0) return ['En attente de paiement', ''];
+  $pos = sapi_suivi_pos($s);
+  if ($pos === 3 && ($s['stage'] ?? '') === 'pret') return [$s['mode'] === 'main' ? 'Prête' : 'Prête à partir', ''];
+  return [sapi_suivi_labels($s['mode'])[$pos], $pos === 5 ? 'is-fini' : ''];
 }
 
 /** Notice de montage : en grisé tant que le centre d'assemblage n'est pas en ligne. */
