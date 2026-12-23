@@ -35,7 +35,7 @@
      que ça mente tous les jours. */
   function intentionTaille(answers) {
     return (window.sapiProject && window.sapiProject.tailleIntention)
-      ? window.sapiProject.tailleIntention(answers)
+      ? window.sapiProject.tailleIntention(answers, !!document.querySelector('[data-aide-rapide][data-suspension]'))
       : null;
   }
 

@@ -4,6 +4,19 @@
 
 ---
 
+## [LIVRÉ, À TESTER : 2026-12-23] Conseiller : deux parcours, tailles calculées
+**Par :** Cowork · non commité, branche `test-theme-sapi-maison`. Maquette validée par Robin (« Règles de filtrage du Conseiller »).
+- Pièce seule : `places_par_piece` (type de chacune des 4 places, dans l'ordre) + `remplacement_par_piece`. Emplacement connu : `cats_by_sortie` décide seul, types en alternance, modèle conseillé + 2 alternatives.
+- Seules les `exclusions` écartent (liste « si… alors » éditable, `sapi_conseiller_regle_vise`). Un écarté ne revient, en dernier, que s'il manque des modèles.
+- Taille d'une suspension : 20 % de la largeur, déduite des m² annoncés au visiteur ; vraie largeur la plus proche. Autres types : plus petite, 2e, plus grande. Même calcul en PHP (`sapi_conseiller_indice_taille`) et en JS (`tailleIntention`, `resoudreTaille`) : modifier les deux ensemble.
+- Couloir / Escalier : largeur fixe (1,25 m), la hauteur ne donne plus la taille ; l'aide rapide de la fiche ne la demande plus.
+- Ampoules : 1er et 2e choix par pièce, classent seulement. Question « éclairage » supprimée.
+- Page « Règles de filtrage » réécrite, sans aperçu. Réglages déjà enregistrés : seuls `cats_by_sortie` et `style_essence` sont repris.
+- `assets/guide-prompt-regles.txt` : règles de sélection en dur retirées, elles contredisaient les réglages.
+- Après mise en prod : vider le cache (les fiches lisent `SAPI_PROJECT.tailles`).
+
+---
+
 ## [LIVRÉ, À TESTER : 2026-12-23] Conseiller : « Entrée » seule, « Couloir / Escalier » ensemble
 **Par :** Cowork · non commité, écrit pendant que `feature/centre-assemblage` était ouverte : à commiter sur `test-theme-sapi-maison`.
 - Slug `escalier` inchangé, affiché « Couloir / Escalier ». Question `taille_escalier` retirée : la taille vient de la hauteur (`sapi_conseiller_completer_reponses` en PHP, `tailleIntention` en JS, même table).

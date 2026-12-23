@@ -421,9 +421,8 @@
   function getVisibleStepIds(answers) {
     var visible = computeRawVisibleSteps(answers);
     /* Peu de questions (Robin, 17/12), listées dans sapi_conseil_landing_textes().
-       Le moteur de sélection se passe des autres : sans « éclairage », la pièce
-       compte en éclairage principal ; sans style, l'essence n'est pas orientée ;
-       sans hauteur, pas de suspension verticale (sauf Couloir / Escalier). */
+       Le moteur de sélection se passe des autres : sans style, l'essence n'est pas
+       orientée ; sans hauteur, tous les formats restent possibles. */
     if (LANDING) {
       var posees = state.questions || LANDING_T.questions;
       visible = visible.filter(function (id) { return posees.indexOf(id) !== -1 && estPosee(id, answers); });
@@ -781,7 +780,6 @@
   var MOTS_QUESTIONS = {
     piece: 'Pièce',
     taille: 'Taille',
-    eclairage: 'Éclairage',
     sortie: 'Sortie électrique',
     hauteur: 'Hauteur sous plafond',
     style: 'Style'
@@ -806,7 +804,7 @@
   function buildContactRecap(answers, labels) {
     var cles = (window.sapiProject && window.sapiProject.clesProjet)
       ? window.sapiProject.clesProjet()
-      : ['piece', 'taille', 'eclairage', 'sortie', 'hauteur', 'style'];
+      : ['piece', 'taille', 'sortie', 'hauteur', 'style'];
     var lines = [];
     cles.forEach(function (k) {
       var slug = answers && answers[k];

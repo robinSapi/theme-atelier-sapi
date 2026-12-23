@@ -7,7 +7,7 @@
  */
 
 /**
- * Retourne les 7 étapes du questionnaire avec logique de visibilité.
+ * Retourne les étapes du questionnaire avec logique de visibilité.
  */
 function sapi_guide_get_steps() {
   return [
@@ -50,30 +50,20 @@ function sapi_guide_get_steps() {
       ],
     ],
     /* `escalier` = « Couloir / Escalier » depuis le 23/12/2026 : un passage étroit.
-       Pas de question de taille, c'est la hauteur sous plafond qui la donne
-       (voir sapi_conseiller_completer_reponses). Le slug n'a pas changé : les
+       Pas de question de taille : la largeur du passage est un réglage de Robin
+       (`passage_largeur`). Le slug n'a pas changé : les
        photos, les liens partagés et les statistiques s'appuient dessus. */
-    [
-      'id'         => 'eclairage',
-      'question'   => 'Ce sera l\'éclairage principal ?',
-      'visibility' => ['taille' => ['grande']],
-      'choices'    => [
-        ['label' => 'Ce sera la principale source d\'éclairage', 'slug' => 'principal',  'icon' => 'sun'],
-        ['label' => 'J\'ai d\'autres sources lumineuses',       'slug' => 'secondaire', 'icon' => 'lamp-desk'],
-      ],
-    ],
     [
       'id'         => 'sortie',
       'question'   => 'Où vas-tu installer ton luminaire ?',
       // Round 2 — 4.1 : `sortie` doit rester visible dès qu'une pièce est
-      // connue, même si taille/eclairage manquent. Sinon le freetext
+      // connue, même si la taille manque. Sinon le freetext
       // ("applique pour ma chambre" → piece+sortie sans taille intermédiaire)
       // se fait manger sa réponse par cleanInvisibleAnswers. Le parcours
       // linéaire (piece → taille → sortie) n'est pas affecté car STEPS est
       // traversé dans l'ordre du tableau.
       'visibility' => ['_or' => [
         ['taille' => ['petite', 'moyenne', 'ne-sais-pas']],
-        ['eclairage' => ['principal', 'secondaire']],
         ['piece' => ['cuisine', 'bureau', 'salon', 'chambre', 'chambre-enfant', 'entree', 'escalier', 'autre']],
       ]],
       'choices'    => [

@@ -563,7 +563,7 @@
      laisser le visiteur dans le vide :
        • « Pas de préférence » de style → peuplier ;
        • « Je ne sais pas » pour la taille → taille moyenne ;
-     Couloir / Escalier (23/12/2026) : la taille vient de la hauteur sous plafond. */
+     Couloir / Escalier (23/12/2026) : une largeur de passage fixe, sans question. */
   function styleToEssence(answers) {
     if (!answers || !answers.style) return ''; // jamais interrogé ≠ sans préférence
     /* ⚠️ LA TABLE VIENT DU RÉGLAGE DE ROBIN (`SAPI_PROJECT.styleEssence`),
@@ -580,44 +580,48 @@
     return map[answers.style] || '';
   }
 
-  /* Renvoie 'petite' | 'moyenne' | 'grande' | null.
-     'grande' = la troisième si elle existe, sinon la dernière. */
-  function tailleIntention(answers) {
+  /* Quelle taille viser pour ce projet ? Renvoie { cm, rang } ou null (taille de la
+     pièce jamais renseignée : aucune recommandation).
+       cm   : taille idéale d'une suspension, un pourcentage de la largeur de la pièce
+              (règle de Robin : 20 %). La largeur vient de la surface annoncée au
+              visiteur, comme si la pièce était carrée. 0 pour les autres types ;
+       rang : 'petite' | 'deuxieme' | 'grande', pour les autres types.
+     Tous les réglages viennent du panneau de Robin (`SAPI_PROJECT.tailles`).
+     ⚠️ Miroir de sapi_conseiller_taille_ideale() (PHP). */
+  function tailleIntention(answers, suspension) {
+    var t = (window.SAPI_PROJECT || {}).tailles || {};
     if (!answers) return null;
-    if (answers.piece === 'escalier') {
-      /* Couloir / Escalier : la table vient du panneau de Robin, elle n'est pas
-         écrite ici. Miroir de sapi_conseiller_completer_reponses() (PHP).
-         Pièce seule, sans rien d'autre : aucune recommandation, comme un salon
-         sans taille. */
-      if (!answers.hauteur && !answers.sortie) return null;
-      var etroit = (window.SAPI_PROJECT || {}).etroitTaille || {};
-      return etroit[answers.hauteur || 'inconnue'] || null;
-    }
-    if (answers.taille === 'petite')      return 'petite';
-    if (answers.taille === 'moyenne')     return 'moyenne';
-    if (answers.taille === 'grande')      return 'grande';
-    if (answers.taille === 'ne-sais-pas') return 'moyenne';
-    return null; // taille jamais renseignée : aucune recommandation
+    var cle = answers.piece === 'escalier' ? 'escalier' : answers.taille;
+    var rang = (t.taille_autres || {})[cle];
+    if (!rang) return null;
+    var largeur = cle === 'escalier'
+      ? Number(t.passage_largeur)
+      : Math.sqrt(Number((t.surfaces || {})[cle === 'ne-sais-pas' ? 'moyenne' : cle]));
+    return { cm: suspension ? Number(t.suspension_pct) * largeur || 0 : 0, rang: rang };
   }
 
-  /* Traduit une intention en OPTION RÉELLE, à partir de la liste des options
-     de ce produit. Pure : elle ne touche pas au DOM, elle choisit dans un
-     tableau qu'on lui donne.
-     ⚠️ ELLE EST ICI, ET PAS DANS LA PRÉSÉLECTION, pour une raison de timing
-     découverte en relecture : la modale MET EN PAUSE les notifications du
-     projet pendant qu'elle est ouverte. L'étiquette posée sur le formulaire
-     n'est donc pas rafraîchie tant que la modale n'est pas fermée — et l'écran
-     de récap, qui s'affiche AVANT, lisait une étiquette absente ou périmée.
-     Résultat : un encart sans taille, ou une taille d'avant sous un conseil qui
-     la contredit. En partageant le calcul plutôt que le résultat, le récap n'a
-     plus rien à attendre de personne.
-     `grande` = la troisième si elle existe, sinon la dernière. */
+  /* Traduit l'intention en OPTION RÉELLE, parmi les options de ce produit (rangées de
+     la plus petite à la plus grande). Pure : elle ne touche pas au DOM.
+     Suspension : la largeur la plus proche de la taille idéale, la plus petite à
+     égalité. « 25 x 40 cm » = largeur x hauteur : on lit le premier nombre.
+     ⚠️ Miroir de sapi_conseiller_indice_taille() (PHP). */
   function resoudreTaille(options, intention) {
     if (!options || !options.length || !intention) return null;
-    if (intention === 'petite')  return options[0];
-    if (intention === 'moyenne') return options[Math.min(1, options.length - 1)];
-    if (intention === 'grande')  return options[Math.min(2, options.length - 1)];
-    return null;
+    if (intention.cm > 0) {
+      var choix = null;
+      [].slice.call(options).forEach(function (o) {
+        var m = /\d+(?:[.,]\d+)?/.exec(o.textContent || o.value || '');
+        var largeur = m ? parseFloat(m[0].replace(',', '.')) : 0;
+        if (!largeur) return;
+        var ecart = Math.abs(largeur - intention.cm);
+        if (!choix || ecart < choix.ecart || (ecart === choix.ecart && largeur < choix.largeur)) {
+          choix = { ecart: ecart, largeur: largeur, option: o };
+        }
+      });
+      if (choix) return choix.option;
+    }
+    if (intention.rang === 'grande') return options[options.length - 1];
+    return options[intention.rang === 'deuxieme' ? Math.min(1, options.length - 1) : 0];
   }
 
   /* ─────────────────────────────────────────────

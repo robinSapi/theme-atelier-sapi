@@ -70,15 +70,13 @@
 
   /* ═══ L'AIDE RAPIDE ═══════════════════════════════════════════════════
      Les réponses sont celles du questionnaire commun (`taille`,
-     `hauteur`, `style`) : c'est sapi-product-preselect.js qui choisit
+     `style`) : c'est sapi-product-preselect.js qui choisit
      la version, avec les mêmes règles qu'avant. On ne pose une question que si
      ce luminaire a vraiment le choix. */
   var QUESTIONS = {
     taille: { titre: 'Ta pièce est plutôt…', choix: [
       ['petite', 'Petite', 'moins de 12 m²'], ['moyenne', 'Moyenne', '12 à 25 m²'], ['grande', 'Grande', 'plus de 25 m²']] },
-    // Couloir / Escalier : la taille vient de la hauteur (voir tailleIntention).
-    hauteur: { titre: 'Là où tu l’accroches, ton plafond est à…', choix: [
-      ['standard', 'Moins de 2,50 m', ''], ['confortable', '2,50 à 3 m', ''], ['haute', 'Plus de 3 m', '']] },
+    // Couloir / Escalier : pas de question, la largeur du passage est un réglage de Robin.
     style: { titre: 'Et ton intérieur ?', seul: 'Ton intérieur est plutôt…', choix: [
       ['moderne', 'Moderne', 'tons clairs'], ['ancien', 'Ancien', 'pierre, bois, tons chauds']] }
   };
@@ -98,16 +96,12 @@
     }
     function aPoser() {
       var q = [];
-      if (options(['taille', 'format']).length > 1) {
-        if (projet().piece !== 'escalier') q.push('taille');
-        // La hauteur n'a de sens que pour une suspension.
-        else if (boite.hasAttribute('data-suspension')) q.push('hauteur');
-      }
+      if (options(['taille', 'format']).length > 1 && projet().piece !== 'escalier') q.push('taille');
       if (options(['materiau', 'essence']).length > 1) q.push('style');
       return q;
     }
-    // Un seul format, une seule essence : il n'y a rien à choisir, donc rien à aider.
-    if (!aPoser().length) {
+    // Une seule taille, une seule essence : il n'y a rien à choisir, donc rien à aider.
+    if (options(['taille', 'format']).length < 2 && options(['materiau', 'essence']).length < 2) {
       var wrap = pill.closest('[data-help-pill-wrap]');
       if (wrap) wrap.hidden = true;
       return;
@@ -164,17 +158,6 @@
       var aGarder = {};
       Object.keys(avant).forEach(function (k) { tous[k] = avant[k]; });
       Object.keys(reponses).forEach(function (k) { tous[k] = reponses[k]; aGarder[k] = reponses[k]; });
-      if (aGarder.hauteur) {
-        /* Une hauteur ne vaut qu'au plafond. Emplacement inconnu : cette suspension
-           le donne. Projet au mur ou sur prise : elle ne sert qu'à cette fiche. */
-        if (!avant.sortie) aGarder.sortie = 'plafond';
-        else if (avant.sortie !== 'plafond') delete aGarder.hauteur;
-      }
-      if (avant.piece === 'escalier' && !boite.hasAttribute('data-suspension')) {
-        // Pas une suspension : la taille « au mur ou sur prise » du réglage de Robin.
-        delete tous.hauteur;
-        if (!tous.sortie) tous.sortie = 'mur';
-      }
       /* Mémorisé comme le reste du projet : les autres fiches présélectionnent
          la même taille et la même essence. */
       if (window.sapiProject) window.sapiProject.update(aGarder, {});
@@ -220,6 +203,8 @@
       reponses = {};
       posees.forEach(function (id) { if (projet()[id]) reponses[id] = projet()[id]; });
       dessiner();
+      // Couloir / Escalier et une seule essence : rien à demander, on donne la réponse.
+      if (!posees.length) appliquer();
     });
   }
 

@@ -56,7 +56,10 @@ function sapi_conseil_produits_pour(array $answers) {
   if (function_exists('sapi_conseiller_rank_products')) {
     $produits = sapi_conseiller_rank_products($produits, $answers);
   }
-  return [$produits, isset($res['fallback_notes']) ? $res['fallback_notes'] : []];
+  // Des modèles exclus complètent la liste, mais le modèle conseillé respecte tout : rien à avouer.
+  $notes = (array) ($res['fallback_notes'] ?? []);
+  if (empty($produits[0]['ecarte'])) unset($notes['ecartes']);
+  return [$produits, array_values($notes)];
 }
 
 function sapi_conseil_lien_produit($p) {
@@ -82,6 +85,7 @@ function sapi_conseil_decrire_produit($p) {
     . (!empty($p['univers']) ? ' | Univers : ' . $p['univers'] : '')
     . ' | Essences : ' . ($essences ? implode(', ', $essences) : '?')
     . ' | Tailles : ' . ($tailles ? implode(', ', $tailles) : '?')
+    . (!empty($p['size_label']) ? ' | Taille conseillée pour ce projet : ' . $p['size_label'] : '')
     . ' | Prix dès : ' . $prix;
 }
 
