@@ -3014,7 +3014,7 @@ function sapi_megafilter_get_generic_advices() {
     'cuisine'  => __("Pour une cuisine, je privilégie les modèles où l'ampoule reste à découvert. La lumière descend franchement sur le plan de travail, sans zone d'ombre.", 'theme-sapi-maison'),
     'bureau'   => __("Pour un bureau, je privilégie les modèles où l'ampoule reste à découvert. La lumière est directe et tranchée, idéale pour la concentration sans fatiguer les yeux.", 'theme-sapi-maison'),
     'salon'    => __("Pour un salon, je privilégie les luminaires à ampoule entourée. La lumière passe à travers le bois et dessine ses motifs au mur, l'ambiance s'installe.", 'theme-sapi-maison'),
-    'chambre'  => __("Pour une chambre, je privilégie les modèles à ampoule entourée. Une lumière douce et diffuse, qui invite au calme et révèle les jeux du bois.", 'theme-sapi-maison'),
+    'chambre'  => __("Pour une chambre, je privilégie les modèles à ampoule semi-dégagée. Une lumière douce, qui invite au calme et révèle les jeux du bois.", 'theme-sapi-maison'),
     'chambre-enfant' => __("Pour une chambre d'enfant, je te propose des luminaires qui font travailler l'imagination. Le bois dessine ses ombres autour de lui, et la pièce prend vie dès qu'on allume.", 'theme-sapi-maison'),
     'entree'   => __("Pour une entrée, je te propose des modèles qui donnent le ton dès le pas de porte. La lumière joue avec les découpes du bois.", 'theme-sapi-maison'),
     'escalier' => __("Pour un couloir ou un escalier, je te propose des modèles qui trouvent leur place dans un passage étroit. L'œil suit la lumière en avançant.", 'theme-sapi-maison'),
